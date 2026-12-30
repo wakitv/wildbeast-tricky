@@ -1,0 +1,11 @@
+SARILING BACKGROUND MUSIC
+
+1. Ilagay sa folder na ito ang mga kanta mo (MP3, M4A, AAC, OGG, OPUS, WAV o FLAC).
+2. Kung hindi agad tumugtog, i-refresh ang laro sa browser.
+
+Tutugtog ang kanta pagsimula ng karera. Kung marami ang kanta, sunod-sunod sila.
+Kung walang kanta rito, ang built-in na music ng laro ang tutugtog.
+
+Key N = music on/off. Nasa Pause screen ang lakas ng music at sounds.
+
+Kung ipa-publish mo ang laro, gumamit lang ng kantang may karapatan kang gamitin.
