@@ -2515,7 +2515,7 @@ function buildAnimal(def) {
     board.add(m)
   }
 
-  const rig = { root, tilt, pivot, inner, char, board, def, dims, coats, bone, frost, flex, now: { ...POSE }, want: { ...POSE }, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
+  const rig = { root, tilt, pivot, inner, char, board, def, dims, coats, bone, frost, flex, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
   rig.reach = (dims.hipY + dims.shoulder[1] + dims.elbow + dims.wrist) * dims.scale
   rig.detail = (dist, cap) => {
     const n = dist < 12 ? cap : dist < 42 ? FUR_LAYERS / 2 : 0
@@ -2819,7 +2819,8 @@ function breakdance(u, live) {
 
 /* Pose a rig from a plain state object. */
 function poseRig(rig, st) {
-  const { char, board, pivot, tilt, inner, dims, bone, now, want, def } = rig
+  let clasp = 0
+  const { char, board, pivot, tilt, inner, dims, bone, now, want, rate, def } = rig
   const {
     time, speed = 0, stand = 0, cheer = 0, sad = 0, lean = 0, steer = 0, tuck = 0, charge = 0, pitch = 0, squash = 0,
     air = 0, level = air, airT = 9, pop = 0, ttl = 9, spin = 0, flip = 0, spinV = 0, flipV = 0, rise = 0, grab = -1, hold = 0,
@@ -2890,12 +2891,14 @@ function poseRig(rig, st) {
       want.jaw = 0.1 + clamp(squash, 0, 1) * 0.8
     } else want.nod += Math.sin(time * 9) * 0.02
     mixPose(want, LOAD, charge)
+    want.twist += steer * 0.55 * charge
+    want.gaze -= steer * 0.3 * charge
     if (rail) {
       mixPose(want, GRIND, 1)
-      const sway = Math.sin(time * 5.2) + Math.sin(time * 8.7) * 0.5
-      want.side = sway * 0.1
-      want.ly += sway * 0.2
-      want.ry -= sway * 0.2
+      const sway = Math.sin(time * 3.4) + Math.sin(time * 5.9) * 0.4
+      want.side = sway * 0.07
+      want.ly += sway * 0.14
+      want.ry -= sway * 0.14
       want.slide = slide
       want.gaze -= slide
     }
@@ -2904,25 +2907,26 @@ function poseRig(rig, st) {
       const f = clamp(Math.abs(flipV) / 8, 0, 1)
       const lead = -Math.sign(spinV) * n
       mixPose(want, FLOAT, 1)
-      want.lx += Math.sin(time * 6) * 0.04
-      want.ry += Math.sin(time * 5.3) * 0.05
       if (id === 'pip') {
         /* beats its flippers although it will never fly */
-        const flap = Math.sin(time * 17) * 0.42
-        mixPose(want, { lx: 0.92, ly: 0.12 + flap, lz: -0.1, rx: 0.92, ry: 0.12 + flap, rz: -0.1, curl: 0, jaw: 0.4 }, 1)
-      } else if (id === 'rusty') mixPose(want, { lx: 0.74, ly: 0.52, lz: 0.3, rx: 0.74, ry: 0.52, rz: 0.2, curl: 0.05, jaw: 0.3 }, 0.85)
+        const flap = Math.sin(time * 10) * 0.2
+        mixPose(want, { lx: 0.92, ly: 0.12 + flap, lz: -0.1, rx: 0.92, ry: 0.12 + flap, rz: -0.1, curl: 0, jaw: 0.4 }, 0.8)
+      } else if (id === 'rusty') mixPose(want, { lx: 0.86, ly: 0.2, lz: 0.3, rx: 0.8, ry: 0.32, rz: -0.05, curl: 0.2, jaw: 0.25 }, 0.8)
       else if (id === 'blaze') {
-        /* gallops on through the air */
-        const run = Math.sin(time * 10)
-        mixPose(want, { lx: 0.3, ly: -0.42 + Math.cos(time * 10) * 0.2, lz: 0.5 + run * 0.42, rx: 0.3, ry: -0.42 - Math.cos(time * 10) * 0.2, rz: 0.5 - run * 0.42, curl: 0.6, jaw: 0.6 }, 0.9)
-      } else mixPose(want, { lx: 0.86, ly: 0.42, lz: 0.2, rx: 0.86, ry: 0.42, rz: 0.1, curl: 1.3, jaw: 0.7 }, 0.85)
+        /* the front paws still run a stride or two */
+        const run = Math.sin(time * 6) * 0.14
+        mixPose(want, { lx: 0.72, ly: 0.02 + run, lz: 0.5, rx: 0.78, ry: 0.1 - run, rz: 0, curl: 0.4, jaw: 0.5 }, 0.8)
+      } else mixPose(want, { lx: 0.84, ly: 0.06, lz: 0.34, rx: 0.86, ry: 0.2, rz: 0, curl: 1.2, jaw: 0.6 }, 0.8)
       /* shoulders and eyes turn first, the board follows; arms fold in to speed it up */
-      mixPose(want, { k: 0.58, fold: 0.7, lx: lead > 0 ? 0.62 : 0.12, ly: -0.22, lz: lead > 0 ? 0.1 : 0.7, rx: lead < 0 ? 0.62 : 0.12, ry: -0.22, rz: lead < 0 ? 0.1 : 0.7, curl: 0.8 }, n)
-      want.twist += lead * 0.62
-      want.gaze += lead * 0.85
+      mixPose(want, { k: 0.56, fold: 0.62, lx: lead > 0 ? 0.5 : 0.06, ly: lead > 0 ? -0.3 : -0.2, lz: lead > 0 ? -0.16 : 0.62, rx: lead < 0 ? 0.5 : 0.06, ry: lead < 0 ? -0.3 : -0.2, rz: lead < 0 ? -0.16 : 0.62, curl: 0.9 }, n)
+      want.twist += lead * (0.7 - open * 0.95)
+      want.gaze += lead * (1 - open * 0.7)
+      want.side -= lead * 0.12 * (1 - open)
       want.cork = (spinV < 0 ? 0.52 : -0.42) * n * (1 - f) * smooth(0.3, 0.62, ttl)
-      mixPose(want, BALL, f)
-      want.nod += Math.sign(flipV) * f * 0.75
+      const set = f * smooth(0.34, 0.12, airT)
+      mixPose(want, BALL, f * (1 - open * 0.7))
+      mixPose(want, { k: 0.9, fold: -0.08, lx: 0.34, ly: 0.8, lz: 0.4, rx: 0.34, ry: 0.8, rz: 0.4 }, set)
+      want.nod += Math.sign(flipV) * f * (0.75 - open * 0.3)
       if (pop > 0 && airT < 0.42) {
         /* spring off the tail: nose climbs, back leg drives, then the knees come up */
         const p = Math.sin(clamp(airT / 0.42, 0, 1) * Math.PI) * pop
@@ -2933,9 +2937,11 @@ function poseRig(rig, st) {
       mixPose(want, SPOT, open * 0.85)
       want.lift = (1 - want.k) * dims.hipY * s * 0.8 * (1 - open)
     }
+    if (!air && squash > 0.02) mixPose(want, { fold: 0.72, hx: -0.12, lx: 0.84, ly: -0.34, lz: 0.42, rx: 0.86, ry: -0.3, rz: 0.12, nod: 0.18, curl: 0.3 }, clamp(squash * 1.7, 0, 0.9))
     if (grab >= 0 && hold > 0) {
       mixPose(want, HOLDS[grab].pose, hold)
-      const breathe = Math.sin(time * 4.4) * 0.05 * hold
+      /* poked out a little further at the top of the jump, then held still */
+      const breathe = (0.05 * smooth(0.5, 0, Math.abs(rise) / 9) + Math.sin(time * 2.2) * 0.012) * hold * Math.sign(HOLDS[grab].pose.tipZ)
       want.tipZ += breathe
       want.tipY += breathe * 0.8
       want.lift = Math.max(want.lift, 0.3 * hold)
@@ -2970,7 +2976,7 @@ function poseRig(rig, st) {
         const lie = { k: 1, hx: 0, yaw: Math.PI, fold: 0, twist: 0, side: 0, gaze: Math.PI, nod: -1.35, lx: 0.42, ly: -0.88, lz: -0.12, rx: 0.42, ry: -0.88, rz: -0.12, tipX: 0, tipY: 0, tipZ: 0, free: 1, curl: 0 }
         mixPose(want, lie, w)
         mixPose(want, { lx: 0.95, ly: 0.05 + Math.sin(time * 15) * 0.3, lz: 0.1, rx: 0.95, ry: 0.05 + Math.sin(time * 15) * 0.3, rz: 0.1, nod: -0.9, jaw: 0.7 }, w * setB)
-        mixPose(want, { ...BALL, yaw: STANCE, gaze: STANCE + 0.6, nod: 0.3, free: 0 }, w * setC)
+        mixPose(want, { ...BALL, yaw: STANCE, gaze: STANCE + 0.6, nod: 0.45, fold: 0.95, lx: 0.5, ly: -0.5, lz: 0.5, rx: 0.5, ry: -0.5, rz: 0.5, free: 0 }, w * setC)
       }
       else if (dance) {
         mixPose(want, { k: 1, hx: 0, hz: 0, yaw: 0, fold: 0, side: 0, twist: 0, gaze: 0, nod: 0, roll: 0, tipX: 0, tipY: 0, tipZ: 0, lx: 0.8, ly: 0.1, lz: 0.3, rx: 0.8, ry: 0.1, rz: 0.3, free: 1, curl: 0.1 }, w)
@@ -2979,8 +2985,9 @@ function poseRig(rig, st) {
         mixPose(want, { side: 0.42, twist: 0.25, fold: -0.1, rx: 0.62, ry: -0.78, rz: 0.1, curl: 0.2 }, dance.freeze)
       }
       else if (id === 'blaze') {
-        mixPose(want, { k: 1, hx: 0, yaw: STANCE, fold: -0.3, side: 0, twist: 0, gaze: STANCE, nod: -0.85, lx: 0.88, ly: 0.36, lz: 0.05, rx: 0.88, ry: 0.36, rz: 0.05, free: 1, curl: 0.05, jaw: 0.75, lids: 0.6 }, w)
-        mixPose(want, { jaw: 0.4, lids: 0, fold: 0.2, k: 0.9, lx: 0.95, ly: -0.05, lz: 0.2, rx: 0.95, ry: -0.05, rz: 0.2, nod: 0.35 }, w * setC)
+        mixPose(want, { k: 1, hx: 0, yaw: STANCE, fold: -0.12, side: 0, twist: 0, gaze: STANCE, nod: -0.6, lx: 0.04, ly: -0.24, lz: 0.44, rx: 0.04, ry: -0.3, rz: 0.4, free: 1, curl: 0.9, jaw: 0.75, lids: 0.6 }, w)
+        mixPose(want, { fold: -0.42, nod: -0.75, lx: 0.94, ly: 0.2, lz: -0.05, rx: 0.94, ry: 0.2, rz: -0.05, curl: 0.1 }, w * setB)
+        mixPose(want, { jaw: 0.4, lids: 0, fold: 0.5, k: 0.92, twist: 0.2, lx: 0.88, ly: 0.12, lz: 0.3, rx: 0.88, ry: 0.22, rz: 0.05, nod: 0.5, curl: 0.2 }, w * setC)
       } else if (over < w) {
         /* fists drum on the chest, then everything curls up for the flip */
         const drum = Math.sin(time * 17)
@@ -2990,7 +2997,20 @@ function poseRig(rig, st) {
       if (id === 'tank') mixPose(want, { k: 0.92, hx: 0, fold: -0.2, side: 0, twist: 0.42, nod: -0.25, lx: 0.3, ly: 0.93, lz: 0.1, rx: 0.3, ry: 0.93, rz: 0.1, free: 1, curl: 1.1, jaw: 0.7 }, over)
     }
   }
-  for (const k in now) now[k] = cut ? want[k] : now[k] + (want[k] - now[k]) * (1 - Math.exp(-(PACE[k] || 13) * (1 + w * 0.35 + down * 0.6) * dt))
+  for (const k in now) {
+    if (cut) {
+      now[k] = want[k]
+      rate[k] = 0
+      continue
+    }
+    const q = 1.9 * (PACE[k] || 13) * (1 + w * 0.35 + down * 0.6)
+    const x = q * dt
+    const fall = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x)
+    const off = now[k] - want[k]
+    const push = (rate[k] + q * off) * dt
+    rate[k] = (rate[k] - q * push) * fall
+    now[k] = want[k] + (off + push) * fall
+  }
 
   /* ---- whole-body motion ---- */
   const theta = crash > 0 ? Math.PI * (0.5 * smooth(0, 0.2, u) + smooth(0.16, 0.74, u) + 0.5 * smooth(0.68, 1, u)) : 0
@@ -3079,8 +3099,10 @@ function poseRig(rig, st) {
   const deckQ = Q[4].copy(char.quaternion).invert().multiply(board.quaternion)
 
   /* ---- hands: find what each one should hold ---- */
-  const cling = grab >= 0 && !stand ? HOLDS[grab] : null
-  const grip = { L: cling?.hand === 'L' ? hold : 0, R: cling?.hand === 'R' ? hold : 0 }
+  if (grab >= 0 && !stand) clasp = hold
+  else if (id === 'tank' && w > 0) clasp = smooth(2.12, 2.32, uber) * (1 - smooth(2.7, 2.9, uber)) * live
+  const cling = grab >= 0 && !stand ? HOLDS[grab] : clasp > 0 ? HOLDS[0] : null
+  const grip = { L: cling?.hand === 'L' ? clasp : 0, R: cling?.hand === 'R' ? clasp : 0 }
   if (dance) grip.L = dance.freeze
   for (const side of ['L', 'R']) {
     const key = `hold${side}`
@@ -3112,13 +3134,13 @@ function poseRig(rig, st) {
       const miss = short()
       if (miss <= 0.004) break
       const arm = V[6].copy(from).sub(hips.position)
-      const step = Math.min(most - bent, miss / arm.length()) * hold
+      const step = Math.min(most - bent, miss / arm.length()) * clasp
       bent += step
       hips.quaternion.premultiply(Q[0].setFromAxisAngle(V[7].crossVectors(arm, away).normalize(), step))
     }
     const miss = short()
     if (miss > 0) {
-      hips.position.addScaledVector(away.normalize(), miss * hold)
+      hips.position.addScaledVector(away.normalize(), miss * clasp)
       hips.position.y = Math.max(hips.position.y, Math.min(dims.hipY * 0.46, now.k * dims.hipY))
       short()
     }
@@ -3161,11 +3183,15 @@ function poseRig(rig, st) {
     if (now.free > 0.001) {
       const f = V[0].set(sg * (dims.hipW + 0.02), dims.ankle, 0)
       let toe = 0
-      if (!stand && id === 'pip') { f.set(sg * dims.hipW, dims.ankle - 0.03, -0.06); toe = 1.1 }
+      if (!stand && id === 'pip') { f.set(sg * dims.hipW * 0.72, dims.ankle - 0.05, -0.06); toe = 1.25 }
       else if (dance) { f.copy(step[side]); toe = 0.9 }
       else if (!stand && id === 'rusty') { f.set(sg * 0.3, dims.ankle + 0.1, 0.08); toe = 0.4 }
-      else if (!stand && id === 'blaze') { f.set(sg * 0.3, dims.ankle + 0.24, -0.16 - sg * 0.06); toe = 0.8 }
-      else if (!stand) { f.set(sg * 0.34, dims.ankle + 0.18, 0.05); toe = 0.4 }
+      else if (!stand && id === 'blaze') {
+        const [a, b, c] = [setA + 1 - w, setB, setC]
+        f.set(sg * (0.1 * (a + b) + 0.27 * c), dims.ankle + 0.03 * a + 0.06 * b + 0.36 * c, sg * 0.02 * a - 0.2 * b + 0.16 * c)
+        toe = 0.95 * (a + b) + 0.15 * c
+      }
+      else if (!stand) { f.set(sg * 0.25, dims.ankle + 0.24, -0.2); toe = 0.9 }
       if (stand && now.waddle > 0.01) f.y += Math.max(0, sg * Math.sin(time * 5)) * 0.06 * now.waddle
       if (!stand) f.applyAxisAngle(V[1].set(0, 1, 0), now.yaw)
       ankle.lerp(f, now.free)
@@ -3586,7 +3612,7 @@ const STEPS = [
 const DISPLAY = 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif'
 
 /* spectator stands left and right of the stage */
-const STANDS = { x: 9.9, rows: 5, deep: 0.85, rise: 0.42, base: 0.3, from: -5.5, to: 2.6 }
+const STANDS = { x: 9.9, rows: 4, deep: 0.85, rise: 0.42, base: 0.3, from: -5.5, to: 2.6 }
 
 function buildStage(parent, track) {
   const stage = grp(parent)
@@ -5051,8 +5077,8 @@ function buildCourse(track, nature) {
       if (rnd() > 0.1) watch(at + rnd() * 0.25, side * (STANDS.x + row * STANDS.deep + 0.1 + rnd() * 0.2), STANDS.base + row * STANDS.rise, `stand${side}`)
     }
     /* the nearer to the camera, the closer to the middle they may stand without hiding anyone */
-    for (let at = 6.4; at < 11.4; at += 0.95) for (let n = 0; n < (side > 0 ? 3 : 2); n++) {
-      if (rnd() > 0.14) watch(at + rnd() * 0.5, side * ((side > 0 ? 8.1 : 7.5) - at * 0.27 + n * 0.8 + rnd() * 0.25), 0, `front${side}`)
+    for (let at = 6.4; at < 11.4; at += 0.95) for (let n = 0; n < 2; n++) {
+      if (rnd() > 0.14) watch(at + rnd() * 0.5, side * (7.4 - at * 0.27 + n * 0.8 + rnd() * 0.25), 0, `front${side}`)
     }
   }
   const cheer = buildCrowd(g, spots, rnd)
@@ -6520,10 +6546,10 @@ class Game {
       const room = wide ? 1 - panel / this.w : 1
       fov = 40
       const reach = Math.tan((fov * Math.PI) / 360)
-      const fit = Math.max((wide ? 8.9 : 8.3) / (reach * cam.aspect * room), wide ? 4.2 / reach : 4 / (reach * 0.5))
+      const fit = Math.max((wide ? 9.4 : 8.5) / (reach * cam.aspect * room), wide ? 4.2 / reach : 4 / (reach * 0.5))
       const d = fit * (1.16 - 0.16 * smooth(0, 3.2, this.podT))
       const angle = Math.sin(this.podT * 0.3) * 0.1
-      const x = -0.75
+      const x = 0.05
       this.track.point(PODIUM_S + Math.cos(angle) * d, (x * 9) / d + Math.sin(angle) * d, wide ? 3.4 : 4.2, cam.position)
       cam.up.set(0, 1, 0)
       cam.lookAt(this.track.point(PODIUM_S, x, wide ? 3.7 : 3.6))
