@@ -2,40 +2,64 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
-  ArrowBigUp, ArrowLeft, ArrowRight, Flag, Gamepad2, HelpCircle, Music, Pause, Play,
-  RotateCcw, Sparkles, Trophy, Users, Volume2, VolumeX, Zap,
+  ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CloudDrizzle, CloudLightning, Flag, Gamepad2, HelpCircle, Music, Pause, Play,
+  RotateCcw, Sparkles, Sun, Trophy, Users, Volume2, VolumeX, Zap,
 } from 'lucide-react'
 
 /* ============================================================================
    ROSTER + SHARED CONSTANTS
 ============================================================================ */
 
+/* Four signature tricks each, in the order up, down, left, right. time is the length of one set in seconds,
+   face how far the body turns out of its sideways stance towards the camera. */
 const ANIMALS = [
   {
-    id: 'pip', name: 'Pip', species: 'Penguin', speed: 5, air: 3, shove: 3,
-    uber: 'Belly Torpedo', blurb: 'Drills through the sky, spins on the belly, then rolls up into a cannonball.',
-    sets: ['Belly Torpedo', 'Ice Spinner', 'Cannonball'],
-    color: '#19d3ff', accent: '#ff2e88', fx: ['#7fe9ff', '#19a8ff', '#ffffff'],
+    id: 'dash', name: 'Dash', species: 'Cheetah', speed: 5, air: 4, shove: 2,
+    blurb: 'The fastest thing on four wheels: flat out like a sprinting cat, steering with the tail.',
+    tricks: [
+      { name: 'Turbo Torpedo', time: 0.75, face: 0 }, { name: 'Cheetah Double Flip', time: 1, face: -0.5 },
+      { name: 'Breakdance Spin', time: 0.95, face: 0 }, { name: 'Paw Handstand', time: 0.9, face: 0 },
+    ],
+    color: '#19d3ff', accent: '#ff2e88', fx: ['#e2bf8a', '#cda468', '#f0dcb6'], bits: ['#d9b95a', '#b8923c', '#ead79a', '#8f8a3a'],
   },
   {
-    id: 'rusty', name: 'Rusty', species: 'Red Panda', speed: 4, air: 5, shove: 2,
-    uber: 'Breakdance Blitz', blurb: 'Windmill, headspin, then one-handed freezes on the board.',
-    sets: ['Windmill', 'Headspin', 'Freeze Combo'],
-    color: '#ff7a1f', accent: '#9dff2e', fx: ['#ffb02e', '#ff5a14', '#ffe98a'],
+    id: 'rusty', name: 'Rusty', species: 'Panda', speed: 4, air: 5, shove: 2,
+    blurb: 'A chubby breakdancer: spins on that big round head, then swings a bamboo pole.',
+    tricks: [
+      { name: 'Headspin Helicopter', time: 0.9, face: -0.4 }, { name: 'Panda Cannonball', time: 0.75, face: -0.6 },
+      { name: 'Bamboo Whip', time: 0.85, face: 0 }, { name: 'Acrobat Wheel-Grab', time: 0.85, face: -0.7 },
+    ],
+    color: '#ff7a1f', accent: '#9dff2e', fx: ['#ffb02e', '#ff5a14', '#ffe98a'], bits: ['#7f9c2c', '#a9b23a', '#c98a2a', '#b4531e'],
   },
   {
-    id: 'blaze', name: 'Blaze', species: 'Husky', speed: 4, air: 4, shove: 4,
-    uber: 'Howling Tornado', blurb: 'The board orbits in a snow vortex, then a moon flip and a double kickflip.',
-    sets: ['Howling Tornado', 'Moon Flip', 'Double Kickflip'],
-    color: '#a45bff', accent: '#19d3ff', fx: ['#ffffff', '#cdb5ff', '#9be8ff'],
+    id: 'blaze', name: 'Blaze', species: 'Wolf', speed: 4, air: 3, shove: 4,
+    blurb: 'Leader of the pack: howls at the moon while the board orbits in the mist.',
+    tricks: [
+      { name: 'Howling Tornado', time: 0.8, face: -0.9 }, { name: 'Wolf Kickflip', time: 0.8, face: -0.7 },
+      { name: 'Wolf Whirlwind', time: 0.95, face: 0 }, { name: 'Paw Tap Rodeo', time: 0.95, face: -0.6 },
+    ],
+    color: '#a45bff', accent: '#19d3ff', fx: ['#eef3fa', '#cfdaea', '#b3c2d8'], bits: ['#ffffff', '#dfeafa', '#bcd0ea'],
   },
   {
     id: 'tank', name: 'Tank', species: 'Gorilla', speed: 4, air: 3, shove: 5,
-    uber: 'King Kong Slam', blurb: 'Pounds the chest, whirls the board, then slams down. The shockwave slows nearby rivals.',
-    sets: ['Chest Pound', 'Board Chopper', 'King Kong Slam'],
-    color: '#ffd21a', accent: '#ff3b30', fx: ['#ffd21a', '#ff7a1f', '#ffffff'],
+    blurb: 'Lands the King Kong Slam and the shockwave slows every rival nearby.',
+    tricks: [
+      { name: 'King Kong Slam', time: 0.8, face: -0.9 }, { name: 'Barrel Drop', time: 0.8, face: -0.5 },
+      { name: 'Silverback Swing', time: 1, face: 0 }, { name: 'Mid-Air Chest Beat', time: 0.8, face: -0.9 },
+    ],
+    color: '#ffd21a', accent: '#ff3b30', fx: ['#b98f62', '#98714a', '#cdaa7e'], bits: ['#6e5b49', '#4b392b', '#8d7763', '#5a3218'],
+  },
+  {
+    id: 'coby', name: 'Coby', species: 'Jack Russell Terrier', speed: 4, air: 4, shove: 3,
+    blurb: 'Small, fearless and full of springs: chases that stubby tail in mid-air, then shakes your paw.',
+    tricks: [
+      { name: 'Tail Chase', time: 0.9, face: -0.4 }, { name: 'Barrel Roll', time: 0.85, face: -0.5 },
+      { name: 'Super Coby', time: 0.95, face: 0 }, { name: 'Shake a Paw', time: 0.95, face: -0.7 },
+    ],
+    color: '#ff5a6a', accent: '#ffd21a', fx: ['#f0b51f', '#d8423c', '#3a7fd0'], bits: ['#f2f8ff', '#cfe4f4', '#e4d3b4'],
   },
 ]
+const DIRS = ['up', 'down', 'left', 'right']
 
 const LETTERS = [
   { ch: 'W', color: '#19d3ff' },
@@ -44,7 +68,9 @@ const LETTERS = [
   { ch: 'D', color: '#ff2e88' },
 ]
 
-const FINISH = 3000
+/* how many metres one unit across the trail measures */
+const WIDER = 1.35
+const FINISH = 6000
 const PODIUM_S = FINISH + 130
 const S0 = -100
 const S1 = FINISH + 300
@@ -53,11 +79,16 @@ const EDGE = 17.4
 const TAU = Math.PI * 2
 const STANCE = Math.PI / 2
 const WILD_TIME = 10
-/* An Uber Trick is a combo of three sets. It runs for as long as the button is held; letting go brings
-   the rider back onto the board in OUT_TIME, so the landing is up to the player. */
-const SET_TIME = 0.7
+/* Signature tricks run in sets, up to three in one jump, for as long as the button is held. Each set is the trick of
+   the direction held when it starts; letting go brings the rider back onto the board in OUT_TIME. */
+const MAX_SETS = 3
 const OUT_TIME = 0.32
-const SET_POINTS = [0, 1500, 3500, 6000]
+const NEW_POINTS = 1000
+const REPEAT_POINTS = 600
+/* how high the deck rides above the ground, and the size of the tyres */
+const RIDE = 0.36
+const TYRE = 0.285
+const AXLE_Z = 1.16
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
 const lerp = (a, b, t) => a + (b - a) * t
@@ -99,38 +130,56 @@ const RAMPS = [
   { s: 2592, x: -12, w: 8, len: 13, h: 3.8, vy: 18, kind: 'hip', push: 8 },
   { s: 2592, x: 12, w: 8, len: 13, h: 3.8, vy: 18, kind: 'hip', push: -8 },
   { s: 2852, x: 0, w: 26, len: 20, h: 6.4, vy: 24.5 },
+  { s: 3290, x: 0, w: 24, len: 19, h: 5.6, vy: 22 },
+  { s: 4052, x: 0, w: 26, len: 20, h: 6.6, vy: 25 },
+  { s: 4470, x: 0, w: 25, len: 19, h: 5.8, vy: 22.5 },
+  { s: 4706, x: -7, w: 11, len: 13, h: 3.8, vy: 18 },
+  { s: 4706, x: 7, w: 11, len: 13, h: 3.8, vy: 18 },
+  { s: 5040, x: 0, w: 24, len: 48, h: 5, vy: 20.5, kind: 'table', up: 16, deck: 17 },
+  { s: 5852, x: 0, w: 26, len: 20, h: 6.8, vy: 25.5 },
 ]
 
-/* kind: steel (default), rainbow (arches up and over), box (wide and forgiving) or log (a fallen pine) */
+/* kind: steel (default, a rusty canyon guardrail), arch (the same, bent up and over), log (a fallen palm)
+   or giant (a huge one sawn flat along the top: wide and forgiving) */
 const RAILS = [
   { a: 212, b: 278, x0: -7, x1: -7 },
   { a: 222, b: 292, x0: 8, x1: 8 },
-  { a: 400, b: 458, x0: -1, x1: -1, kind: 'box' },
+  { a: 400, b: 458, x0: -1, x1: -1, kind: 'giant' },
   { a: 566, b: 642, x0: -9, x1: -3 },
-  { a: 782, b: 862, x0: 6, x1: 3, kind: 'rainbow', rise: 3.4 },
+  { a: 782, b: 862, x0: 6, x1: 3, kind: 'arch', rise: 3.4 },
   { a: 982, b: 1040, x0: -3, x1: -3 },
   { a: 1142, b: 1212, x0: -10, x1: -4, kind: 'log' },
   { a: 1150, b: 1208, x0: 9, x1: 9 },
   { a: 1354, b: 1422, x0: 0, x1: 6 },
-  { a: 1526, b: 1586, x0: -8, x1: -8, kind: 'box' },
+  { a: 1526, b: 1586, x0: -8, x1: -8, kind: 'giant' },
   { a: 1694, b: 1772, x0: 4, x1: -4 },
   { a: 1702, b: 1762, x0: -11, x1: -11, kind: 'log' },
-  { a: 2290, b: 2362, x0: -6, x1: -6, kind: 'rainbow', rise: 4 },
-  { a: 2296, b: 2354, x0: 7, x1: 7, kind: 'box' },
+  { a: 2290, b: 2362, x0: -6, x1: -6, kind: 'arch', rise: 4 },
+  { a: 2296, b: 2354, x0: 7, x1: 7, kind: 'giant' },
   { a: 2648, b: 2716, x0: -5, x1: 1, kind: 'log' },
   { a: 2652, b: 2720, x0: 9, x1: 9 },
-].map((r) => ({ kind: 'steel', ...r, h: { rainbow: 1.1, box: 1.2, log: 1.45 }[r.kind] || 1.55 }))
+  { a: 3440, b: 3506, x0: -5, x1: -5, kind: 'giant' },
+  { a: 3446, b: 3512, x0: 8, x1: 4, kind: 'log' },
+  { a: 4304, b: 4376, x0: -8, x1: -8 },
+  { a: 4304, b: 4376, x0: 8, x1: 8, kind: 'arch', rise: 3 },
+  { a: 4792, b: 4862, x0: 6, x1: 6, kind: 'giant' },
+  { a: 4796, b: 4866, x0: -9, x1: -3, kind: 'log' },
+  { a: 5604, b: 5664, x0: 0, x1: 0 },
+].map((r) => ({ kind: 'steel', ...r, h: { arch: 1.1, giant: 1.2, log: 1.45 }[r.kind] || 1.55 }))
 
-/* shapes pushed into the snow itself: half-pipes and rows of rollers */
-const PIPES = [{ a: 1985, b: 2168 }]
+/* shapes dug out of the trail itself: half-pipes and rows of rollers */
+const PIPES = [{ a: 1985, b: 2168 }, { a: 3735, b: 3865 }, { a: 5130, b: 5330 }]
 const PIPE_H = 5.4
-const ROLLERS = [{ s: 2200, n: 4 }, { s: 2738, n: 3 }].map((r) => ({ ...r, gap: 17, h: 2.1, len: r.n * 17 }))
+const ROLLERS = [{ s: 2200, n: 4 }, { s: 2738, n: 3 }, { s: 4910, n: 5 }].map((r) => ({ ...r, gap: 17, h: 2.1, len: r.n * 17 }))
 
 const PADS = [
   [72, 0], [186, -7], [192, 8], [312, 4], [382, -8], [540, 5], [652, 0], [764, 8], [880, 0],
   [958, 9], [1112, -9], [1128, 8], [1224, 0], [1336, 1], [1424, -6], [1514, -8], [1584, 6],
   [1670, 4], [1784, 0], [1930, -6], [1936, 6], [1974, 0], [2074, 0], [2184, 0], [2278, -6], [2370, 0],
   [2456, 0], [2574, -11], [2574, 11], [2636, -5], [2726, 5], [2834, 0],
+  [3050, 0], [3084, 0], [3120, 0], [3272, 0], [3424, -5], [3526, 0], [3726, 0], [3800, 0], [3876, 0], [4032, 0],
+  [4196, -6], [4196, 6], [4268, 0], [4340, 0], [4416, 0], [4452, 0], [4590, -7], [4590, 7], [4688, -7], [4688, 7], [4778, 6], [4780, -9],
+  [4896, 0], [5018, 0], [5114, 0], [5204, 0], [5262, 0], [5344, 0], [5384, 0], [5504, 0], [5544, 0], [5586, 0], [5676, 0], [5742, 0], [5832, 0],
 ].map(([s, x]) => ({ s, x }))
 
 const RINGS = [
@@ -140,29 +189,84 @@ const RINGS = [
   [1496, -5, 8.5], [1636, 6, 10], [1654, 6, 8.5], [1842, 0, 17], [1866, -5, 19], [1866, 5, 19], [1892, 0, 13],
   [2032, 14, 12], [2076, -14, 12], [2120, 14, 12], [2326, -6, 8.5], [2424, 0, 12], [2446, 0, 11], [2624, -5, 10], [2624, 5, 10],
   [2896, 0, 17], [2920, -5, 19], [2920, 5, 19], [2946, 0, 13],
+  [3330, 0, 15], [3352, -5, 16], [3352, 5, 16], [3376, 0, 11], [3664, -6, 10], [3664, 6, 10], [3780, 14, 12], [3822, -14, 12],
+  [4096, 0, 17], [4120, -5, 19], [4120, 5, 19], [4146, 0, 13],
+  [4390, -8, 8.5], [4390, 8, 8.5], [4512, 0, 16], [4534, 0, 17], [4558, 0, 11], [4736, -7, 10], [4736, 7, 10], [4754, -7, 8.5], [4754, 7, 8.5],
+  [5082, 0, 13], [5104, 0, 11], [5180, 14, 12], [5228, -14, 12], [5276, 14, 12], [5678, 0, 8], [5896, 0, 17], [5920, -5, 19], [5920, 5, 19], [5946, 0, 13],
 ].map(([s, x, h]) => ({ s, x, h }))
 
 /* What stands on the run. hx and hz are half its width and depth, top is how high you must be to clear it.
-   Snowmen burst, gates reward riding between the poles, snowballs roll from side to side. */
+   Hay bales burst, gates reward riding between the poles, boulders roll from side to side. */
 const KINDS = {
   rock: { hx: 1.7, hz: 1.7, top: 2.3 },
   tree: { hx: 1.3, hz: 1.3, top: 4.6 },
   fence: { hx: 4.2, hz: 0.8, top: 1.5 },
   ball: { hx: 1.9, hz: 1.9, top: 4 },
-  snowman: { hx: 1.1, hz: 1.2, top: 3 },
+  hay: { hx: 1.3, hz: 1.2, top: 2.4 },
   gate: { hx: 2.9, hz: 0, top: 4 },
+  slide: { hx: 1.8, hz: 1.8, top: 3.6 },
+  fell: { hx: 10.4, hz: 1.1, top: 1.8 },
+  geyser: { hx: 2.2, hz: 2.4, top: 0.9 },
+  swing: { hx: 3.4, hz: 0.9, top: 99 },
+  weed: { hx: 1.1, hz: 1.2, top: 2.2 },
+  crate: { hx: 1.5, hz: 1.6, top: 3.4 },
+  jeep: { hx: 1.5, hz: 3.3, top: 3.2 },
+  carabao: { hx: 1.9, hz: 0.8, top: 2.2 },
 }
+/* Surprises. They wake up as the player comes near, always in plain sight and with seconds to react:
+   boulders that break loose from the canyon wall (side they come from, seconds they wait), a coconut palm that
+   topples across the trail, geysers that throw you into the sky, a battering log on ropes, huge coconuts rolling
+   across, and balikbayan boxes with who knows what inside. */
+const SURPRISES = [
+  [1950, 1, 'slide', 0], [1964, -1, 'slide', 0.8],
+  [3222, 1, 'fell'], [3984, -1, 'fell'],
+  [3552, 1, 'slide', 0], [3566, -1, 'slide', 0.7], [3582, 1, 'slide', 1.5],
+  [860, 0, 'geyser'], [3640, -6, 'geyser'], [3640, 6, 'geyser'],
+  [3890, 0, 'swing'], [3920, 0, 'swing'],
+  [374, 0, 'weed', 7], [1022, 0, 'weed', -8], [1580, 0, 'weed', 8], [2562, 0, 'weed', -7], [3474, 0, 'weed', 8], [3518, 0, 'weed', -9],
+  [788, -4, 'crate'], [1932, 0, 'crate'], [2262, 0, 'crate'], [3170, -6, 'crate'], [3170, 0, 'crate'], [3170, 6, 'crate'], [4012, -6, 'crate'], [4012, 0, 'crate'], [4012, 6, 'crate'],
+  [4400, 0, 'crate'], [4226, 0, 'weed', 8], [4622, 0, 'crate'], [4878, -7, 'geyser'], [4878, 7, 'geyser'], [5236, 0, 'crate'], [5372, 0, 'weed', -8], [5394, 0, 'weed', 9],
+  [5706, 1, 'slide', 0], [5720, -1, 'slide', 0.7], [5734, 1, 'slide', 1.5], [5768, 0, 'swing'], [5794, 0, 'swing'],
+  [5816, -6, 'crate'], [5816, 0, 'crate'], [5816, 6, 'crate'],
+]
+/* how the palm lies: from its stump beside the trail to the far lane, which stays open */
+const FELL = { from: 17.4, long: 21.5, true: 28.6 }
+const SWING = { top: 13.4, rope: 11.2, arc: 1.12 }
+const TUNNELS = [{ a: 3072, b: 3150 }, { a: 5490, b: 5562 }]
+const inTunnel = (s, room) => TUNNELS.some((t) => s > t.a - room && s < t.b + room)
+/* bamboo bridges: the hill drops away to a river on both sides */
+const BRIDGES = [{ a: 4284, b: 4404 }, { a: 5592, b: 5682 }]
+const bridgeAt = (s) => {
+  for (const b of BRIDGES) if (s > b.a && s < b.b) return smooth(b.a, b.a + 9, s) * (1 - smooth(b.b - 9, b.b, s))
+  return 0
+}
+/* the trail runs almost level over a river */
+const levelAt = (s) => Math.max(...BRIDGES.map((b) => smooth(b.a - 40, b.a, s) * (1 - smooth(b.b, b.b + 40, s))))
 const OBSTACLES = [
   [40, -5, 'gate'], [62, 5, 'gate'], [84, -4, 'gate'], [106, 3, 'gate'],
-  [256, 0.5, 'snowman'], [261, 2.4, 'snowman'], [300, -12, 'tree'], [440, 10, 'fence'], [462, -11, 'rock'], [596, 9, 'rock'], [622, 12, 'tree'], [836, -9, 'tree'],
-  [846, -5, 'snowman'], [852, 12, 'rock'], [970, 0, 'ball', 7], [1026, 9, 'tree'], [1176, 2.5, 'fence'], [1390, -10, 'tree'], [1408, 12, 'rock'],
-  [1508, 8, 'fence'], [1556, 2, 'snowman'], [1561, 0, 'snowman'], [1566, 3.4, 'snowman'], [1674, -7, 'ball', 6], [1738, 11, 'rock'], [1748, -5, 'tree'], [1952, 0, 'rock'], [1964, 12, 'tree'],
-  [2316, 0, 'snowman'], [2322, 1.7, 'snowman'], [2322, -1.7, 'snowman'], [2342, 13, 'tree'],
+  [256, 0.5, 'hay'], [261, 2.4, 'hay'], [300, -12, 'tree'], [440, 10, 'fence'], [462, -11, 'rock'], [596, 9, 'rock'], [622, 12, 'tree'], [836, -9, 'tree'],
+  [846, -5, 'hay'], [852, 12, 'rock'], [970, 0, 'ball', 7], [1026, 9, 'tree'], [1176, 2.5, 'fence'], [1390, -10, 'tree'], [1408, 12, 'rock'],
+  [1508, 8, 'fence'], [1556, 2, 'hay'], [1561, 0, 'hay'], [1566, 3.4, 'hay'], [1674, -7, 'ball', 6], [1738, 11, 'rock'], [1748, -5, 'tree'], 
+  [2316, 0, 'hay'], [2322, 1.7, 'hay'], [2322, -1.7, 'hay'], [2342, 13, 'tree'],
   [2474, -7, 'gate'], [2492, 5, 'gate'], [2510, -5, 'gate'], [2528, 7, 'gate'], [2546, 0, 'gate'], [2520, 0, 'ball', 11],
-  [2600, 0, 'fence'], [2684, -11, 'fence'], [2700, 4.5, 'snowman'], [2806, 0, 'ball', 10], [2822, 0, 'ball', -10],
-].map(([s, x, kind, roam = 0]) => ({ s, x, home: x, kind, roam, ...KINDS[kind] }))
+  [4216, -10, 'rock'], [4244, 9, 'fence'], [4322, 0, 'hay'], [4327, 1.8, 'hay'], [4327, -1.8, 'hay'], [4362, 0, 'fence'],
+  [4503, -9.6, 'jeep'], [4504, -4.8, 'jeep'], [4503, 0, 'jeep'], [4504, 4.8, 'jeep'], [4503, 9.6, 'jeep'],
+  [4648, 0, 'carabao', 10], [4672, 0, 'carabao', -11], [4826, 0, 'hay'], [4831, 1.8, 'hay'], [4838, 0, 'fence'], [4850, 12.5, 'rock'],
+  [5408, -7, 'gate'], [5426, 6, 'gate'], [5444, -5, 'gate'], [5462, 7, 'gate'], [5480, 0, 'gate'], [5436, 0, 'carabao', 12],
+  [5612, -7, 'hay'], [5617, -8.6, 'hay'], [5617, -5.4, 'hay'], [5640, 8, 'fence'], [5656, -9, 'fence'], [5690, 0, 'ball', 10],
+  [2600, 0, 'fence'], [2684, -11, 'fence'], [2700, 4.5, 'hay'], [2806, 0, 'ball', 10], [2822, 0, 'ball', -10],
+].map(([s, x, kind, roam = 0]) => ({ s, x, home: x, kind, roam, ...KINDS[kind], hx: KINDS[kind].hx / WIDER })).concat(SURPRISES.map(([s, x, kind, arg = 0]) => (
+  { s, x, home: x, kind, roam: 0, arg, wakes: true, ...KINDS[kind], hx: KINDS[kind].hx / (kind === 'fell' ? 1 : WIDER) })))
 
 const GRABS = ['INDY GRAB', 'MELON GRAB', 'METHOD AIR', 'NOSE GRAB', 'STALEFISH', 'JAPAN AIR']
+
+/* Lanes are measured in x, from -17 to 17. On the hill they lie WIDER apart than a metre; past the edge everything
+   just moves outwards. By the podium the ground is back to true size. */
+const wideAt = (s) => 1 + (WIDER - 1) * (1 - smooth(FINISH + 20, FINISH + 80, s))
+const spread = (s, x) => {
+  const a = Math.abs(x)
+  return x + Math.sign(x) * (wideAt(s) - 1) * Math.min(a, 16) * (a > 50 ? 1 - 0.7 * smooth(50, 84, a) : 1)
+}
 
 const pipeAt = (s) => {
   for (const p of PIPES) if (s > p.a && s < p.b) return smooth(p.a, p.a + 26, s) * (1 - smooth(p.b - 26, p.b, s))
@@ -170,7 +274,36 @@ const pipeAt = (s) => {
 }
 const rollerAt = (s) => ROLLERS.find((r) => s > r.s && s < r.s + r.len)
 
+/* red rock walls close in on the run here and there, in two ledges */
+/* where people live: [middle, side]. The hillside is levelled there. */
+const BARRIOS = [[128, 1], [566, -1], [748, 1], [1118, 1], [1484, -1], [1846, 1], [2290, -1], [2716, 1], [3366, 1], [3676, -1], [4100, 1], [4526, 1], [4526, -1], [4602, 1], [4602, -1], [5376, -1], [5790, 1], [5900, -1]].map(([s, side], i) => ({ s, side, i }))
+const PADDIES = [[270, 505, 1], [690, 930, -1], [1216, 1425, 1], [1566, 1790, -1], [2392, 2640, 1], [2790, 2960, -1], [3250, 3470, -1], [4690, 4890, 1], [4700, 4990, -1], [5010, 5120, 1], [5390, 5480, 1]].map(([a, b, side]) => ({ a, b, side }))
+const barrioAt = (s, x) => {
+  for (const b of BARRIOS) if (x * b.side > 0 && Math.abs(s - b.s) < 36) return 1 - smooth(22, 36, Math.abs(s - b.s))
+  return 0
+}
+const paddyAt = (s, x) => {
+  for (const p of PADDIES) if (x * p.side > 0 && s > p.a && s < p.b) return smooth(p.a, p.a + 16, s) * (1 - smooth(p.b - 16, p.b, s))
+  return 0
+}
+/* each step of a rice terrace: how wide, how high, and where the first one starts */
+const STEP = { from: 26.5, run: 3.5, rise: 2.15, base: 6.6, levels: 11 }
+function cliffs(s, x, a) {
+  const side = x > 0 ? 3 : 61
+  const there = smooth(0.4, 0.56, noise3(s * 0.0105 + side, side, 4)) * (1 - smooth(FINISH - 40, FINISH + 20, s))
+  if (!there) return 0
+  const from = 27 + 7 * noise3(s * 0.027, side, 11) + 2.2 * noise3(s * 0.16, side, 5)
+  const high = 9 + 15 * noise3(s * 0.017, side, 23)
+  return there * high * (0.58 * smooth(from, from + 2.6, a) + 0.42 * smooth(from + 5.4, from + 8, a)) * (0.86 + 0.28 * noise3(s * 0.21, a * 0.3, side))
+}
+
 function profile(s, x) {
+  const over = bridgeAt(s)
+  if (!over) return hill(s, x)
+  const a = Math.abs(x)
+  return lerp(hill(s, x), a > 18.3 ? -15 * smooth(18.3, 21, a) : 0, over)
+}
+function hill(s, x) {
   const a = Math.abs(x)
   let form = 0
   if (a > 4) {
@@ -184,8 +317,14 @@ function profile(s, x) {
   if (a < 13) return form
   if (a <= 20) return form + (a - 13) * (a - 13) * 0.05
   const bumps = Math.sin(s * 0.09 + x * 0.3) * 1.5 + Math.sin(s * 0.031 + x * 0.11) * 3.2
-  const drifts = a > 22 ? ((noise3(s * 0.075, x * 0.085, 1) - 0.5) * 6 + (noise3(s * 0.23, x * 0.26, 7) - 0.5) * 1.7) * Math.min(1, (a - 22) / 16) : 0
-  return form + 2.45 + (a - 20) * 0.6 + bumps * Math.min(1, (a - 20) / 14) + drifts
+  const lumps = a > 22 ? ((noise3(s * 0.075, x * 0.085, 1) - 0.5) * 6 + (noise3(s * 0.23, x * 0.26, 7) - 0.5) * 1.7) * Math.min(1, (a - 22) / 16) : 0
+  const wild = 2.45 + (a - 20) * 0.6 + bumps * Math.min(1, (a - 20) / 14) + lumps + (a > 26 ? cliffs(s, x, a) : 0)
+  const town = barrioAt(s, x)
+  if (town > 0) return form + lerp(wild, 2.45 + (a - 20) * 0.05 + Math.max(0, a - 35) * 0.75, town)
+  const wet = paddyAt(s, x)
+  /* the earth stays just under the terraces that are laid over it */
+  if (wet > 0) return form + lerp(wild, a < STEP.from ? 2.45 + (a - 20) * 0.27 : STEP.base - 2.4 + ((a - STEP.from) * STEP.rise) / STEP.run, wet)
+  return form + wild
 }
 
 const rampAt = (s, x) => {
@@ -223,7 +362,7 @@ class Track {
       (0.5 * Math.sin((TAU * s) / 430) + 0.14 * Math.sin((TAU * s) / 210)) *
       smooth(0, 140, s) * (1 - smooth(FINISH - 160, FINISH + 10, s))
     const pitch = (s) =>
-      (0.27 + 0.09 * Math.sin(s / 55) + 0.045 * Math.sin(s / 23)) * smooth(-14, 40, s) * (1 - smooth(FINISH - 10, FINISH + 60, s))
+      (0.27 + 0.09 * Math.sin(s / 55) + 0.045 * Math.sin(s / 23)) * smooth(-14, 40, s) * (1 - smooth(FINISH - 10, FINISH + 60, s)) * (1 - 0.8 * levelAt(s))
     const p = new THREE.Vector3()
     const up = new THREE.Vector3(0, 1, 0)
     for (let i = 0; i < n; i++) {
@@ -257,7 +396,7 @@ class Track {
   }
   point(s, x, h, out = new THREE.Vector3()) {
     const f = this.frame(s, TMP_FRAME)
-    return out.copy(f.P).addScaledVector(f.R, x).addScaledVector(f.N, h)
+    return out.copy(f.P).addScaledVector(f.R, spread(s, x)).addScaledVector(f.N, h)
   }
   quat(s, out = new THREE.Quaternion()) {
     const f = this.frame(s, TMP_FRAME)
@@ -372,19 +511,24 @@ class Sound {
     this.loops = {
       wind: this.stream('rumble', [['bandpass', 420, 0.5]], this.sfx),
       gust: this.stream('white', [['bandpass', 1500, 1.4]], this.sfx),
-      glide: this.stream('snow', [['bandpass', 2400, 0.5]], this.sfx),
-      carve: this.stream('snow', [['highpass', 1300, 0.7], ['peaking', 3200, 1]], this.sfx),
+      tyres: this.stream('tread', [['lowpass', 520, 0.8]], this.sfx),
+      grit: this.stream('gravel', [['bandpass', 1500, 0.5]], this.sfx),
+      carve: this.stream('gravel', [['highpass', 420, 0.7], ['peaking', 1500, 0.8]], this.sfx),
+      timber: this.stream('tread', [['bandpass', 340, 1.6]], this.sfx),
       jet: this.stream('rumble', [['lowpass', 380, 1.5]], this.sfx),
       flame: this.stream('white', [['bandpass', 1900, 0.6]], this.sfx),
-      rail: this.stream('snow', [['bandpass', 2850, 14]], this.sfx),
+      rail: this.stream('gravel', [['bandpass', 2850, 12]], this.sfx),
       ringing: this.stream('white', [['bandpass', 4720, 26]], this.sfx),
       body: this.stream('rumble', [['bandpass', 240, 3]], this.sfx),
       whirl: this.stream('white', [['bandpass', 700, 2.2]], this.sfx),
+      rain: this.stream('white', [['highpass', 1300, 0.4], ['lowpass', 7600, 0.4]], this.sfx),
+      patter: this.stream('gravel', [['bandpass', 2300, 0.7]], this.sfx),
+      howl: this.stream('rumble', [['bandpass', 520, 2.6]], this.sfx),
     }
     this.nextNote = ctx.currentTime + 0.1
   }
 
-  /* Draw every recording the game needs once: noises for snow, wind and steel, drums, and the valley echo. */
+  /* Draw every recording the game needs once: noises for gravel, tyres, wind and steel, drums, and the valley echo. */
   bake() {
     const rate = this.ctx.sampleRate
     const make = (sec, fn, loop = 0, channels = 1) => {
@@ -411,8 +555,30 @@ class Sound {
     this.smp = {
       white: make(2.3, () => white, 0.2),
       rumble: make(4.1, () => { let b = 0; return () => (b = (b + 0.03 * white()) / 1.03) * 4.2 }, 0.4),
-      /* thousands of tiny crystals breaking, rather than an even hiss */
-      snow: make(3.1, () => { let e = 0; const l = low(0.7); return () => { if (Math.random() < 0.006) e = Math.max(e, 0.35 + Math.random() * 1.1); e *= 0.988; return l(white()) * (0.16 + e) } }, 0.2),
+      /* loose stones: a steady scrape with pebbles pinging off the rims */
+      gravel: make(3.1, () => {
+        let e = 0
+        let ping = 0
+        let f = 900
+        let p = 0
+        const l = low(0.42)
+        return () => {
+          if (Math.random() < 0.0042) e = Math.max(e, 0.4 + Math.random() * 1.5)
+          if (Math.random() < 0.0007) { ping = 0.25 + Math.random() * 0.5; f = 500 + Math.random() * 1700 }
+          e *= 0.981
+          ping *= 0.991
+          return l(white()) * (0.2 + e) + Math.sin((p += (TAU * f) / rate)) * ping * 0.35
+        }
+      }, 0.2),
+      /* knobbly tyres: every row of knobs thumps the ground, over a low growl */
+      tread: make(2, () => {
+        const l = low(0.05)
+        const m = low(0.16)
+        return (t) => {
+          const knob = Math.pow(0.5 + 0.5 * Math.sin(TAU * 46 * t), 3)
+          return Math.tanh(l(white()) * 5 * (0.5 + knob) + m(white()) * knob * 1.1 + Math.sin(TAU * 46 * t) * 0.22)
+        }
+      }, 0.2),
       valley: make(2.4, () => { const l = low(0.3); return (t) => l(white()) * (Math.pow(1 - t / 2.4, 2) * Math.exp(-t * 2.4) + 0.5 * Math.exp(-(((t - 0.34) / 0.03) ** 2)) + 0.3 * Math.exp(-(((t - 0.61) / 0.05) ** 2))) * smooth(0, 0.012, t) }, 0, 2),
       kick: make(0.42, () => { const s = drop(178, 47, 34); const h = high(0.4); return (t) => Math.tanh((s(t) * Math.exp(-t * 8) * 1.7) + h(white()) * Math.exp(-t * 320) * 0.7) * smooth(0.42, 0.34, t) }),
       snare: make(0.32, () => { const s = drop(240, 182, 30); const h = high(0.16); return (t) => Math.tanh(s(t) * Math.exp(-t * 24) * 0.9 + h(white()) * Math.exp(-t * 15) * 1.1) * smooth(0.32, 0.24, t) }),
@@ -526,7 +692,7 @@ class Sound {
   }
 
   /* Everything continuous about riding, every frame. */
-  ride({ speed = 0, carve = 0, boost = 0, grind = 0, snow = 0, whirl = 0, air = 0 }) {
+  ride({ speed = 0, carve = 0, boost = 0, grind = 0, timber = 0, dirt = 0, whirl = 0, air = 0 }) {
     if (!this.ctx) return
     const t = this.ctx.currentTime
     const set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k)
@@ -536,10 +702,15 @@ class Sound {
     set(L.wind.filter.frequency, 260 + speed * 520 + air * 160)
     set(L.gust.gain.gain, (speed * speed * 0.045 + air * speed * 0.05) * gust)
     set(L.gust.filter.frequency, 900 + speed * 1300 * gust)
-    set(L.glide.gain.gain, snow * speed * 0.2)
-    set(L.glide.src.playbackRate, 0.7 + speed * 0.5)
-    set(L.carve.gain.gain, carve * 0.4, 0.035)
-    set(L.carve.src.playbackRate, 0.75 + carve * 0.45)
+    set(L.tyres.gain.gain, dirt * Math.min(1, speed * 1.7) * 0.46)
+    set(L.tyres.src.playbackRate, 0.4 + speed * 1.15)
+    set(L.tyres.filter.frequency, 280 + speed * 620 + carve * 500)
+    set(L.grit.gain.gain, dirt * speed * 0.17)
+    set(L.grit.src.playbackRate, 0.6 + speed * 0.5)
+    set(L.carve.gain.gain, carve * 0.55, 0.035)
+    set(L.carve.src.playbackRate, 0.6 + carve * 0.4)
+    set(L.timber.gain.gain, timber * 0.8, 0.02)
+    set(L.timber.src.playbackRate, 0.7 + speed * 0.9)
     set(L.jet.gain.gain, boost * 0.45)
     set(L.jet.filter.frequency, 200 + boost * 420)
     set(L.flame.gain.gain, boost * 0.075)
@@ -553,6 +724,24 @@ class Sound {
       this.soar = air
       this.shape()
     }
+  }
+
+  /* rain on leaves and mud, and the howl of a storm */
+  weather(rain, gust) {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    const L = this.loops
+    const swell = 0.6 + 0.4 * Math.sin(t * 0.8) * Math.sin(t * 0.31 + 2)
+    L.rain.gain.gain.setTargetAtTime(rain * (0.075 + 0.02 * swell), t, 0.15)
+    L.patter.gain.gain.setTargetAtTime(rain * 0.1, t, 0.15)
+    L.patter.src.playbackRate.setTargetAtTime(1.7, t, 0.1)
+    L.howl.gain.gain.setTargetAtTime(gust * 0.55 * swell, t, 0.3)
+    L.howl.filter.frequency.setTargetAtTime(330 + 380 * swell, t, 0.4)
+  }
+  thunder(at, near) {
+    this.hit('crunch', { vol: 0.5 * near, rate: 0.5, at, wet: 0.5 })
+    this.hit('rumble', { vol: 1.1 * near + 0.3, type: 'lowpass', freq: 900 * near + 160, to: 70, q: 0.5, dur: 4.2, rise: 0.05, at, wet: 0.4 })
+    for (const [d, k] of [[0.5, 0.6], [1.15, 0.45], [1.9, 0.3]]) this.hit('thud', { vol: k * near, rate: 0.42 + Math.random() * 0.12, at: at + d, wet: 0.5 })
   }
 
   /* ---- building blocks ---- */
@@ -679,7 +868,8 @@ class Sound {
     this.hit('thud', { vol: 0.5 + k * 0.6, rate: 1.25 - k * 0.35 })
     this.hit('crunch', { vol: 0.8 + k * 0.5, rate: 1.05 - k * 0.2, wet: 0.15 })
     this.hit('knock', { vol: 0.3, rate: 0.55, at: 0.012 })
-    this.hit('snow', { vol: 0.16 + k * 0.3, type: 'highpass', freq: 1500, dur: 0.35 + k * 0.45, rise: 0.03 })
+    this.hit('gravel', { vol: 0.3 + k * 0.5, type: 'highpass', freq: 500, dur: 0.35 + k * 0.45, rise: 0.03 })
+    this.tone(74, 0.16, { type: 'triangle', vol: 0.2 + k * 0.25, to: 44 })
     if (k > 0.6) this.dip(0.3, 0.12)
   }
   grab() {
@@ -704,7 +894,12 @@ class Sound {
     this.tone(150, 0.16, { type: 'triangle', vol: 0.3, to: 60 })
   }
   ring() { [88, 93, 100].forEach((n, i) => this.bell(n, 0.09, i * 0.05)) }
-  rail() {
+  rail(wood) {
+    if (wood) {
+      this.hit('knock', { vol: 1, rate: 0.62, wet: 0.25 })
+      this.hit('thud', { vol: 0.6, rate: 1.5 })
+      return
+    }
     this.hit('knock', { vol: 0.7, rate: 1.3, wet: 0.3 })
     ;[1180, 2870, 4310, 6100].forEach((f, i) => this.tone(f, 0.5 - i * 0.09, { vol: 0.12 / (i + 1), wet: 0.4 }))
   }
@@ -713,9 +908,27 @@ class Sound {
     this.hit('thud', { vol: 0.55, rate: 1.4 })
     this.tone(110, 0.5, { type: 'sawtooth', vol: 0.13, to: 440, cut: 2400 })
   }
+  /* rocks breaking loose, a trunk giving way, its fall, and a jet of steam */
+  rumble() {
+    this.hit('gravel', { vol: 0.9, type: 'lowpass', freq: 900, to: 260, dur: 2.2, rise: 0.4 })
+    for (let i = 0; i < 6; i++) this.hit('thud', { vol: 0.35 + i * 0.07, rate: 0.7 + Math.random() * 0.3, at: 0.15 + i * 0.27, pan: (i % 3 - 1) * 0.4 })
+  }
+  creak() {
+    for (const [at, rate] of [[0, 1.5], [0.12, 1.1], [0.4, 1.3], [0.75, 0.8]]) this.hit('crunch', { vol: 0.75, rate, at, wet: 0.3 })
+    this.hit('white', { vol: 0.12, type: 'bandpass', freq: 240, to: 900, q: 2, dur: 1.5, rise: 1.1 })
+  }
+  timber() {
+    this.hit('thud', { vol: 1, rate: 0.55, wet: 0.4 })
+    this.hit('crunch', { vol: 0.9, rate: 0.6, wet: 0.3 })
+    this.hit('gravel', { vol: 0.6, type: 'lowpass', freq: 2600, to: 500, dur: 1 })
+  }
+  steam(k = 1) {
+    this.hit('white', { vol: 0.3 * k, type: 'bandpass', freq: 900, to: 2600, q: 0.7, dur: 1.5, rise: 0.12, wet: 0.2 })
+    this.hit('thud', { vol: 0.6 * k, rate: 0.8 })
+  }
   /* a short run of whimpers, each lower than the last */
   sob(id, k) {
-    const f = { pip: 860, rusty: 700, blaze: 540, tank: 230 }[id]
+    const f = { dash: 820, rusty: 520, blaze: 430, tank: 230, coby: 720 }[id]
     ;[0, 0.24, 0.46, 0.8].forEach((at, i) => {
       const last = i === 3
       this.tone(f * (1.12 - i * 0.05), last ? 0.7 : 0.17, { type: 'triangle', vol: 0.16 * k, to: f * (last ? 0.62 : 0.86), at, cut: f * 5, soft: 0.03, keep: 0.4, wet: 0.4 })
@@ -729,54 +942,89 @@ class Sound {
       this.hit('crunch', { vol: 1.1 - i * 0.2, rate: 0.75 + i * 0.12, at })
       if (i) this.hit('knock', { vol: 0.5 - i * 0.1, rate: 0.7 + Math.random() * 0.5, at: at + 0.05, pan: i % 2 ? -0.4 : 0.4, wet: 0.3 })
     })
-    this.hit('snow', { vol: 0.5, type: 'lowpass', freq: 5200, to: 900, dur: 1.1 })
+    this.hit('gravel', { vol: 0.8, type: 'lowpass', freq: 4200, to: 700, dur: 1.1 })
     this.hit('white', { vol: 0.07, type: 'bandpass', freq: 620, to: 420, q: 1.6, dur: 1, rise: 0.25, at: 0.1, wet: 0.6 })
   }
 
-  /* Each animal's signature trick has a voice of its own. */
-  uber(id, set = 0) {
+  /* one bark: a quick rise, a rough edge, a breath of air */
+  bark(at = 0, vol = 1, f = 430) {
+    this.tone(f, 0.06, { type: 'sawtooth', vol: 0.3 * vol, to: f * 1.55, at, cut: 2600, soft: 0.008, wet: 0.35 })
+    this.tone(f * 1.5, 0.13, { type: 'sawtooth', vol: 0.32 * vol, to: f * 0.72, at: at + 0.05, cut: 2100, soft: 0.01, wet: 0.35 })
+    this.tone(f * 0.75, 0.15, { type: 'triangle', vol: 0.34 * vol, to: f * 0.4, at: at + 0.03, wet: 0.3 })
+    this.hit('white', { vol: 0.34 * vol, type: 'bandpass', freq: 1100, to: 520, q: 1.4, dur: 0.13, at: at + 0.02, wet: 0.3 })
+  }
+  /* Every signature trick has a voice of its own; m counts up, down, left, right. */
+  uber(id, m = 0) {
     if (!this.ctx) return
     this.dip(0.45, 0.55)
-    this.hit('white', { vol: 0.2, type: 'bandpass', freq: 300 + set * 160, to: 3800, q: 1.5, dur: 0.6, rise: 0.2, wet: 0.3 })
-    if (id === 'pip') {
-      /* an icy drill, a glassy whirl, a tumbling ball */
-      if (!set) {
+    this.hit('white', { vol: 0.2, type: 'bandpass', freq: 300 + m * 120, to: 3800, q: 1.5, dur: 0.6, rise: 0.2, wet: 0.3 })
+    if (id === 'dash') {
+      /* the chirp of a cheetah, then a drill, a tumbling ball, a glassy whirl or a little fanfare on two paws */
+      for (const at of [0, 0.15]) this.tone(1150, 0.12, { type: 'triangle', vol: 0.2, to: 1750, at, soft: 0.02, wet: 0.5 })
+      if (!m) {
         this.warble('white', 2300, 1300, 6, 1.3, 0.7)
         this.tone(420, 0.7, { type: 'triangle', vol: 0.4, to: 1300, wet: 0.5, soft: 0.05 })
-      } else if (set === 1) for (let i = 0; i < 6; i++) this.bell(88 + [0, 3, 7, 12, 7, 15][i], 0.13, i * 0.11)
-      else for (let i = 0; i < 4; i++) {
-        this.hit('thud', { vol: 0.6, rate: 1.1 + i * 0.12, at: i * 0.14 })
-        this.tone(300 + i * 90, 0.13, { type: 'triangle', vol: 0.14, to: 620 + i * 120, at: i * 0.14, wet: 0.3 })
-      }
+      } else if (m === 1) for (let i = 0; i < 6; i++) {
+        this.hit('thud', { vol: 0.5, rate: 1.1 + i * 0.08, at: i * 0.15 })
+        this.tone(300 + i * 70, 0.13, { type: 'triangle', vol: 0.14, to: 620 + i * 90, at: i * 0.15, wet: 0.3 })
+      } else if (m === 2) for (let i = 0; i < 7; i++) this.bell(88 + [0, 3, 7, 12, 7, 15, 12][i], 0.13, i * 0.12)
+      else [76, 81, 85, 88].forEach((n, i) => { this.bell(n, 0.13, i * 0.13); this.hit('knock', { vol: 0.4, rate: 1.4 + i * 0.1, at: i * 0.13 }) })
     } else if (id === 'rusty') {
-      /* a bar of breakbeat per set; the last is scratched into the freezes */
-      for (const at of [0, set === 1 ? 0.26 : 0.44]) {
+      /* a bar of breakbeat for the headspin; the others keep the beat with a different scratch */
+      const beat = m === 0 ? [0, 0.44, 0.7] : [0, 0.44]
+      for (const at of beat) {
         this.hit('thud', { vol: 0.7, rate: 0.95, at })
         this.tone(130, 0.16, { vol: 0.28, to: 46, at })
       }
-      for (const at of set === 1 ? [0.18, 0.53, 0.61] : [0.18, 0.53]) {
+      for (const at of [0.18, 0.53]) {
         this.hit('white', { vol: 0.5, type: 'bandpass', freq: 1900, to: 1200, q: 0.7, dur: 0.12, at, wet: 0.25 })
         this.hit('knock', { vol: 0.5, rate: 1.5, at })
       }
-      for (let i = 0; i < 8; i++) this.hit('white', { vol: 0.14, type: 'highpass', freq: 7000, dur: 0.035, at: 0.0875 * i, pan: i % 2 ? 0.3 : -0.3 })
-      for (const [at, freq, to] of [[[0.35, 700, 3000]], [[0.44, 3200, 700]], [[0, 500, 3400], [0.23, 3400, 600], [0.44, 700, 4200]]][set]) {
+      for (let i = 0; i < 9; i++) this.hit('white', { vol: 0.14, type: 'highpass', freq: 7000, dur: 0.035, at: 0.0875 * i, pan: i % 2 ? 0.3 : -0.3 })
+      for (const [at, freq, to] of [[[0.35, 700, 3000]], [[0.1, 3200, 500], [0.3, 2600, 400]], [[0, 500, 3400], [0.23, 3400, 600], [0.44, 700, 4200]], [[0.44, 3200, 700]]][m]) {
         this.hit('white', { vol: 0.45, type: 'bandpass', freq, to, q: 5, dur: 0.09, at, wet: 0.15 })
         this.tone(freq * 0.4, 0.09, { type: 'sawtooth', vol: 0.09, to: to * 0.4, at, cut: 3600 })
       }
+    } else if (id === 'coby') {
+      /* yaps round and round, a woof between tumbles, a hero's fanfare, two polite barks and a clap */
+      if (!m) for (let i = 0; i < 5; i++) {
+        this.bark(i * 0.17, 0.7, 560 + i * 26)
+        this.hit('white', { vol: 0.24, type: 'bandpass', freq: 700, to: 2100, q: 1.2, dur: 0.16, at: i * 0.17, pan: i % 2 ? 0.5 : -0.5 })
+      } else if (m === 1) {
+        for (let i = 0; i < 5; i++) this.hit('thud', { vol: 0.5, rate: 1.3 + i * 0.06, at: i * 0.16, pan: Math.sin(i * 2) * 0.4 })
+        this.bark(0.08, 1, 400)
+        this.bark(0.55, 1, 430)
+      } else if (m === 2) {
+        [67, 72, 76, 79, 84].forEach((n, i) => this.bell(n, 0.13, [0, 0.13, 0.26, 0.39, 0.6][i]))
+        this.warble('white', 1500, 700, 4, 1.1, 0.8)
+        this.bark(0.42, 1, 460)
+      } else {
+        this.bark(0.05, 1, 440)
+        this.bark(0.27, 1, 470)
+        for (const at of [0.5, 0.66]) this.hit('clap', { vol: 0.45, rate: 1, at })
+      }
     } else if (id === 'blaze') {
-      /* a howl at the moon, a rush of wind, the board clattering round */
-      if (!set) this.howl()
-      else if (set === 1) this.warble('white', 1000, 600, 3, 2, 0.7)
-      else for (let i = 0; i < 6; i++) {
+      /* a howl at the moon, the board clattering over, a rush of wind, three taps of the paw */
+      if (!m) this.howl()
+      else if (m === 1) for (let i = 0; i < 6; i++) {
         this.hit('knock', { vol: 0.5, rate: 1 + i * 0.1, at: i * 0.11, pan: i % 2 ? 0.4 : -0.4, wet: 0.3 })
         this.hit('white', { vol: 0.24, type: 'bandpass', freq: 1200 + i * 200, to: 500, dur: 0.08, at: i * 0.11 })
       }
-    } else if (!set) for (let i = 0; i < 6; i++) this.hit('thud', { vol: 0.8, rate: i % 2 ? 1.45 : 1.25, at: 0.04 + i * 0.12, pan: i % 2 ? 0.3 : -0.3, wet: 0.35 })
-    else if (set === 1) for (let i = 0; i < 6; i++) {
-      this.hit('thud', { vol: 0.42, rate: 2.1, at: i * 0.115, pan: i % 2 ? 0.5 : -0.5 })
-      this.hit('white', { vol: 0.24, type: 'bandpass', freq: 900, to: 420, dur: 0.07, at: i * 0.115, pan: i % 2 ? 0.5 : -0.5 })
+      else if (m === 2) this.warble('white', 1000, 600, 3, 2, 0.85)
+      else for (let i = 0; i < 3; i++) {
+        this.hit('knock', { vol: 0.9, rate: 1.1 + i * 0.12, at: 0.24 + i * 0.31, wet: 0.3 })
+        this.hit('clap', { vol: 0.35, rate: 0.9, at: 0.24 + i * 0.31 })
+      }
+    } else if (!m) {
+      /* a rising roar before the blow, a rolling barrel, a creaking swing, fists on the chest */
+      this.growl(0.5, 0.02)
+      this.hit('white', { vol: 0.4, type: 'bandpass', freq: 1400, to: 200, dur: 0.3, at: 0.36, wet: 0.3 })
+    } else if (m === 1) for (let i = 0; i < 6; i++) this.hit('thud', { vol: 0.65, rate: 1.5 - i * 0.08, at: i * 0.13, pan: Math.sin(i) * 0.4, wet: 0.2 })
+    else if (m === 2) for (let i = 0; i < 4; i++) {
+      this.hit('thud', { vol: 0.42, rate: 2.1, at: i * 0.25, pan: i % 2 ? 0.5 : -0.5 })
+      this.hit('white', { vol: 0.34, type: 'bandpass', freq: i % 2 ? 420 : 900, to: i % 2 ? 900 : 420, dur: 0.22, at: i * 0.25, pan: i % 2 ? 0.5 : -0.5 })
     }
-    else this.growl(0.5, 0.02)
+    else for (let i = 0; i < 7; i++) this.hit('thud', { vol: 0.8, rate: i % 2 ? 1.45 : 1.25, at: 0.04 + i * 0.115, pan: i % 2 ? 0.3 : -0.3, wet: 0.35 })
   }
   warble(name, freq, depth, speed, vol, dur = 1.18) {
     const { ctx } = this
@@ -805,11 +1053,11 @@ class Sound {
   howl() {
     const { ctx } = this
     const t = ctx.currentTime + 0.05
-    const curve = new Float32Array([290, 410, 560, 625, 640, 636, 628, 610, 560, 470])
+    const curve = new Float32Array([210, 300, 405, 455, 468, 466, 462, 450, 400, 320])
     const mouth = ctx.createBiquadFilter()
     mouth.type = 'bandpass'
     mouth.Q.value = 1.1
-    mouth.frequency.setValueAtTime(520, t)
+    mouth.frequency.setValueAtTime(400, t)
     mouth.frequency.linearRampToValueAtTime(1050, t + 0.5)
     mouth.frequency.linearRampToValueAtTime(620, t + 1.45)
     const g = ctx.createGain()
@@ -1379,9 +1627,9 @@ const twoBoneSkin = (vertexShader) => vertexShader
   #endif`)
   .replace('#include <skinnormal_vertex>', '#ifdef USE_SKINNING\n objectNormal = mat3(skinM)*objectNormal;\n#endif')
   .replace('#include <skinning_vertex>', '#ifdef USE_SKINNING\n transformed = (skinM*vec4(transformed, 1.)).xyz;\n#endif')
-const SNOWED = `
-  float snowed(vec3 p, float frost){
-    float low = smoothstep(.34, .02, p.y)*.52, k = max(low, frost);
+const DUSTED = `
+  float dusted(vec3 p, float dust){
+    float low = smoothstep(.34, .02, p.y)*.52, k = max(low, dust);
     if (k < .03) return 0.;
     return smoothstep(-.02, .34, k - n31(p*vec3(13.,19.,13.))*.4 - n31(p*47.)*.32 - n31(p*150.)*.2)*.94; }`
 
@@ -1398,20 +1646,23 @@ const patchSurface = (sh) => {
 }
 /* The reflections every rider shares, filled in once the renderer has drawn them. */
 const GEAR = { envMap: null }
-const gearMaterial = (frost) => {
+const gearMaterial = (dust, spots = 0) => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.55, envMap: GEAR.envMap })
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uFrost = frost
+    sh.uniforms.uDust = dust
+    sh.uniforms.uSpots = { value: spots }
+    sh.uniforms.uSpotMap = SPOT_BLOCK
     patchSurface(sh)
     sh.vertexShader = twoBoneSkin(sh.vertexShader)
       .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;')
       .replace('vMat = aMat;', 'vMat = aMat; vFold = 0.;\n#ifdef USE_SKINNING\n vFold = 4.*skinWeight.x*skinWeight.y;\n#endif\n')
     sh.fragmentShader = sh.fragmentShader
-      .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;\nuniform float uFrost;')
-      .replace('void main() {', `${SNOWED}\nvoid main() {`)
+      .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;\nuniform float uDust;')
+      .replace('void main() {', `${DUSTED}${SPOT_GLSL}\nvoid main() {`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-        float powder = snowed(vObj, uFrost)*step(.1, vMat.x);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.91,.98), powder);
+        if (vMat.z > 3.5 && vMat.z < 4.5) diffuseColor.rgb = spotted(diffuseColor.rgb, vObj);
+        float grime = dusted(vObj, uDust)*step(.1, vMat.x);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.27,.155), grime*.8);
         float cloth = step(.5, vMat.z)*step(vMat.z, 1.5), drape = 0., pinch = 0.;
         if (cloth > .5) {
           /* broad soft folds, tighter ones where a joint bends, and a faint weave */
@@ -1420,14 +1671,14 @@ const gearMaterial = (frost) => {
           pinch = vFold*(.5+.5*sin(vObj.y*66.+n31(vObj*8.)*9.));
           diffuseColor.rgb *= 1.04 - drape*.13 - pinch*.16 + (warp-.5)*.1 + (n31(vObj*vec3(260.,120.,260.))-.5)*.08;
         }`)
-      .replace('float roughnessFactor = vMat.x;', 'float roughnessFactor = mix(vMat.x + cloth*.14, .94, powder);')
-      .replace('relief(vObj, floor(vMat.z+.5))', '(relief(vObj, floor(vMat.z+.5)) + powder*(.01+n31(vObj*80.)*.008) - cloth*(drape*.02 + pinch*.011))')
+      .replace('float roughnessFactor = vMat.x;', 'float roughnessFactor = mix(vMat.x + cloth*.14, .94, grime);')
+      .replace('relief(vObj, floor(vMat.z+.5))', '(relief(vObj, floor(vMat.z+.5)) + grime*(.01+n31(vObj*80.)*.008) - cloth*(drape*.02 + pinch*.011))')
       .replace('totalEmissiveRadiance += diffuseColor.rgb*vMat.w;', `totalEmissiveRadiance += diffuseColor.rgb*vMat.w;
         vec3 eyeV = normalize(vViewPosition), mirror = reflect(-eyeV, normal);
         if (vMat.z > 4.5 && vMat.z < 5.5) {
-          /* the window of sky every living eye reflects, plus the glow of the snow below */
+          /* the window of sky every living eye reflects, plus the glow of the sunlit ground */
           totalEmissiveRadiance += vec3(1.,.97,.93)*smoothstep(.952, .968, dot(mirror, normalize(vec3(-.42,.6,.68))))*1.25;
-          totalEmissiveRadiance += vec3(.5,.58,.8)*smoothstep(.6, 1., dot(mirror, normalize(vec3(.35,-.62,.7))))*.045;
+          totalEmissiveRadiance += vec3(.7,.5,.32)*smoothstep(.6, 1., dot(mirror, normalize(vec3(.35,-.62,.7))))*.045;
         } else if (vMat.z > 6.5) {
           float band = mirror.x*.55+mirror.y*.8;
           totalEmissiveRadiance += vec3(1.,.97,.95)*(smoothstep(.1,.16,band)*smoothstep(.34,.28,band)*.2 + smoothstep(.4,.43,band)*smoothstep(.5,.47,band)*.14);
@@ -1436,13 +1687,64 @@ const gearMaterial = (frost) => {
   return m
 }
 
+/* Cheetah spots. Every texel of a small repeating block knows how deep it lies inside the nearest spot,
+   so the skin and every hair can look up whether it grew out of one. */
+const SPOT_BLOCK = (() => {
+  const n = 64
+  const per = 8
+  const data = new Uint8Array(n * n * n)
+  const wrapped = (i) => (i + per) % per
+  for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const [x, y, z] = [i, j, k].map((v) => ((v + 0.5) / n) * per)
+    const [cx, cy, cz] = [Math.floor(x), Math.floor(y), Math.floor(z)]
+    let best = -1
+    for (let c = 0; c < 27; c++) {
+      const [a, b, d] = [cx - 1 + (c % 3), cy - 1 + (Math.floor(c / 3) % 3), cz - 1 + Math.floor(c / 9)]
+      const [u, v, w] = [wrapped(a), wrapped(b), wrapped(d)]
+      const r = 0.36 + 0.13 * hash3(u + 9, v + 4, w + 2)
+      const dist = Math.hypot(x - a - 0.28 - 0.44 * hash3(u, v, w + 31), y - b - 0.28 - 0.44 * hash3(u + 17, v, w), z - d - 0.28 - 0.44 * hash3(u, v + 23, w))
+      best = Math.max(best, r - dist)
+    }
+    data[i + n * (j + n * k)] = clamp(0.5 + best * 1.3, 0, 1) * 255
+  }
+  const t = new THREE.Data3DTexture(data, n, n, n)
+  t.format = THREE.RedFormat
+  t.minFilter = t.magFilter = THREE.LinearFilter
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping
+  t.unpackAlignment = 1
+  t.needsUpdate = true
+  return { value: t }
+})()
+/* only golden fur carries spots, never the cream underneath; on the head they are smaller */
+const SPOT_GLSL = `
+  uniform float uSpots; uniform highp sampler3D uSpotMap;
+  vec3 spotted(vec3 c, vec3 p){
+    if (uSpots < .1) return c;
+    float gold = smoothstep(.5, .72, (c.r-c.b)/(c.r+.004));
+    float d = texture(uSpotMap, p*(p.y > uSpots ? 2.35 : 1.36)).r + (n31(p*90.)-.5)*.1;
+    return mix(c, vec3(.011,.007,.006), smoothstep(.47, .56, d)*gold); }`
+
 const FUR_TIME = { value: 0 }
 const FUR_WIND = { value: 0 }
+
+/* Weather. Everything the shaders need to know lives in SKY; WEATHERS says what each kind of day looks like.
+   fog is also the colour of the horizon, so sky, mountains and trail always meet in one tone. */
+const SKY = {
+  cover: { value: 0 }, tone: { value: new THREE.Color('#cfe0e6') }, flash: { value: 0 }, drift: { value: 0 },
+  wet: { value: 0 }, rain: { value: 0 }, gust: { value: 0 }, day: { value: 1 },
+}
+const WEATHERS = [
+  { id: 'sunny', name: 'Sunny day', sky: '#d6e8ff', ground: '#b08a5e', soft: 1.95, sun: '#ffeccb', hard: 2.7, shadow: 1, fog: '#cfe0e6', near: 90, far: 430, cover: 0, wet: 0, rain: 0, gust: 0, day: 1, peaks: 1, shine: 1 },
+  { id: 'drizzle', name: 'Light rain', sky: '#e2ebf2', ground: '#94836c', soft: 1.95, sun: '#f3efe4', hard: 1.05, shadow: 0.6, fog: '#b4c1c6', near: 75, far: 390, cover: 0.9, wet: 0.6, rain: 0.34, gust: 0.25, day: 0.82, peaks: 0.8, shine: 0.85 },
+  { id: 'storm', name: 'Typhoon', sky: '#b4c4d4', ground: '#64605a', soft: 1.5, sun: '#b9c9dc', hard: 0.5, shadow: 0.4, fog: '#6d7b85', near: 60, far: 350, cover: 1, wet: 1, rain: 1, gust: 1, day: 0.55, peaks: 0.5, shine: 0.6 },
+]
 const FUR_LAYERS = 16
-const coatMaterial = (frost) => {
+const coatMaterial = (dust, spots = 0) => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, alphaToCoverage: true })
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uFrost = frost
+    sh.uniforms.uDust = dust
+    sh.uniforms.uSpots = { value: spots }
+    sh.uniforms.uSpotMap = SPOT_BLOCK
     patchCoat(sh)
   }
   return m
@@ -1463,7 +1765,7 @@ const patchCoat = (sh) => {
       #endif
       vAlong = normalMatrix*vAlong;`)
   sh.fragmentShader = sh.fragmentShader
-    .replace('#include <common>', `#include <common>\nvarying vec3 vRoot;\nvarying vec2 vHair;\nvarying vec3 vAlong;\nuniform float uFrost;\n${NOISE_GLSL}${SNOWED}`)
+    .replace('#include <common>', `#include <common>\nvarying vec3 vRoot;\nvarying vec2 vHair;\nvarying vec3 vAlong;\nuniform float uDust;\n${NOISE_GLSL}${DUSTED}${SPOT_GLSL}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (vHair.y < .006) discard;
       float dens = mix(175., 104., smoothstep(.014,.09,vHair.y));
@@ -1476,10 +1778,11 @@ const patchCoat = (sh) => {
       float a = smoothstep(rad, rad-.2, length(fract(q)-.5-off));
       if (a < .12) discard;
       diffuseColor.a = a;
+      diffuseColor.rgb = spotted(diffuseColor.rgb, vRoot);
       float lum = dot(diffuseColor.rgb, vec3(.3,.6,.1));
-      diffuseColor.rgb *= mix(mix(.5,.8,lum), 1.18, vHair.x)*(1.+(r-.5)*mix(.24,.14,lum)*close)*(.8+.4*clump);
+      diffuseColor.rgb *= mix(mix(.5,.8,lum)+.18*smoothstep(.6,.85,lum), 1.18, vHair.x)*(1.+(r-.5)*mix(.24,.1,lum)*close)*mix(.8+.4*clump, 1., .7*smoothstep(.6,.85,lum));
       float strand = r;
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.86,.91,.98), snowed(vRoot, uFrost)*smoothstep(.25, .8, vHair.x));`)
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.27,.155), .75*dusted(vRoot, uDust)*smoothstep(.25, .8, vHair.x));`)
     .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       totalEmissiveRadiance += (diffuseColor.rgb*.5+vec3(.02,.02,.03))*pow(1.-abs(dot(normal,normalize(vViewPosition))),2.6)*vHair.x*.6;`)
     .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -1502,25 +1805,25 @@ const LAYER_ORDER = (() => {
    Each rig faces +z. The rider root is oriented so that -z is downhill.
 ============================================================================ */
 
-/* Every rider has a board of their own: its outline here, its artwork in BOARD_ART.
-   Pip rides a short fat egg, Rusty a flame with a split tail, Blaze a fang sharp at both ends,
-   Tank a wide plank with its corners sawn off. */
-const HALF_W = { pip: 0.47, rusty: 0.4, blaze: 0.41, tank: 0.48 }
-const WAIST = { pip: 0.03, rusty: 0.085, blaze: 0.06, tank: 0.022 }
+/* Every rider has a mountainboard of their own: the outline of the deck here, its artwork in BOARD_ART.
+   Dash rides a dart with a needle tail, Rusty a flame with a split tail, Blaze a fang sharp at both ends,
+   Tank a wide plank with its corners sawn off. All four run on the same trucks and knobbly tyres. */
+const HALF_W = { dash: 0.44, rusty: 0.4, blaze: 0.41, tank: 0.48, coby: 0.44 }
+const WAIST = { dash: 0.035, rusty: 0.085, blaze: 0.06, tank: 0.022, coby: 0.105 }
 function boardGeometry(id) {
   const w = HALF_W[id]
-  const L = id === 'pip' ? 1.5 : 1.6
+  const L = 1.6
   /* rows from tail to nose: [position, inner edge, outer edge]; the inner edge opens the split tail */
   const rows = []
   const body = (from, to) => {
     for (let i = 0; i <= 16; i++) rows.push([lerp(from, to, i / 16), 0, w - Math.sin((i / 16) * Math.PI) * WAIST[id]])
   }
   const n = 14
-  if (id === 'pip') {
-    const m = 0.66
-    for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI / 2; rows.push([-L + m - m * Math.cos(a), 0, w * Math.sin(a)]) }
-    body(-L + m, L - m)
-    for (let i = 1; i <= n; i++) { const a = (i / n) * Math.PI / 2; rows.push([L - m + m * Math.sin(a), 0, w * Math.cos(a)]) }
+  if (id === 'dash') {
+    /* drawn out to a point behind, blunt and round in front */
+    for (let i = 0; i < n; i++) { const t = i / n; rows.push([-L + 1.05 * t, 0, w * Math.pow(Math.sin((t * Math.PI) / 2), 0.82)]) }
+    body(-L + 1.05, L - 0.5)
+    for (let i = 1; i <= n; i++) { const a = (i / n) * Math.PI / 2; rows.push([L - 0.5 + 0.5 * Math.sin(a), 0, w * Math.pow(Math.cos(a), 0.8)]) }
   } else if (id === 'rusty') {
     /* two licks of flame */
     const m = 0.66
@@ -1530,6 +1833,13 @@ function boardGeometry(id) {
     }
     body(-L + m, L - 0.6)
     for (let i = 1; i <= n; i++) { const t = i / n; rows.push([L - 0.6 + 0.6 * Math.sin(t * Math.PI / 2), 0, w * Math.pow(Math.cos(t * Math.PI / 2), 1.25)]) }
+  } else if (id === 'coby') {
+    /* a bone: two round knobs at either end, a slim shank between */
+    const k = w / 2
+    const knob = (d) => { const c = Math.sqrt(Math.max(0, k * k - d * d)); return [k - c, k + c] }
+    for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI / 2; rows.push([-L + k - k * Math.cos(a), ...knob(k * Math.cos(a))]) }
+    body(-L + k + 0.01, L - k - 0.01)
+    for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI / 2; rows.push([L - k + k * Math.sin(a), ...knob(k * Math.sin(a))]) }
   } else if (id === 'blaze') {
     for (let i = 0; i < n; i++) { const t = 1 - i / n; rows.push([-L + 0.7 - 0.7 * t, 0, w * (1 - Math.pow(t, 1.7))]) }
     body(-L + 0.7, L - 1.05)
@@ -1646,80 +1956,65 @@ const blazeUp = (c, base, high, n, fill, r) => {
   c.fillStyle = fill
   c.fill()
 }
-const flake = (c, x, y, size, color, line) => {
-  c.save()
-  c.translate(x, y)
-  c.strokeStyle = color
-  c.lineWidth = line
-  c.lineCap = 'round'
-  for (let i = 0; i < 6; i++) {
-    c.rotate(Math.PI / 3)
-    c.beginPath()
-    c.moveTo(0, 0)
-    c.lineTo(0, -size)
-    for (const k of [0.45, 0.72]) {
-      c.moveTo(-size * 0.24, -size * (k + 0.2))
-      c.lineTo(0, -size * k)
-      c.lineTo(size * 0.24, -size * (k + 0.2))
-    }
-    c.stroke()
+/* the broken rosettes of a big cat */
+const spots = (c, r, x0, y0, x1, y1, n, size, color) => {
+  for (let i = 0; i < n; i++) {
+    const x = lerp(x0, x1, r())
+    const y = lerp(y0, y1, r())
+    const k = size * (0.6 + r() * 0.7)
+    poly(c, Array.from({ length: 9 }, (_, j) => { const a = (j / 9) * TAU; const q = k * (0.75 + r() * 0.45); return [x + Math.cos(a) * q, y + Math.sin(a) * q * 1.2] }), color)
   }
-  c.restore()
 }
 const BOLT = [[60, -520], [-150, 60], [-10, 40], [-90, 520], [160, -110], [20, -90], [130, -520]]
 const IMPACT = 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif'
 
 const BOARD_ART = {
-  pip: {
-    /* a penguin surfing off an iceberg at sunset */
-    base(c) {
-      wash(c, [[0, '#ff2e88'], [0.2, '#ff8fb8'], [0.36, '#ffe3c2'], [1, '#ffe3c2']])
-      c.globalAlpha = 0.35
-      for (let i = 0; i < 16; i += 2) {
-        const a = (i / 16) * TAU
-        poly(c, [[246, 430], [246 + Math.cos(a) * 900, 430 + Math.sin(a) * 900], [246 + Math.cos(a + 0.39) * 900, 430 + Math.sin(a + 0.39) * 900]], '#fff2a8')
-      }
-      c.globalAlpha = 1
-      oval(c, 246, 430, 150, 150, '#fff6b8')
-      poly(c, [[-10, 900], [40, 640], [120, 560], [190, 690], [250, 600], [350, 500], [430, 660], [502, 620], [502, 900]], '#ffffff')
-      poly(c, [[120, 560], [190, 690], [170, 900], [90, 900]], '#a9ecff')
-      poly(c, [[350, 500], [430, 660], [440, 900], [330, 900]], '#a9ecff')
-      swell(c, 860, 70, 2, 0.4, '#8df0ff', '#ffffff')
-      swell(c, 990, 80, 1.5, 1.7, '#3fd2f7', '#ffffff')
-      /* the rider */
+  dash: {
+    /* a cheetah staring over the savanna at sunrise */
+    base(c, r) {
+      wash(c, [[0, '#0b5fae'], [0.22, '#19b8f0'], [0.42, '#ffd36b'], [0.56, '#ff8a2a'], [1, '#b8380e']])
+      oval(c, 246, 900, 230, 230, 'rgba(255,240,170,.45)')
+      oval(c, 246, 900, 180, 180, '#fff0ac')
+      poly(c, [[-10, 1080], [130, 1030], [260, 1062], [400, 1020], [502, 1050], [502, 2060], [-10, 2060]], '#5c1f0a')
+      /* a thorn tree on the horizon */
+      poly(c, [[404, 1060], [416, 900], [398, 850], [426, 880], [446, 840], [434, 900], [430, 1060]], '#2a0d05')
+      for (const [x, y, w] of [[400, 842, 84], [446, 818, 66], [356, 862, 48]]) oval(c, x, y, w, 20, '#2a0d05')
       c.save()
-      c.translate(246, 1060)
-      c.rotate(-0.16)
-      oval(c, 0, 196, 190, 26, '#ff2e88')
-      pair((k) => oval(c, k * 128, 30, 30, 96, '#122056', k * -0.7))
-      oval(c, 0, 20, 118, 172, '#122056')
-      oval(c, 0, 62, 84, 122, '#ffffff')
-      pair((k) => { oval(c, k * 38, -70, 40, 46, '#ffffff'); oval(c, k * 34, -70, 15, 20, '#0b1030'); oval(c, k * 34 + 5, -77, 5, 7, '#ffffff'); oval(c, k * 48, 180, 44, 18, '#ff9d1c') })
-      poly(c, [[-34, -48], [34, -48], [0, 4]], '#ff9d1c')
-      c.fillStyle = '#ff2e88'
-      c.fillRect(-104, 6, 208, 34)
-      poly(c, [[60, 24], [168, 6], [176, 58], [70, 46]], '#ff2e88')
+      c.translate(246, 560)
+      pair((k) => { oval(c, k * 132, -128, 50, 50, '#1b100a'); oval(c, k * 126, -118, 30, 32, '#f4e2c4') })
+      oval(c, 0, 0, 176, 172, '#1b100a')
+      oval(c, 0, 0, 164, 160, '#e9a53c')
+      spots(c, r, -110, -140, 110, -74, 26, 9, '#1b100a')
+      pair((k) => spots(c, r, k * 122, -30, k * 150, 70, 9, 8, '#1b100a'))
+      pair((k) => {
+        oval(c, k * 66, 6, 48, 40, '#fff3dc')
+        oval(c, k * 48, 90, 56, 48, '#fff3dc')
+        poly(c, [[k * 22, 12], [k * 62, -28], [k * 114, -18], [k * 72, 24]], '#1b100a')
+        oval(c, k * 68, -4, 21, 19, '#ffb01f')
+        oval(c, k * 68, -4, 9, 11, '#1b100a')
+        /* the tear line */
+        poly(c, [[k * 26, 10], [k * 42, 14], [k * 58, 70], [k * 88, 118], [k * 70, 122], [k * 42, 76]], '#1b100a')
+      })
+      poly(c, [[-32, 42], [32, 42], [10, 78], [-10, 78]], '#1b100a')
+      poly(c, [[-62, 112], [0, 92], [62, 112], [0, 146]], '#1b100a')
+      pair((k) => poly(c, [[k * 40, 108], [k * 24, 104], [k * 31, 130]], '#ffffff'))
       c.restore()
-      swell(c, 1330, 80, 2.5, 0.2, '#19a8ee', '#ffffff')
-      swell(c, 1470, 60, 2, 2.1, '#0f6fd0', '#8df0ff')
-      swell(c, 1830, 60, 3, 0.9, '#0a2f8c', '#19d3ff')
-      title(c, 'PIP', 1650, 270, '"Arial Rounded MT Bold", "Arial Black", sans-serif', '#ffffff', '#0a1f66', 34)
-    },
-    /* frosted ice with snowflakes */
-    top(c, r) {
-      wash(c, [[0, '#19d3ff'], [0.35, '#d8f8ff'], [0.7, '#ffffff'], [1, '#19a8ee']])
-      for (let i = 0; i < 9; i++) {
-        const y = i * 240 - 60
-        poly(c, [[-10, y + 150], [502, y - 40], [502, y + 10 + r() * 40], [-10, y + 220]], ['#ff2e88', '#8df0ff', '#0f6fd0'][i % 3])
+      for (let i = 0; i < 26; i++) {
+        const y = 1120 + r() * 900
+        poly(c, [[-10, y], [502, y - 90], [502, y - 84 + r() * 10], [-10, y + 4]], ['#ffb01f', '#19d3ff', '#ff6a1a'][i % 3])
       }
-      flake(c, 246, 320, 170, '#0a2f8c', 30)
-      flake(c, 246, 320, 170, '#ffffff', 14)
-      for (let i = 0; i < 14; i++) flake(c, r() * 492, 560 + r() * 1300, 26 + r() * 34, '#ffffff', 8)
-      title(c, 'PIP', 1760, 230, '"Arial Rounded MT Bold", "Arial Black", sans-serif', '#ff2e88', '#ffffff', 34)
+      title(c, 'DASH', 1580, 240, IMPACT, '#ffffff', '#0b3a6e', 34, -0.16)
+    },
+    /* its own coat, torn open by speed stripes */
+    top(c, r) {
+      wash(c, [[0, '#f2b44a'], [0.6, '#e09a2f'], [1, '#c97c1c']])
+      spots(c, r, -10, 0, 502, 2048, 300, 17, '#22130a')
+      for (const [x, w, color] of [[120, 74, '#0b3a6e'], [132, 46, '#19d3ff'], [330, 40, '#ffffff']]) poly(c, [[x + 190, 0], [x + 190 + w, 0], [x - 60 + w, 2048], [x - 60, 2048]], color)
+      title(c, 'DASH', 1540, 190, IMPACT, '#ffffff', '#22130a', 34, -0.16)
     },
   },
   rusty: {
-    /* a red panda staring out of the fire */
+    /* a panda staring out of the fire */
     base(c, r) {
       wash(c, [[0, '#120a10'], [0.4, '#3a0d10'], [1, '#7a1408']])
       for (let i = 0; i < 90; i++) oval(c, r() * 492, r() * 1300, 2 + r() * 6, 4 + r() * 12, r() > 0.5 ? '#ff7a1f' : '#ffd23a', 0.3)
@@ -1729,28 +2024,29 @@ const BOARD_ART = {
       blazeUp(c, 1560, 360, 6, '#ffd93a', r)
       c.save()
       c.translate(246, 560)
-      pair((k) => { poly(c, [[k * 70, -110], [k * 196, -196], [k * 186, -20]], '#2a0f0c'); poly(c, [[k * 100, -106], [k * 176, -160], [k * 168, -40]], '#fff2dc') })
-      oval(c, 0, 10, 184, 158, '#2a0f0c')
-      oval(c, 0, 4, 172, 146, '#d9531c')
+      const night = '#14121a'
+      pair((k) => { oval(c, k * 128, -118, 62, 60, night); oval(c, k * 126, -112, 30, 29, '#3a3644') })
+      oval(c, 0, 10, 186, 160, night)
+      oval(c, 0, 4, 174, 148, '#fbf8f0')
       pair((k) => {
-        oval(c, k * 102, 52, 62, 54, '#fff2dc')
-        oval(c, k * 74, -66, 36, 22, '#fff2dc', k * 0.4)
-        poly(c, [[k * 96, 6], [k * 70, 130], [k * 116, 140]], '#8a2a10')
-        poly(c, [[k * 24, 10], [k * 108, -34], [k * 114, 2], [k * 54, 26]], '#160708')
-        oval(c, k * 74, -2, 15, 15, '#9dff2e')
-        oval(c, k * 74, -2, 5, 13, '#160708')
+        /* drooping patches, and eyes that glow like the fire */
+        oval(c, k * 78, 6, 40, 58, night, k * 0.6)
+        oval(c, k * 70, -6, 18, 18, '#ffffff')
+        oval(c, k * 67, -4, 13, 14, '#c2440e')
+        oval(c, k * 66, -4, 6, 8, night)
+        oval(c, k * 72, -11, 4, 4, '#ffffff')
       })
-      oval(c, 0, 74, 62, 48, '#fff2dc')
-      oval(c, 0, 48, 28, 19, '#160708')
-      poly(c, [[-40, 84], [40, 84], [0, 120]], '#160708')
-      pair((k) => poly(c, [[k * 30, 84], [k * 12, 84], [k * 21, 106]], '#ffffff'))
+      oval(c, 0, 50, 30, 20, night)
+      poly(c, [[-4, 62], [4, 62], [4, 88], [-4, 88]], night)
+      poly(c, [[-52, 82], [0, 96], [52, 82], [30, 116], [-30, 116]], night)
+      oval(c, 0, 108, 20, 9, '#ff6a7a')
       c.restore()
       title(c, 'RUSTY', 1560, 240, IMPACT, '#160708', '#9dff2e', 24, -0.14)
     },
-    /* the rings of its tail, clawed open */
+    /* waves of black and white over the fire, clawed open */
     top(c) {
       wash(c, [[0, '#ff7a1f'], [1, '#8a2208']])
-      for (let i = 0; i < 9; i++) swell(c, 130 + i * 230, 46, 6, i, i % 2 ? '#f2a04a' : '#7a1f0c', i % 2 ? '#ffe0a8' : null)
+      for (let i = 0; i < 9; i++) swell(c, 130 + i * 230, 46, 6, i, i % 2 ? '#fbf8f0' : '#17151c', i % 2 ? '#ffd23a' : null)
       for (let i = -1; i < 2; i++) poly(c, [[246 + i * 96 + 70, 150], [246 + i * 96 + 96, 170], [246 + i * 96 - 50, 640], [246 + i * 96 - 74, 620]], '#9dff2e')
       title(c, 'RUSTY', 1500, 170, IMPACT, '#9dff2e', '#160708', 34, -0.14)
     },
@@ -1867,6 +2163,78 @@ const BOARD_ART = {
   },
 }
 
+BOARD_ART.coby = {
+  /* the face of a Jack Russell in the sun of the flag, lettered like a jeepney */
+  base(c, r) {
+    c.fillStyle = '#0a3fa8'
+    c.fillRect(0, 0, 492, 1024)
+    c.fillStyle = '#d3142a'
+    c.fillRect(0, 1024, 492, 1024)
+    for (let i = 0; i < 24; i++) poly(c, [[246, 640], [246 + Math.cos((i / 24) * TAU) * 1500, 640 + Math.sin((i / 24) * TAU) * 1500], [246 + Math.cos(((i + 0.5) / 24) * TAU) * 1500, 640 + Math.sin(((i + 0.5) / 24) * TAU) * 1500]], 'rgba(255,255,255,.1)')
+    sunburst(c, 246, 640, 236, '#ffd21a')
+    c.save()
+    c.translate(246, 640)
+    const ink = '#2a1a12'
+    oval(c, 0, 0, 150, 148, ink)
+    oval(c, 0, -2, 139, 137, '#fbf7ee')
+    /* a patch over each eye, both tan, a white blaze between */
+    c.save()
+    c.beginPath()
+    c.ellipse(0, -2, 139, 137, 0, 0, TAU)
+    c.clip()
+    oval(c, -92, -44, 72, 96, '#c0702c', 0.2)
+    oval(c, 96, -30, 76, 100, '#c0702c', -0.2)
+    c.restore()
+    /* ears folded forward */
+    for (const [k, own] of [[-1, '#9a5420'], [1, '#9a5420']]) {
+      poly(c, [[k * 44, -122], [k * 104, -172], [k * 178, -120], [k * 172, -20], [k * 118, -62]], ink)
+      poly(c, [[k * 58, -120], [k * 106, -158], [k * 166, -114], [k * 162, -44], [k * 118, -76]], own)
+    }
+    pair((k) => { oval(c, k * 58, -24, 27, 26, '#ffffff'); oval(c, k * 54, -22, 20, 21, '#2a1206'); oval(c, k * 47, -30, 7, 7, '#ffffff') })
+    oval(c, 0, 62, 70, 58, '#ffffff')
+    oval(c, 0, 34, 33, 23, '#120a08')
+    poly(c, [[-46, 82], [46, 82], [26, 116], [-26, 116]], '#120a08')
+    oval(c, 4, 124, 22, 34, '#ff6a7a')
+    c.restore()
+    for (const [x, y] of [[80, 1120], [412, 1120], [246, 1180]]) star(c, x, y, 40, '#ffd21a')
+    title(c, 'COBY', 1440, 250, IMPACT, '#ffffff', '#0a1f5c', 34, -0.12)
+    for (let i = 0; i < 5; i++) poly(c, [[-10, 1640 + i * 56], [246, 1560 + i * 56], [502, 1640 + i * 56], [502, 1668 + i * 56], [246, 1588 + i * 56], [-10, 1668 + i * 56]], ['#ffd21a', '#ffffff', '#0a3fa8', '#ffd21a', '#ffffff'][i])
+  },
+  /* paw prints trotting up the deck */
+  top(c) {
+    wash(c, [[0, '#ffd21a'], [0.5, '#ffb01a'], [1, '#ff8a1a']])
+    poly(c, [[-10, 0], [150, 0], [60, 2048], [-10, 2048]], '#0a3fa8')
+    poly(c, [[502, 0], [342, 0], [432, 2048], [502, 2048]], '#d3142a')
+    for (let i = 0; i < 9; i++) paw(c, 246 + (i % 2 ? 52 : -52), 200 + i * 150, 44, '#3a1c0c', i % 2 ? 0.2 : -0.2)
+    title(c, 'COBY', 1690, 215, IMPACT, '#ffffff', '#3a1c0c', 32, -0.12)
+  },
+}
+function paw(c, x, y, k, color, turn = 0) {
+  c.save()
+  c.translate(x, y)
+  c.rotate(turn)
+  oval(c, 0, k * 0.4, k * 0.72, k * 0.58, color)
+  for (const [a, b, q] of [[-0.86, -0.24, 0.27], [-0.32, -0.72, 0.3], [0.32, -0.72, 0.3], [0.86, -0.24, 0.27]]) oval(c, a * k, b * k, q * k, q * k * 1.35, color, a * 0.4)
+  c.restore()
+}
+/* woven bands after the cloths of the islands: every board its own colours and its own figure */
+const WEAVES = {
+  dash: ['#0b3a6e', '#ffd21a', '#ffffff', 0], rusty: ['#7a0f1c', '#ffd21a', '#19b85a', 1], blaze: ['#14101c', '#d3142a', '#f4ead2', 2], tank: ['#17161b', '#d3142a', '#ffd21a', 3], coby: ['#ffffff', '#0a3fa8', '#d3142a', 0],
+}
+function weave(c, y, h, [ground, one, two, figure]) {
+  c.fillStyle = ground
+  c.fillRect(0, y, 492, h)
+  for (const [at, k] of [[0, one], [h - 10, one], [14, two], [h - 20, two]]) { c.fillStyle = k; c.fillRect(0, y + at, 492, 7) }
+  const m = y + h / 2
+  const k = h * 0.3
+  for (let i = 0; i < 7; i++) {
+    const x = 41 + i * 68.4
+    if (figure === 0) { poly(c, [[x, m - k], [x + 30, m], [x, m + k], [x - 30, m]], one); poly(c, [[x, m - k * 0.5], [x + 15, m], [x, m + k * 0.5], [x - 15, m]], two) }
+    if (figure === 1) for (const d of [-1, 0, 1]) poly(c, [[x - 34, m + d * k * 0.6 + 12], [x, m + d * k * 0.6 - 14], [x + 34, m + d * k * 0.6 + 12], [x + 34, m + d * k * 0.6 + 22], [x, m + d * k * 0.6 - 4], [x - 34, m + d * k * 0.6 + 22]], d ? one : two)
+    if (figure === 2) { poly(c, [[x - 30, m - k], [x + 30, m - k], [x, m]], one); poly(c, [[x - 30, m + k], [x + 30, m + k], [x, m]], two) }
+    if (figure === 3) { star(c, x, m, k * 1.05, i % 2 ? one : two, 0.5) }
+  }
+}
 function boardArt(def) {
   const r = seeded(def.id.charCodeAt(0) * 91)
   return canvasTexture(1024, 2048, (c, w, h) => {
@@ -1877,11 +2245,51 @@ function boardArt(def) {
       c.clip()
       c.translate(x, 0)
       BOARD_ART[def.id][side](c, r)
+      weave(c, 1856, 120, WEAVES[def.id])
+      if (side === 'top') weave(c, 96, 96, WEAVES[def.id])
       c.restore()
     }
-    c.fillStyle = '#aeb6c2'
+    /* the plywood shows through: long grain, pale raw edges, truck bolts and a strip of grip under each foot */
+    for (const [x, side] of [[0, 'top'], [532, 'base']]) {
+      c.save()
+      c.beginPath()
+      c.rect(x, 0, 492, h)
+      c.clip()
+      c.translate(x, 0)
+      for (let i = 0; i < 120; i++) {
+        const at = r() * 492
+        const bow = (r() - 0.5) * 46
+        c.strokeStyle = `rgba(${r() > 0.35 ? '62,30,10' : '255,214,160'},${0.08 + r() * 0.2})`
+        c.lineWidth = 1 + r() * 3.4
+        c.beginPath()
+        c.moveTo(at, -10)
+        c.bezierCurveTo(at + bow, 700, at - bow, 1400, at + bow * 0.4, 2060)
+        c.stroke()
+      }
+      for (const [edge, color] of [[30, '#8a5630'], [20, '#d9a566']]) {
+        c.fillStyle = color
+        c.fillRect(0, 0, edge, h)
+        c.fillRect(492 - edge, 0, edge, h)
+      }
+      if (side === 'top') for (const y of [734, 1314]) {
+        c.fillStyle = 'rgba(20,17,16,0.86)'
+        c.beginPath()
+        c.roundRect(52, y - 150, 388, 300, 34)
+        c.fill()
+        for (let i = 0; i < 900; i++) {
+          c.fillStyle = `rgba(255,240,220,${r() * 0.22})`
+          c.fillRect(56 + r() * 380, y - 146 + r() * 292, 2.4, 2.4)
+        }
+      }
+      for (const y of [262, 312, 1736, 1786]) for (const k of [-1, 1]) {
+        oval(c, 246 + k * 46, y, 13, 13, '#3a2a1e')
+        oval(c, 246 + k * 46 - 1, y - 2, 9.5, 9.5, '#d5d9de')
+      }
+      c.restore()
+    }
+    c.fillStyle = '#c48d54'
     c.fillRect(492, 0, 40, h)
-    /* light wear */
+    /* scuffs from stones */
     for (let i = 0; i < 170; i++) {
       c.strokeStyle = `rgba(255,255,255,${0.03 + r() * 0.1})`
       c.lineWidth = 0.6 + r()
@@ -1910,68 +2318,181 @@ const GLOSS = [0.05, 0, 5, 0]
 const HIDE = [0.46, 0, 6, 0]
 const LENS = [0.07, 0.85, 7, 0.1]
 
-/* band, cap and goggle helpers that hug whatever head they are given */
+/* bands, shades and caps that hug whatever head they are given */
 const bandOn = (prims, y0, slope, half, grow, color, surface = KNIT, cell = 0.024) =>
   sculpt({ prims: prims.map((q) => ({ ...q, c: color })), cell, grow, color, surface, clip: (x, y, z) => Math.abs(y - y0 - z * slope) - half })
 
-function goggles(prims, y0, slope, w, front, lensA, lensB, strap, loft = 0.032) {
-  const a = new THREE.Color(lensA)
-  const b = new THREE.Color(lensB)
-  /* the outline of the frame: a soft rectangle with a notch for the nose */
-  const outline = (t, k, out = 0) => {
-    const c = Math.cos(t)
-    const n = Math.sin(t)
-    const x = Math.sign(c) * Math.pow(Math.abs(c), 0.55) * (w * 0.95 + out) * k
-    const y = Math.sign(n) * Math.pow(Math.abs(n), 0.6) * (0.071 + out) * k
-    return [x, y + (y < 0 ? 0.02 * k * Math.exp(-(x * x) / (w * w * 0.09)) : 0)]
+/* Sunglasses, laid on a bow that runs round the head from ear to ear: x = the half width at the temples, z = how far
+   the bow stands out in front, y = its height, back = its middle. A style is its outlines (metres along the bow,
+   metres up), its rims, bridges and tints. */
+function shades({ x: across, y, z: deep, back = -0.02, tilt = 0.1 }, { eye = 0, outline, rim = 0.007, metal = '#14151d', surface = [0.25, 0.1, 0, 0], tint, bridge = [], arm = 0.011, top = false }) {
+  const at = (u, v, out = 0) => {
+    const a = u / ((across + deep) / 2)
+    return new THREE.Vector3(Math.sin(a) * (across + out), y + v, back + Math.cos(a) * (deep + out) - v * tilt)
   }
-  const bow = (x) => 0.055 - (x * x) / (w * w) * 0.05
-  const N = 72
-  const shell = (rings, color, surface, shade) => {
+  const [a, b] = tint.map((k) => new THREE.Color(k))
+  const parts = []
+  const wire = (points, r, closed) => parts.push(stock(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points, closed), points.length * 2, r, 7, closed), metal, surface))
+  const N = outline.length
+  for (const side of eye ? [-1, 1] : [1]) {
+    const pts = outline.map(([u, v]) => [side * (eye + u), v])
+    const mid = [side * eye, outline.reduce((s, p) => s + p[1], 0) / N]
     const pos = []
     const idx = []
-    rings.forEach((ring, j) => {
-      for (let i = 0; i < N; i++) {
-        const [x, y] = outline((i / N) * TAU, ring[0], ring[2])
-        pos.push(x, y, bow(x) + ring[1])
-        if (!j) continue
-        const m = (i + 1) % N
-        const [p, q, r, s] = [(j - 1) * N + i, (j - 1) * N + m, j * N + i, j * N + m]
-        idx.push(p, q, r, q, s, r)
-      }
-    })
+    const rings = [1, 0.8, 0.55, 0.28, 0.001]
+    rings.forEach((k, j) => pts.forEach(([u, v], i) => {
+      pos.push(...at(lerp(mid[0], u, k), lerp(mid[1], v, k), 0.012 * (1 - k * k)).toArray())
+      if (!j) return
+      const m = (i + 1) % N
+      const [p, q, r, s] = [(j - 1) * N + i, (j - 1) * N + m, j * N + i, j * N + m]
+      idx.push(...(side > 0 ? [p, r, q, q, r, s] : [p, q, r, q, s, r]))
+    }))
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
     g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2))
     g.setIndex(idx)
     g.computeVertexNormals()
-    return stock(g, color, surface, shade).rotateX(-front.lean * 0.7).translate(0, front.y, front.z)
+    parts.push(stock(g, tint[0], LENS, (px, py, pz, c) => c.copy(a).lerp(b, smooth(y - 0.05, y + 0.05, py))))
+    wire(top ? pts.filter((p) => p[1] > mid[1]).map(([u, v]) => at(u, v)) : pts.map(([u, v]) => at(u, v)), rim, !top)
+    /* the far corner of the frame, where the arm is hinged */
+    if (eye || side > 0) for (const s of eye ? [side] : [-1, 1]) {
+      const edge = Math.max(...pts.map((p) => Math.abs(p[0])))
+      const v0 = pts.filter((p) => Math.abs(p[0]) > edge - 0.02).reduce((m, p) => Math.max(m, p[1]), -1)
+      const end = Math.PI * 0.6 * ((across + deep) / 2)
+      wire(Array.from({ length: 7 }, (_, i) => at(s * lerp(edge, end, i / 6), lerp(v0, 0.015, i / 6), 0.004 - 0.024 * (i / 6) ** 2)), arm, false)
+    }
   }
-  const arc = Array.from({ length: 9 }, (_, i) => { const t = -0.9 + (i / 8) * (Math.PI + 0.9); return [1, 0.004 + Math.sin(t) * 0.017, 0.004 + Math.cos(t) * 0.017] })
-  return [
-    shell([[1, -0.082, -0.01], [1, -0.03, -0.004], ...arc], '#14151d', [0.34, 0, 0, 0]),
-    shell([[1, -0.004, -0.005], ...[0.94, 0.82, 0.62, 0.4, 0.2, 0.0005].map((k) => [k, -0.004 + 0.016 * Math.sqrt(1 - k * k), -0.005 * k])], lensA, LENS, (x, y, z, c) => c.copy(a).lerp(b, smooth(-w * 0.85, w * 0.85, x + y * 1.6))),
-    bandOn(prims, y0, slope, 0.034, loft, strap, FABRIC, 0.02),
+  for (const [u, v, r] of bridge) wire([-1, -0.5, 0, 0.5, 1].map((k) => at(k * u, v + 0.008 * (1 - k * k), 0.004)), r, false)
+  return parts
+}
+/* outlines, from the inner side over the top: a racing shield, a pilot's teardrop, a heavy square */
+const SHIELD = (() => {
+  const half = [[0, 0.038], [0.05, 0.047], [0.1, 0.049], [0.15, 0.043], [0.187, 0.026], [0.194, 0.008], [0.172, -0.018], [0.13, -0.04], [0.09, -0.047], [0.056, -0.036], [0.026, -0.008]]
+  return [...half, [0, 0.002], ...half.slice(1).reverse().map(([u, v]) => [-u, v])]
+})()
+const PILOT = [[-0.046, 0.012], [-0.04, 0.036], [-0.012, 0.046], [0.026, 0.045], [0.056, 0.034], [0.063, 0.006], [0.052, -0.03], [0.026, -0.055], [-0.004, -0.055], [-0.028, -0.034]]
+const SQUARE = [[-0.05, 0.02], [-0.047, 0.041], [-0.02, 0.045], [0.02, 0.046], [0.054, 0.046], [0.064, 0.034], [0.062, 0], [0.056, -0.032], [0.04, -0.042], [0, -0.043], [-0.034, -0.041], [-0.045, -0.028]]
+
+/* A cap: a crown that follows the dome of the head above a tilted rim line, holes for the ears, a curved peak.
+   way = 1 wears it forwards, -1 back to front. */
+function cap({ dome: [cy, cz, rx, ry, rz], rim, slope, ears, hole, way = 1, peak = 0.15, crown, front, brim, button, mark }) {
+  const [c, seam, badge] = [crown, new THREE.Color(crown).multiplyScalar(0.55), new THREE.Color(front)]
+  const line = (z) => rim + (z - cz) * slope
+  const parts = [
+    sculpt({
+      prims: [ball(0, cy, cz, rx, ry, rz)], cell: 0.0125, color: c, surface: FABRIC, soft: 0.012,
+      clip: (x, y, z) => Math.max(line(z) - y, hole - Math.hypot(Math.abs(x) - ears[0], y - ears[1], (z - ears[2]) * 0.9)),
+      paint: (x, y, z, s) => {
+        const f = (z - cz) * way
+        const a = Math.atan2(x, f)
+        const high = (y - line(z)) / (cy + ry - line(z))
+        mix(s, front, smooth(0.86, 0.8, Math.abs(a)) * smooth(0.0, 0.03, f))
+        /* six panels stitched together, and a band round the edge */
+        const panel = Math.abs(((a / TAU) * 6 + 6.5) % 1 - 0.5) * Math.hypot(x, z - cz)
+        mix(s, seam, smooth(0.0085, 0.003, panel) * 0.6)
+        mix(s, seam, smooth(0.13, 0.1, high) * 0.45)
+        if (f > 0) mark(x, y - line(cz + way * rz * 0.93), s)
+        else {
+          /* the half-moon over the strap */
+          const open = Math.hypot(x / 0.062, (y - line(z) - 0.03) / 0.05)
+          if (y - line(z) > 0.03) mix(s, badge.clone().multiplyScalar(0.12), smooth(1.05, 0.95, open))
+          mix(s, seam, smooth(0.012, 0.007, Math.abs(open - 1.12) * 0.06) * (y - line(z) > 0.024 ? 0.7 : 0))
+        }
+      },
+    }),
+    stock(new THREE.SphereGeometry(0.02, 12, 8).scale(1, 0.55, 1).translate(0, cy + ry + 0.004, cz), button, FABRIC),
   ]
+  /* where the rim meets the crown, in the direction a */
+  const edge = (a) => {
+    let r = rz
+    for (let i = 0; i < 6; i++) {
+      const z = Math.cos(a) * way * r
+      const h = Math.min(0.98, Math.abs(rim + z * slope - cy) / ry)
+      r = Math.sqrt(1 - h * h) / Math.hypot(Math.sin(a) / rx, Math.cos(a) / rz)
+    }
+    return r - 0.006
+  }
+  const [U, V] = [24, 6]
+  const sheet = (lift) => {
+    const pos = []
+    const idx = []
+    for (let i = 0; i <= U; i++) {
+      const k = (i / U) * 2 - 1
+      const a = k * 1.08
+      const r = edge(a)
+      const reach = peak * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(k), 2.6)), 0.6)
+      for (let j = 0; j <= V; j++) {
+        const t = j / V
+        const x = Math.sin(a) * (r + reach * t * 0.42)
+        const f = Math.cos(a) * r + reach * t
+        const round = lift * Math.sqrt(Math.max(0, 1 - Math.pow(t, 6)))
+        pos.push(x, rim + Math.cos(a) * r * way * slope + 0.004 - t * reach * 0.16 - x * x * 1.7 * t + round, cz + f * way)
+        const n = i * (V + 1) + j
+        if (i && j) idx.push(...((lift > 0) === (way > 0) ? [n - V - 2, n - V - 1, n - 1, n - V - 1, n, n - 1] : [n - V - 2, n - 1, n - V - 1, n - V - 1, n - 1, n]))
+      }
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    return g
+  }
+  const dark = new THREE.Color(brim).multiplyScalar(0.4)
+  parts.push(stock(sheet(0.007), brim, FABRIC), stock(sheet(-0.007), `#${dark.getHexString()}`, FABRIC))
+  return parts
 }
 
-const binding = (z, trim) => {
+/* a foam pad, a heel stop and two broad padded straps over the foot */
+const footStrap = (z, trim) => {
   const out = []
   const box = (w, h, d, x, y, dz, color, s) => out.push(stock(new THREE.BoxGeometry(w, h, d).translate(x, y, z + dz), color, s))
-  out.push(stock(new THREE.CylinderGeometry(0.15, 0.16, 0.03, 28).translate(0, 0.1, z), '#22242c', RUBBER))
-  box(0.44, 0.035, 0.24, 0.02, 0.115, 0, '#17181f', RUBBER)
-  box(0.42, 0.05, 0.018, 0.02, 0.145, 0.12, '#2c2f39', [0.35, 0.6, 0, 0])
-  box(0.42, 0.05, 0.018, 0.02, 0.145, -0.12, '#2c2f39', [0.35, 0.6, 0, 0])
-  const back = new THREE.CylinderGeometry(0.14, 0.12, 0.27, 20, 1, true, Math.PI * 1.2, Math.PI * 0.6).translate(0, 0.275, 0)
-  const inner = back.clone().scale(0.93, 1, 0.93)
-  inner.index.array.reverse()
-  inner.computeVertexNormals()
-  for (const g of [back, inner]) out.push(stock(g.translate(-0.03, 0, z), g === back ? trim : '#17181f', RUBBER))
-  for (const [x, y, r] of [[0.02, 0.14, 0.128], [0.17, 0.115, 0.108]]) {
-    out.push(stock(new THREE.TorusGeometry(r, 0.02, 8, 22, Math.PI).scale(1, 0.98, 2.1).rotateY(Math.PI / 2).translate(x, y, z), '#1d1f28', FABRIC))
-    box(0.07, 0.05, 0.02, x, y + 0.03, 0.128, '#c9ced8', [0.25, 0.95, 0, 0])
+  box(0.46, 0.035, 0.26, 0.02, 0.105, 0, '#17181f', RUBBER)
+  box(0.035, 0.09, 0.2, -0.2, 0.14, 0, trim, RUBBER)
+  for (const [x, y, r] of [[0.02, 0.14, 0.132], [0.16, 0.115, 0.114]]) {
+    out.push(stock(new THREE.TorusGeometry(r, 0.026, 8, 22, Math.PI).scale(1, 0.98, 2.5).rotateY(Math.PI / 2).translate(x, y, z), '#1d1f28', FABRIC))
+    out.push(stock(new THREE.TorusGeometry(r + 0.008, 0.021, 6, 22, Math.PI).scale(1, 0.98, 1).rotateY(Math.PI / 2).translate(x, y, z), trim, FABRIC))
+    for (const k of [-1, 1]) box(0.09, 0.07, 0.022, x, y - 0.005, k * (r + 0.012), '#c9ced8', [0.25, 0.95, 0, 0])
   }
   return out
+}
+
+/* the truck under each end of the deck: base plate, kingpin, hanger and a pair of springs */
+const truck = (z, trim) => {
+  const y = TYRE - RIDE
+  const metal = [0.34, 0.85, 0, 0]
+  const out = [
+    stock(new THREE.BoxGeometry(0.24, 0.035, 0.34).translate(0, 0.004, z), '#8d949e', metal),
+    stock(new THREE.CylinderGeometry(0.04, 0.052, 0.1, 12).translate(0, -0.04, z), '#5c636d', metal),
+    stock(new THREE.BoxGeometry(0.62, 0.07, 0.1).translate(0, y, z), '#b9c0ca', metal),
+    stock(new THREE.BoxGeometry(0.26, 0.1, 0.14).translate(0, y + 0.005, z), '#7a828d', metal),
+  ]
+  for (const k of [-1, 1]) for (let i = 0; i < 3; i++) out.push(stock(new THREE.TorusGeometry(0.036, 0.011, 6, 12).rotateX(Math.PI / 2).translate(k * 0.17, -0.012 - i * 0.022, z), trim, RUBBER))
+  return out
+}
+
+/* Two knobbly off-road tyres on one axle, turning together about x. */
+const wheelPair = (rim) => {
+  const parts = []
+  const put = (g, color, s) => parts.push(stock(g, color, s))
+  const tyre = [[0.14, -0.1], [0.2, -0.122], [0.244, -0.112], [0.262, -0.068], [0.266, 0], [0.262, 0.068], [0.244, 0.112], [0.2, 0.122], [0.14, 0.1]]
+  for (const side of [-1, 1]) {
+    const x = side * 0.62
+    const place = (g) => g.rotateZ(Math.PI / 2).translate(x, 0, 0)
+    put(place(new THREE.LatheGeometry(tyre.map(([r, y]) => new THREE.Vector2(r, y)), 22)), '#23211f', RUBBER)
+    for (let i = 0; i < 16; i++) for (const [row, turn, r, tall] of [[0, 0, 0.27, 0.052], [-0.068, 0.5, 0.266, 0.05], [0.068, 0.5, 0.266, 0.05], [-0.112, 0, 0.246, 0.03], [0.112, 0, 0.246, 0.03]]) {
+      const a = ((i + turn) / 16) * TAU
+      put(place(new THREE.BoxGeometry(0.034, tall, 0.058).translate(r, row, 0).rotateY(a)), row ? '#2c2926' : '#35312d', RUBBER)
+    }
+    /* the coloured rim, with five windows that make the spin easy to see */
+    put(place(new THREE.CylinderGeometry(0.15, 0.15, 0.2, 22)), rim, [0.09, 0.25, 0, 0.32])
+    for (const face of [-1, 1]) {
+      for (let i = 0; i < 5; i++) put(place(new THREE.CylinderGeometry(0.034, 0.034, 0.012, 9).translate(0.092, face * 0.1, 0).rotateY((i / 5) * TAU)), '#141313', [0.09, 0, 0, 0])
+      put(place(new THREE.CylinderGeometry(0.036, 0.042, 0.03, 12).translate(0, face * 0.11, 0)), '#dfe4ea', [0.09, 0.9, 0, 0])
+    }
+  }
+  put(new THREE.CylinderGeometry(0.024, 0.024, 1.1, 8).rotateZ(Math.PI / 2), '#c2c8d0', [0.3, 0.9, 0, 0])
+  return mergeGeometries(parts)
 }
 
 /* Returns { dims, joint: { gear: [...], fur: [...] } } */
@@ -2008,87 +2529,149 @@ function sculptAnimal(def) {
   }
   const fang = (x, y, z, len, r = 0.009) => both(limb([x, y, z], [x * 0.96, y + len, z + 0.004], r, 0.002)).map((q) => sculpt({ prims: [q], cell: 0.007, color: '#f1ead8', surface: [0.25, 0, 0, 0] }))
 
-  if (def.id === 'pip') {
-    dims = { hipY: 0.35, hipW: 0.15, l1: 0.15, l2: 0.15, ankle: 0.07, shoulder: [0.35, 1.0], elbow: 0.36, wrist: 0.2, palm: 0.12, thumb: 0.03, girth: 0.42, chestY: 0.52, eye: [0.148, 0.135, 0.13, 0.85], ear: [0.1, 9, 0], tailPts: [[0, 0, 0], [0, -0.05, -0.2]], headY: 1.42, headZ: 0.02, jaw: [0.04, 0.16], head: 0.94, armLen: 0.8, scale: 1.16, tail: [0, 0.02, -0.34], spread: 0.31, side: 0.8 }
-    const coat = (x, y, z, s) => {
-      const t = z - (0.03 + 1.05 * x * x) + fuzz(x, y, z, 20) * 0.03 - smooth(0.98, 1.3, y) * 0.2
-      const white = smooth(-0.015, 0.03, t)
-      s.col.lerp(TMP_C.set('#4a5870'), smooth(0.1, -0.25, z) * 0.45)
-      mix(s, '#0b0e14', smooth(-0.1, -0.01, t) * 0.85)
-      mix(s, '#f3f1ea', white)
-      mix(s, '#f0a92b', white * smooth(0.82, 1.12, y) * 0.95)
-    }
-    const f = { f: 0.017 }
-    const trunk = [ball(0, 0.55, 0, 0.42, 0.62, 0.38, f), ball(0, 0.28, 0.05, 0.41, 0.34, 0.38, f), ball(0, 0.93, 0.02, 0.32, 0.33, 0.29, f), limb([0, 1.05, 0], [0, 1.36, 0.02], 0.235, 0.19, f)]
+  if (def.id === 'dash') {
+    dims = { hipY: 0.88, hipW: 0.118, l1: 0.39, l2: 0.39, ankle: 0.12, shoulder: [0.232, 0.62], elbow: 0.31, wrist: 0.3, palm: 0.075, thumb: 0.04, girth: 0.1, chestY: 0.31, eye: [0.074, 0.125, 0.142, 0.34], ear: [0.128, 0.225, -0.04], tailPts: [[0, 0, 0], [0, -0.09, -0.2], [0, -0.24, -0.5], [0, -0.26, -0.84], [0, -0.08, -1.14], [0, 0.14, -1.28]], headY: 0.93, headZ: 0.045, jaw: [-0.02, 0.07], head: 1, armLen: 0.72, scale: 1.05, tail: [0, 0.04, -0.15], spread: 0.4, side: 0.75 }
+    const gold = '#cf8a34'
+    const cream = '#f3ebdc'
+    const belly = (x, y, z, s) => mix(s, cream, smooth(0.04, 0.12, z + fuzz(x, y, z) * 0.05) * smooth(0.17, 0.09, Math.abs(x)))
+    const shell = [ball(0, 0.04, -0.005, 0.192, 0.19, 0.168), ball(0, 0.3, 0, 0.186, 0.3, 0.166), ball(0, 0.57, 0.01, 0.238, 0.18, 0.2)]
+    const folds = (x, y, z) => fuzz(x, y * 1.6, z, 7) * 0.03 + fuzz(x, y, z, 17) * 0.008
     put('torso', [
-      sculpt({ prims: [limb([0, 1.2, 0.01], [0, 1.27, 0.015], 0.215, 0.215)], cell: 0.03, grow: 0.045, color: def.accent, surface: KNIT, disp: (x, y, z) => fuzz(x, y, z, 8) * 0.05 + Math.abs(Math.sin(Math.atan2(x, z) * 2.5 + y * 20)) * 0.018 }),
-      sculpt({ prims: [ball(0.13, 1.02, 0.31, 0.075, 0.2, 0.032, { t: [-0.18, 0.2, 0.12] }), ball(0.17, 0.76, 0.375, 0.08, 0.15, 0.03, { t: [-0.1, 0.2, 0.1] })], cell: 0.024, color: def.accent, surface: KNIT, paint: (x, y, z, s) => { if (Math.abs(y - 0.7) < 0.018 || Math.abs(y - 0.76) < 0.018) mix(s, '#ffffff', 1) } }),
-    ], [pelt({ prims: trunk, cell: 0.05, color: '#27303f', paint: coat, comb: [0, -1.1, 0] })])
-    const skull = [ball(0, 0.1, -0.01, 0.215, 0.215, 0.24, { f: 0.013 }), ball(0, -0.06, 0, 0.19, 0.2, 0.19, { f: 0.015 }), limb([0, 0.07, 0.14], [0, 0.055, 0.25], 0.11, 0.055, { f: 0.009 })]
-    put('head', [
-      sculpt({ prims: [limb([0, 0.075, 0.2], [0, 0.045, 0.4], 0.062, 0.03), limb([0, 0.045, 0.4], [0, 0.005, 0.5], 0.03, 0.013)], cell: 0.016, color: '#1c1b20', surface: [0.26, 0, 3, 0], paint: (x, y, z, s) => {
-        mix(s, '#ef7d3c', smooth(0.045, 0.02, y + (z - 0.3) * 0.18) * smooth(0.5, 0.42, z))
-        mix(s, '#050506', smooth(0.012, 0.004, Math.hypot((z - 0.285) * 0.4, y - 0.088)) * smooth(0.012, 0.022, Math.abs(x)))
-        mix(s, '#3a3a42', smooth(0.02, 0.0, Math.abs(x)) * smooth(0.06, 0.09, y) * 0.4)
-      } }),
-      
-      ...eyeball(0.148, 0.135, 0.132, 0.04, 0.85, '#5c3516'), ...eyeball(-0.148, 0.135, 0.132, 0.04, -0.85, '#5c3516'),
-      sculpt({ prims: skull, cell: 0.03, grow: 0.05, color: def.color, surface: KNIT, clip: (x, y, z) => 0.2 + z * 0.3 - y }),
-      bandOn(skull, 0.215, 0.3, 0.042, 0.068, '#f4f6fa'),
-      ...goggles(skull.map((q) => ({ ...q })), 0.29, 0.25, 0.17, { y: 0.315, z: 0.22, lean: 0.9 }, '#ff7a1f', '#ff2e88', '#15161d'),
+      /* a close-fitting racing vest with a white flash and a number plate */
+      sculpt({ prims: shell, cell: 0.021, grow: 0.024, color: '#0e7fc2', surface: FABRIC, disp: folds, clip: (x, y) => Math.max(0.2 - y, y - 0.68 - Math.abs(x) * 0.1),
+        paint: (x, y, z, s) => {
+          const slash = y - 0.4 - x * 0.75
+          mix(s, '#0a2f52', smooth(0.09, 0.105, Math.abs(slash + 0.09)) * smooth(0.52, 0.5, y))
+          mix(s, '#ffffff', smooth(0.05, 0.038, Math.abs(slash)))
+          mix(s, '#ffd21a', smooth(0.022, 0.014, Math.abs(slash)))
+          mix(s, '#d3142a', smooth(0.022, 0.014, Math.abs(slash - 0.075)))
+          if (z < 0) mix(s, '#ffffff', smooth(0.125, 0.112, Math.max(Math.abs(x), Math.abs(y - 0.44))))
+          if (z < 0 && Math.abs(y - 0.44) < 0.078) mix(s, '#0a2f52', Math.abs(x + (y - 0.44) * 0.2) < 0.02 ? 1 : 0)
+        } }),
+      sculpt({ prims: shell, cell: 0.024, grow: 0.034, color: '#0a2f52', surface: KNIT, disp: folds, clip: (x, y) => Math.abs(y - 0.215) - 0.024 }),
+      sculpt({ prims: [limb([0, 0.7, 0.012], [0, 0.755, 0.02], 0.142, 0.138)], cell: 0.024, grow: 0.045, color: def.accent, surface: FABRIC, disp: (x, y, z) => fuzz(x, y * 2, z, 13) * 0.03, clip: (x, y, z) => Math.abs(y - 0.735 + z * 0.22) - 0.05 }),
     ], [
-      pelt({ prims: skull, cell: 0.03, color: '#2b3342', comb: [0, -0.8, -0.6], paint: (x, y, z, s) => mix(s, '#f29a1f', smooth(0.1, 0.15, Math.abs(x)) * smooth(0.13, 0.05, y) * smooth(-0.2, -0.05, y) * smooth(0.12, 0.04, z) * smooth(-0.15, -0.06, z)) }),
-      pelt({ prims: [ball(0, 0.4, -0.03, 0.06, 0.06, 0.06, { f: 0.075 })], cell: 0.024, color: '#ffffff', comb: [0, 0, 0] }),
+      pelt({ prims: [limb([0, 0.64, 0], [0, 0.96, 0.03], 0.138, 0.124, { f: 0.032 })], cell: 0.034, color: gold, comb: [0, -0.9, -0.1], paint: (x, y, z, s) => { mix(s, cream, smooth(0.03, 0.1, z)); s.fur *= smooth(0.6, 0.68, y) } }),
+      pelt({ prims: shell.map((q) => ({ ...q, f: 0.03 })), cell: 0.045, color: gold, comb: [0, -0.9, -0.2], paint: (x, y, z, s) => { belly(x, y, z, s); s.fur *= smooth(0.26, 0.18, y) } }),
+    ])
+    /* a small round head with a short muzzle and high set eyes */
+    const skull = [
+      ball(0, 0.12, -0.025, 0.168, 0.155, 0.186, { f: 0.024 }), ...both(ball(0.092, 0.012, 0.03, 0.086, 0.1, 0.1, { f: 0.034 })),
+      limb([0, 0.062, 0.11], [0, 0.03, 0.232], 0.088, 0.062, { f: 0.011 }), ...both(ball(0.036, 0.008, 0.228, 0.042, 0.038, 0.046, { f: 0.01, k: 0.03 })),
+    ]
+    const ears = both(ball(0.128, 0.262, -0.045, 0.062, 0.07, 0.026, { f: 0.024, k: 0.045, t: [-0.05, 0.38, -0.42] }))
+    const face = (x, y, z, s) => {
+      const ax = Math.abs(x)
+      const n = fuzz(x, y, z, 26) * 0.02
+      const front = smooth(0.05, 0.11, z)
+      mix(s, cream, smooth(0.056, 0.03, Math.hypot((ax - 0.072) * 0.9, (y - 0.094) * 1.25) + n) * front)
+      mix(s, cream, smooth(0.034, 0.012, y + n - ax * 0.06) * smooth(-0.02, 0.06, z))
+      mix(s, '#b87a33', smooth(0.03, 0.014, ax) * smooth(0.035, 0.06, y) * smooth(0.14, 0.2, z) * 0.7)
+      s.fur *= 1 - 0.65 * smooth(0.075, 0.04, Math.hypot(ax - 0.074, y - 0.125)) * smooth(0.07, 0.13, z)
+      /* the tear line runs from the inner corner of the eye past the nose to the corner of the mouth */
+      const down = clamp((0.112 - y) / 0.135, 0, 1)
+      const path = 0.046 + 0.004 * down + 0.032 * down * down
+      mix(s, '#0d0807', smooth(0.0175, 0.009, Math.abs(ax - path) + n * 0.12) * smooth(0.125, 0.11, y) * smooth(-0.036, -0.022, y) * smooth(0.06, 0.09, z))
+      const lip = smooth(-0.004, -0.018, y + ax * 0.12) * smooth(0.13, 0.18, z) * smooth(0.082, 0.07, ax)
+      mix(s, '#120b0a', lip)
+      mix(s, '#7a2c34', lip * smooth(0.05, 0.036, ax) * smooth(-0.02, -0.03, y))
+      s.fur *= 1 - lip * 0.9
+      const dots = z > 0.19 && y > -0.004 && y < 0.036 ? smooth(0.4, 0.8, Math.sin(z * 210) * Math.sin(y * 290)) * smooth(0.028, 0.045, ax) : 0
+      mix(s, '#4b3a2e', dots * 0.7)
+    }
+    put('head', [
+      sculpt({ prims: [ball(0, 0.054, 0.284, 0.027, 0.017, 0.018), ball(0, 0.036, 0.281, 0.009, 0.02, 0.013), ...both(ball(0.013, 0.05, 0.301, 0.0062, 0.005, 0.009, { cut: true, k: 0.004 }))], cell: 0.0088, color: '#2a1613', surface: WET }),
+      ...fang(0.036, -0.012, 0.252, -0.036, 0.0075),
+      ...eyeball(0.074, 0.125, 0.147, 0.0365, 0.34, '#f0972a'), ...eyeball(-0.074, 0.125, 0.147, 0.0365, -0.34, '#f0972a'),
+      ...whiskers([[0.056, 0.026, 0.24, 0.9, 0.14, 0.1, 0.24], [0.06, 0.012, 0.236, 0.94, -0.02, 0.04, 0.27], [0.06, -0.002, 0.236, 0.9, -0.18, 0.06, 0.24], [0.05, 0.034, 0.25, 0.82, 0.3, 0.18, 0.18], [0.07, 0.19, 0.14, 0.45, 0.75, 0.3, 0.13]], '#fbf6ee'),
+      ...shades({ x: 0.196, y: 0.13, z: 0.236 }, { outline: SHIELD, tint: ['#ffb020', '#ff2e88'], metal: '#ffffff', rim: 0.009, arm: 0.012, top: true }),
+    ], [pelt({ prims: skull, cell: 0.0195, color: gold, comb: [0, -0.3, -1], paint: face })])
+    put('ears', [], [
+      pelt({ prims: ears, cell: 0.019, color: gold, comb: [0, 0.7, -0.2], paint: (x, y, z, s) => {
+        mix(s, '#17100c', smooth(-0.05, -0.066, z) * smooth(0.21, 0.24, y) * smooth(0.325, 0.3, y))
+        mix(s, '#efe4d2', smooth(-0.036, -0.022, z) * smooth(0.055, 0.035, Math.hypot(Math.abs(x) - 0.13, y - 0.26)))
+      } }),
     ])
     put('jaw', [
-      sculpt({ prims: [limb([0, 0.026, 0.17], [0, -0.01, 0.44], 0.046, 0.012)], cell: 0.013, color: '#26222a', surface: [0.3, 0, 3, 0], paint: (x, y, z, q) => { mix(q, '#ef7d3c', smooth(0.012, 0.024, Math.abs(x)) * smooth(0.42, 0.36, z)); mix(q, '#b8495a', smooth(0.045, 0.06, y + (z - 0.17) * 0.13)) } }),
-      sculpt({ prims: [limb([0, 0.05, 0.18], [0, 0.018, 0.37], 0.022, 0.008)], cell: 0.011, color: '#d9606c', surface: WET }),
+      sculpt({ prims: [ball(0, -0.022, 0.16, 0.032, 0.012, 0.08), ball(0, -0.026, 0.215, 0.024, 0.01, 0.022)], cell: 0.0115, color: '#dd6672', surface: WET, paint: (x, y, z, q) => mix(q, '#a83c4c', smooth(0.006, 0.001, Math.abs(x)) * 0.7) }),
+      ...fang(0.029, -0.032, 0.242, 0.028, 0.0065),
+    ], [
+      pelt({ prims: [limb([0, -0.05, 0.05], [0, -0.052, 0.222], 0.07, 0.04, { f: 0.013 })], cell: 0.017, color: cream, comb: [0, -0.6, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.038, -0.028, y) * smooth(0.09, 0.14, z); mix(q, '#120b0a', rim); q.fur *= 1 - rim } }),
     ])
+    const inside = (x, y, z, q) => mix(q, cream, smooth(0.045, 0.1, z + fuzz(x, y, z) * 0.04) * 0.85)
+    hindLegs(0.39, 0.39, 0.118, { color: gold, fur: 0.028, hock: 0.28, hips: belly, thigh: inside, shin: undefined }, hindPaw('#dba558', '#1c1412', 1.05))
     for (const [s, side] of sides) {
-      const inner = s === 'L' ? -1 : 1
-      const fin = side([ball(0.02, -0.36, -0.01, 0.045, 0.43, 0.145, { f: 0.011, t: [0.06, 0, 0.05] })])
-      put(`arm${s}`, [sculpt({ prims: fin, cell: 0.022, grow: 0.022, color: def.accent, surface: REFLECT, clip: (x, y) => Math.abs(y + 0.52) - 0.03 })],
-        [pelt({ prims: fin, cell: 0.032, color: '#2f394b', comb: [0, -1.2, 0], paint: (x, y, z, q) => mix(q, '#eceae4', smooth(0, 0.02, (x - 0.02 * -inner) * inner) * smooth(0.13, 0.08, Math.abs(z)) * smooth(-0.76, -0.68, y)) })])
-      put(`thigh${s}`, [], [pelt({ prims: [ball(0, -0.05, 0, 0.12, 0.14, 0.13, f)], cell: 0.04, color: '#1b222e' })])
-      put(`shin${s}`, [sculpt({ prims: [limb([0, 0, 0], [0, -0.15, 0], 0.052, 0.045)], cell: 0.024, color: '#d9772a', surface: SKIN })])
-      const toes = [limb([0, 0.05, -0.05], [0, 0.04, 0.05], 0.055, 0.045), ...[-0.1, 0, 0.1].map((x) => limb([x * 0.3, 0.04, 0.03], [x, 0.026, 0.21], 0.034, 0.022, { k: 0.075 })), ball(0, 0.016, 0.11, 0.1, 0.012, 0.1, { k: 0.03 })]
-      put(`boot${s}`, [
-        sculpt({ prims: toes, cell: 0.017, color: '#e8862a', surface: SKIN, clip: (x, y) => 0.004 - y }),
-        sculpt({ prims: [-0.1, 0, 0.1].map((x) => limb([x, 0.03, 0.21], [x * 1.06, 0.016, 0.262], 0.013, 0.004)), cell: 0.009, color: '#17120f', surface: [0.3, 0, 0, 0] }),
-      ])
+      const coat = { f: 0.028 }
+      const pads = [-0.042, -0.014, 0.015, 0.043]
+      const paw = side([ball(0, -0.34, 0.01, 0.055, 0.066, 0.065, { f: 0.016 }), ...pads.map((z) => limb([0, -0.365, z], [-0.012, -0.442, z * 1.12 + 0.01], 0.024, 0.02, { f: 0.011, k: 0.02 }))])
+      put(`arm${s}`, [], [pelt({ prims: [ball(0, -0.03, 0, 0.1, 0.115, 0.105, coat), limb([0, 0, 0], [0, -0.31, 0], 0.09, 0.066, coat)], cell: 0.034, color: gold, comb: [0, -1, -0.2] })])
+      put(`fore${s}`, [
+        sculpt({ prims: [limb([0, -0.2, 0], [0, -0.25, 0], 0.056, 0.054)], cell: 0.021, grow: 0.032, color: def.accent, surface: REFLECT, clip: (x, y) => Math.abs(y + 0.225) - 0.026 }),
+        sculpt({ prims: side(pads.map((z) => limb([-0.012, -0.452, z * 1.12 + 0.012], [-0.026, -0.484, z * 1.15 + 0.02], 0.008, 0.003))), cell: 0.008, color: '#1c1412', surface: [0.3, 0, 0, 0] }),
+      ], [pelt({ prims: [limb([0, 0, 0], [0, -0.29, 0], 0.068, 0.05, coat), ...paw], cell: 0.025, color: gold })])
     }
-    put('tail', [], [pelt({ prims: [ball(0, -0.05, -0.06, 0.09, 0.03, 0.2, { ...f, t: [-0.5, 0, 0] })], cell: 0.03, color: '#141a24', comb: [0, 0, -1] })])
+    /* a long rudder of a tail: spots, then rings, then a white tuft */
+    put('tail', [], [pelt({ prims: chain(dims.tailPts, [0.05, 0.052, 0.05, 0.052, 0.06, 0.045], { f: 0.05 }), cell: 0.036, color: gold, comb: [0, -0.1, -1], paint: (x, y, z, s) => {
+      const end = smooth(-0.72, -0.78, z)
+      mix(s, '#e8c48c', end * 0.8)
+      mix(s, '#120b08', end * smooth(-0.1, 0.35, Math.sin(z * 46)))
+      mix(s, '#fbf7ef', smooth(-1.2, -1.25, z))
+    } })])
   }
 
   if (def.id === 'rusty') {
-    dims = { hipY: 0.7, hipW: 0.12, l1: 0.3, l2: 0.3, ankle: 0.12, shoulder: [0.235, 0.6], elbow: 0.28, wrist: 0.27, palm: 0.07, thumb: 0.05, girth: 0.1, chestY: 0.3, eye: [0.108, 0.128, 0.205, 0.42], ear: [0.19, 0.25, -0.03], tailPts: [[0, 0, 0], [0, -0.06, -0.24], [0, -0.03, -0.55], [0, 0.1, -0.88], [0, 0.3, -1.16], [0, 0.48, -1.3]], headY: 0.83, headZ: 0.03, jaw: [-0.03, 0.12], head: 0.93, armLen: 0.68, scale: 1.14, tail: [0, 0.04, -0.17], spread: 0.4, side: 0.72 }
+    dims = { hipY: 0.7, hipW: 0.155, l1: 0.3, l2: 0.3, ankle: 0.12, shoulder: [0.29, 0.6], elbow: 0.28, wrist: 0.27, palm: 0.07, thumb: 0.05, girth: 0.125, chestY: 0.3, eye: [0.108, 0.128, 0.219, 0.42], ear: [0.19, 0.25, -0.03], tailPts: [[0, 0, 0], [0, -0.012, -0.03], [0, -0.026, -0.06], [0, -0.04, -0.088], [0, -0.054, -0.112], [0, -0.066, -0.132]], headY: 0.83, headZ: 0.03, jaw: [-0.03, 0.12], head: 0.93, armLen: 0.68, scale: 1.14, tail: [0, 0.03, -0.27], spread: 0.43, side: 0.86 }
+    const white = '#f7f3e9'
+    const black = '#17161a'
     const f = { f: 0.075 }
-    const trunk = [ball(0, 0.08, 0, 0.21, 0.2, 0.2, f), ball(0, 0.34, 0, 0.23, 0.3, 0.21, f), ball(0, 0.58, 0, 0.215, 0.17, 0.19, f), limb([0, 0.64, 0], [0, 0.86, 0.02], 0.15, 0.14, f)]
-    const pad = Math.PI / 0.115
+    const trunk = [ball(0, 0.07, 0, 0.31, 0.235, 0.285, f), ball(0, 0.27, 0.055, 0.362, 0.3, 0.342, f), ball(0, 0.56, 0, 0.285, 0.19, 0.225, f), limb([0, 0.64, 0], [0, 0.86, 0.02], 0.19, 0.175, f)]
     put('torso', [
-      sculpt({ prims: trunk, cell: 0.023, grow: 0.062, color: '#79d81f', surface: SHELL, soft: 0.02,
-        clip: (x, y) => Math.max(0.2 - y, y - 0.66), disp: (x, y, z) => Math.sqrt(Math.abs(Math.sin(y * pad))) * 0.034 + fuzz(x, y, z, 11) * 0.02,
-        paint: (x, y, z, s) => { if (z > 0) mix(s, '#14161c', smooth(0.024, 0.013, Math.abs(x))); if (Math.abs(Math.sin(y * pad)) < 0.12) mix(s, '#3f7a10', 0.6) } }),
-      sculpt({ prims: trunk, cell: 0.022, grow: 0.112, color: '#14161c', surface: KNIT, clip: (x, y) => Math.abs(y - 0.21) - 0.03 }),
-      sculpt({ prims: [limb([0, 0.68, 0], [0, 0.73, 0.01], 0.17, 0.18)], cell: 0.028, grow: 0.045, color: '#14161c', surface: SHELL, clip: (x, y) => Math.abs(y - 0.7) - 0.055 }),
-    ], [pelt({ prims: trunk, cell: 0.05, color: '#a2411a', paint: (x, y, z, s) => mix(s, '#1d0f0c', smooth(0.02, 0.1, z)) })])
+      sculpt({ prims: trunk, cell: 0.023, grow: 0.062, color: '#1a8a3a', surface: FABRIC, soft: 0.02,
+        clip: (x, y, z) => Math.max(0.17 - y, y - 0.64 - Math.abs(x) * 0.1, z > 0 ? 0.125 + (0.6 - y) * 0.16 - Math.abs(x) : -1), disp: (x, y, z) => fuzz(x, y * 1.5, z, 7) * 0.05 + fuzz(x, y, z, 11) * 0.014,
+        /* a handwoven vest: rows of diamonds between striped bands */
+        paint: (x, y, z, s) => {
+          const u = Math.atan2(x, z) * 2.86
+          const row = y * 7.6
+          const d = Math.abs(u - Math.floor(u) - 0.5) + Math.abs(row - Math.floor(row) - 0.5)
+          mix(s, '#c8201e', smooth(0.44, 0.4, d))
+          mix(s, '#ffd21a', smooth(0.07, 0.04, Math.abs(d - 0.36)))
+          mix(s, '#ffffff', smooth(0.13, 0.09, d))
+          /* piping along the open edges and the hem */
+          if (z > 0) mix(s, '#ffd21a', smooth(0.024, 0.014, Math.abs(x) - 0.125 - (0.6 - y) * 0.16))
+          mix(s, '#ffd21a', smooth(0.03, 0.02, y - 0.17))
+        } }),
+      sculpt({ prims: [limb([0, 0.68, 0], [0, 0.73, 0.01], 0.2, 0.205)], cell: 0.028, grow: 0.05, color: '#d3142a', surface: FABRIC, clip: (x, y, z) => Math.abs(y - 0.715 + z * 0.12) - 0.045, disp: (x, y, z) => fuzz(x, y * 2, z, 13) * 0.03 }),
+    ], [pelt({ prims: trunk, cell: 0.05, color: white, paint: (x, y, z, s) => {
+      /* a black yoke across the shoulders, everything below it white */
+      const n = fuzz(x, y, z, 9) * 0.08
+      mix(s, '#e3d8c2', smooth(0.05, 0.75, fuzz(x, y, z, 5) + 0.35) * 0.3)
+      mix(s, black, smooth(0.47, 0.51, y + n + Math.abs(x) * 0.12) * smooth(0.8, 0.77, y + n))
+    } })])
     const skull = [
-      ball(0, 0.13, -0.01, 0.25, 0.215, 0.235, { c: '#a8431a', f: 0.068 }), ...both(ball(0.17, 0.02, 0.05, 0.125, 0.125, 0.13, { c: '#f1e4d3', f: 0.078 })),
-      ball(0, 0.012, 0.225, 0.096, 0.066, 0.112, { c: '#f6ece0', f: 0.02 }), limb([0, 0.09, 0.15], [0, 0.055, 0.29], 0.085, 0.05, { c: '#b2532a', f: 0.022 }),
+      ball(0, 0.13, -0.01, 0.272, 0.232, 0.245, { c: white, f: 0.062 }), ...both(ball(0.18, 0.02, 0.045, 0.142, 0.142, 0.142, { c: white, f: 0.066 })),
+      ball(0, 0.014, 0.222, 0.106, 0.076, 0.114, { c: white, f: 0.02 }), limb([0, 0.09, 0.15], [0, 0.058, 0.288], 0.09, 0.056, { c: white, f: 0.022 }),
     ]
-    const ear = both(ball(0.2, 0.345, -0.03, 0.088, 0.125, 0.04, { c: '#a8431a', f: 0.05, k: 0.05, t: [0, 0.35, -0.4] }))
+    const ear = both(ball(0.215, 0.325, -0.035, 0.092, 0.092, 0.046, { c: black, f: 0.042, k: 0.04, t: [0, 0.35, -0.3] }))
     put('head', [
       sculpt({ prims: [ball(0, 0.05, 0.335, 0.036, 0.027, 0.026), ball(0, 0.028, 0.333, 0.012, 0.024, 0.014), ...both(ball(0.017, 0.045, 0.361, 0.0075, 0.0065, 0.011, { cut: true, k: 0.005 }))], cell: 0.0088, color: '#0d0a0b', surface: WET }),
       ...fang(0.034, -0.028, 0.288, -0.034, 0.007),
-      ...eyeball(0.108, 0.128, 0.207, 0.036, 0.42, '#331c0d'), ...eyeball(-0.108, 0.128, 0.207, 0.036, -0.42, '#331c0d'),
-      ...whiskers([[0.05, 0.02, 0.29, 0.86, 0.12, 0.3, 0.26], [0.055, 0.005, 0.285, 0.9, -0.05, 0.25, 0.28], [0.055, -0.012, 0.28, 0.88, -0.2, 0.22, 0.25], [0.05, 0.03, 0.28, 0.8, 0.3, 0.25, 0.2], [0.1, 0.19, 0.2, 0.5, 0.7, 0.3, 0.13]], '#f3ece2'),
-      ...goggles(skull, 0.27, 0.35, 0.175, { y: 0.34, z: 0.145, lean: 0.85 }, '#19d3ff', '#7a3cff', '#79d81f', 0.06),
+      ...eyeball(0.108, 0.128, 0.22, 0.037, 0.42, '#6b3a14'), ...eyeball(-0.108, 0.128, 0.22, 0.037, -0.42, '#6b3a14'),
+      ...cap({ dome: [0.15, -0.01, 0.318, 0.292, 0.302], rim: 0.27, slope: 0.2, ears: [0.225, 0.35, -0.035], hole: 0.112, way: -1, peak: 0.17, crown: '#d3142a', front: '#17161a', brim: '#17161a', button: '#9dff2e',
+        mark: (x, y, s) => {
+          /* a little flame */
+          const h = (y - 0.045) / 0.1
+          mix(s, '#ff8a1f', smooth(0.006, -0.004, Math.abs(x + Math.sin(h * 5) * 0.008) - 0.036 * Math.sqrt(Math.max(0, h * 3)) * (1 - h)) * (h > 0 && h < 1 ? 1 : 0))
+          mix(s, '#ffe11a', smooth(0.005, -0.004, Math.abs(x) - 0.018 * Math.sqrt(Math.max(0, h * 4)) * (1 - h * 1.7)) * (h > 0 && h < 0.58 ? 1 : 0))
+        } }),
     ], [
       pelt({ prims: skull, cell: 0.026, soft: 0.02, comb: [0, -0.35, -0.9], paint: (x, y, z, s) => {
         const ax = Math.abs(x)
         const n = fuzz(x, y, z, 24) * 0.03
-        mix(s, '#5b1d0c', smooth(0.05, 0.022, Math.abs(ax - 0.125 - (0.1 - y) * 0.12) + n) * smooth(0.12, 0.05, y) * smooth(-0.12, -0.05, y) * smooth(0.1, 0.17, z))
-        mix(s, '#f6ece0', smooth(0.062, 0.035, Math.hypot(ax - 0.1, (y - 0.215) * 1.25) + n) * smooth(0.05, 0.12, z))
+        mix(s, '#e3d8c2', smooth(0.0, -0.12, y) * 0.35)
+        /* patches that droop outwards round the eyes */
+        const [dx, dy] = [ax - 0.122, y - 0.112]
+        const patch = Math.hypot((dx * 0.62 - dy * 0.78) / 0.088, (dx * 0.78 + dy * 0.62) / 0.06) + n * 2.5
+        mix(s, black, smooth(1.08, 0.92, patch) * smooth(0.06, 0.12, z))
         s.fur *= 1 - 0.75 * smooth(0.1, 0.05, Math.hypot(ax - 0.108, y - 0.128)) * smooth(0.1, 0.18, z)
         const roof = smooth(-0.03, -0.044, y) * smooth(0.17, 0.2, z) * smooth(0.075, 0.06, ax)
         mix(s, '#4a1a1c', roof)
@@ -2096,104 +2679,228 @@ function sculptAnimal(def) {
       } }),
     ])
     put('ears', [], [
-      pelt({ prims: ear, cell: 0.024, comb: [0, 0.6, -0.3], paint: (x, y, z, s) => { mix(s, '#f6ece0', smooth(-0.03, 0.0, z)); mix(s, '#6d2f22', smooth(-0.005, 0.02, z) * smooth(0.06, 0.03, Math.hypot(Math.abs(x) - 0.2, (y - 0.34) * 0.7))) } }),
+      pelt({ prims: ear, cell: 0.024, comb: [0, 0.6, -0.3], paint: (x, y, z, s) => { s.col.multiplyScalar(0.85 + fuzz(x, y, z, 18) * 0.4) } }),
     ])
     put('jaw', [sculpt({ prims: [limb([0, -0.028, 0.15], [0, -0.032, 0.285], 0.032, 0.022, {}), ball(0, -0.03, 0.29, 0.024, 0.01, 0.022)], cell: 0.011, color: '#d9606c', surface: WET }), ...fang(0.03, -0.048, 0.292, 0.03, 0.0065)], [
-      pelt({ prims: [limb([0, -0.05, 0.1], [0, -0.06, 0.275], 0.066, 0.036, { f: 0.018 })], cell: 0.017, color: '#f1e4d3', comb: [0, -0.5, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.045, -0.034, y) * smooth(0.15, 0.2, z); mix(q, '#2a1411', rim); q.fur *= 1 - rim } }),
+      pelt({ prims: [limb([0, -0.05, 0.1], [0, -0.06, 0.275], 0.066, 0.036, { f: 0.018 })], cell: 0.017, color: white, comb: [0, -0.5, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.045, -0.034, y) * smooth(0.15, 0.2, z); mix(q, '#17110f', rim); q.fur *= 1 - rim } }),
     ])
     const ink = (x, y, z, q) => q.col.multiplyScalar(0.8 + fuzz(x, y, z, 18) * 0.5)
-    hindLegs(0.3, 0.3, 0.125, { color: '#2c1812', fur: 0.05, hock: 0.24, hips: (x, y, z, q) => mix(q, '#8a3716', smooth(-0.02, -0.1, z) * smooth(-0.08, 0.02, y)), thigh: ink, shin: ink }, hindPaw('#24130f', '#e8dccb', 1.1))
+    hindLegs(0.3, 0.3, 0.155, { color: black, fur: 0.05, hock: 0.2, hips: (x, y, z, q) => mix(q, white, smooth(-0.1, -0.04, y + fuzz(x, y, z, 9) * 0.05)), thigh: ink, shin: ink }, hindPaw(black, '#6a645c', 1.28))
     for (const [s, side] of sides) {
-      const dark = { f: 0.055, c: '#331c15' }
-      const paw = side([ball(0, -0.31, 0.012, 0.066, 0.075, 0.078, { ...dark, f: 0.03 }), ...[-0.045, -0.015, 0.018, 0.048].map((z) => limb([0, -0.33, z], [0, -0.4, z * 1.15 + 0.012], 0.026, 0.021, { ...dark, f: 0.02, k: 0.02 }))])
-      put(`arm${s}`, [], [pelt({ prims: [limb([0, 0, 0], [0, -0.28, 0], 0.1, 0.082, dark)], cell: 0.036, color: '#331c15' })])
+      const dark = { f: 0.055, c: black }
+      const paw = side([ball(0, -0.31, 0.012, 0.074, 0.08, 0.086, { ...dark, f: 0.03 }), ...[-0.045, -0.015, 0.018, 0.048].map((z) => limb([0, -0.33, z], [0, -0.4, z * 1.15 + 0.012], 0.026, 0.021, { ...dark, f: 0.02, k: 0.02 }))])
+      put(`arm${s}`, [], [pelt({ prims: [limb([0, 0, 0], [0, -0.28, 0], 0.128, 0.1, dark)], cell: 0.036, color: black, paint: ink })])
       put(`fore${s}`, [
-        sculpt({ prims: [limb([0, -0.19, 0], [0, -0.23, 0], 0.074, 0.074)], cell: 0.024, grow: 0.045, color: def.accent, surface: REFLECT, clip: (x, y) => Math.abs(y + 0.21) - 0.03 }),
-        sculpt({ prims: side([-0.045, -0.015, 0.018, 0.048].map((z) => limb([0, -0.415, z * 1.15 + 0.014], [-0.012, -0.452, z * 1.2 + 0.022], 0.009, 0.003))), cell: 0.008, color: '#e8dccb', surface: [0.3, 0, 0, 0] }),
-      ], [pelt({ prims: [limb([0, 0, 0], [0, -0.26, 0], 0.084, 0.068, dark), ...paw], cell: 0.03, color: '#331c15' })])
+        sculpt({ prims: [limb([0, -0.19, 0], [0, -0.23, 0], 0.086, 0.086)], cell: 0.024, grow: 0.045, color: def.accent, surface: REFLECT, clip: (x, y) => Math.abs(y + 0.21) - 0.03 }),
+        sculpt({ prims: side([-0.045, -0.015, 0.018, 0.048].map((z) => limb([0, -0.415, z * 1.15 + 0.014], [-0.012, -0.452, z * 1.2 + 0.022], 0.009, 0.003))), cell: 0.008, color: '#6a645c', surface: [0.3, 0, 0, 0] }),
+      ], [pelt({ prims: [limb([0, 0, 0], [0, -0.26, 0], 0.102, 0.08, dark), ...paw], cell: 0.03, color: black, paint: ink })])
     }
-    put('tail', [], [pelt({ prims: chain(dims.tailPts, [0.07, 0.11, 0.14, 0.145, 0.12, 0.06], { f: 0.12 }), cell: 0.05, color: '#a2411a', comb: [0, -0.1, -1], paint: (x, y, z, s) => {
-      mix(s, '#dfa56a', smooth(-0.25, 0.35, Math.sin(-z * 23 + fuzz(x, y, z, 9) * 1.2)))
-      mix(s, '#2b130d', smooth(-1.18, -1.3, z))
-    } })])
+    /* no more than a white tuft */
+    put('tail', [], [pelt({ prims: chain(dims.tailPts, [0.072, 0.078, 0.078, 0.072, 0.06, 0.042], { f: 0.055 }), cell: 0.034, color: white, comb: [0, -0.5, -0.8] })])
   }
 
   if (def.id === 'blaze') {
-    dims = { hipY: 0.86, hipW: 0.13, l1: 0.38, l2: 0.38, ankle: 0.12, shoulder: [0.265, 0.62], elbow: 0.3, wrist: 0.29, palm: 0.08, thumb: 0.04, girth: 0.12, chestY: 0.31, eye: [0.08, 0.135, 0.166, 0.36], ear: [0.12, 0.23, -0.045], tailPts: [[0, 0, 0], [0, 0.12, -0.17], [0, 0.34, -0.27], [0, 0.54, -0.2], [0, 0.6, -0.03], [0, 0.5, 0.07]], headY: 0.95, headZ: 0.05, jaw: [-0.02, 0.1], head: 0.97, armLen: 0.72, scale: 1.04, tail: [0, 0.06, -0.16], spread: 0.4, side: 0.75 }
-    const shell = [ball(0, 0.04, 0, 0.225, 0.2, 0.185), ball(0, 0.32, 0, 0.235, 0.3, 0.19), ball(0, 0.58, 0, 0.27, 0.17, 0.2)]
+    dims = { hipY: 0.87, hipW: 0.138, l1: 0.385, l2: 0.385, ankle: 0.12, shoulder: [0.3, 0.64], elbow: 0.32, wrist: 0.3, palm: 0.085, thumb: 0.04, girth: 0.13, chestY: 0.32, eye: [0.074, 0.12, 0.168, 0.3], ear: [0.112, 0.245, -0.055], tailPts: [[0, 0, 0], [0, -0.1, -0.13], [0, -0.28, -0.24], [0, -0.48, -0.31], [0, -0.66, -0.35], [0, -0.78, -0.36]], headY: 0.96, headZ: 0.09, jaw: [-0.02, 0.1], head: 1.02, armLen: 0.76, scale: 1.09, tail: [0, 0.05, -0.17], spread: 0.4, side: 0.82 }
+    const back = '#5b554f'
+    const flank = '#a08d74'
+    const pale = '#dcd3c2'
+    /* grizzled: dark and light hairs mixed, black along the spine, tan on the flanks, pale below */
+    const coatOf = (x, y, z, s) => {
+      const n = fuzz(x, y, z, 11) * 0.1
+      const grain = fuzz(x, y, z, 42)
+      mix(s, '#24211f', smooth(-0.05, -0.17, z + n) * smooth(0.22, 0.08, Math.abs(x)) * 0.85)
+      mix(s, flank, smooth(-0.04, 0.05, z + n) * 0.8)
+      mix(s, pale, smooth(0.05, 0.12, z + n))
+      s.col.multiplyScalar(1 + grain * 0.55)
+    }
+    const shell = [ball(0, 0.04, 0, 0.225, 0.2, 0.19), ball(0, 0.32, 0, 0.245, 0.3, 0.2), ball(0, 0.6, 0, 0.31, 0.185, 0.225)]
     const folds = (x, y, z) => fuzz(x, y * 1.5, z, 6) * 0.045 + fuzz(x, y, z, 15) * 0.014
     put('torso', [
-      sculpt({ prims: shell, cell: 0.021, grow: 0.028, color: '#6a34d6', surface: SHELL, disp: folds, clip: (x, y) => Math.max(0.16 - y, y - 0.69 - Math.abs(x) * 0.1),
+      sculpt({ prims: shell, cell: 0.021, grow: 0.028, color: '#4a2f9e', surface: SHELL, disp: folds, clip: (x, y) => Math.max(0.16 - y, y - 0.66 - Math.abs(x) * 0.1),
         paint: (x, y, z, s) => {
-          mix(s, '#1b1730', smooth(-0.008, 0.008, y - 0.5 - Math.abs(x) * 0.25))
+          mix(s, '#17141f', smooth(-0.008, 0.008, y - 0.48 - Math.abs(x) * 0.25))
+          /* the zigzags of a t'nalak cloth */
+          const u = Math.atan2(x, z) * 3.5
+          const zig = Math.abs(u - Math.floor(u) - 0.5) * 0.075
+          mix(s, '#e8dcc0', smooth(0.012, 0.005, Math.abs(y - 0.235 - zig)))
+          mix(s, '#d3142a', smooth(0.012, 0.005, Math.abs(y - 0.275 - zig)))
+          mix(s, '#e8dcc0', smooth(0.012, 0.005, Math.abs(y - 0.315 - zig)))
           if (z > 0) mix(s, '#0c0d13', smooth(0.022, 0.012, Math.abs(x)))
           if (z > 0 && Math.abs(y - 0.27) < 0.012 && Math.abs(Math.abs(x) - 0.13) < 0.06) mix(s, '#0c0d13', 1)
         } }),
       sculpt({ prims: shell, cell: 0.024, grow: 0.044, color: def.accent, surface: REFLECT, disp: folds, clip: (x, y) => Math.abs(y - 0.4 - Math.abs(x) * 0.25) - 0.02 }),
-      sculpt({ prims: shell, cell: 0.026, grow: 0.036, color: '#1b1730', surface: FABRIC, disp: folds, clip: (x, y) => Math.abs(y - 0.175) - 0.026 }),
+      sculpt({ prims: shell, cell: 0.026, grow: 0.036, color: '#17141f', surface: FABRIC, disp: folds, clip: (x, y) => Math.abs(y - 0.175) - 0.026 }),
     ], [
-      /* thick white ruff spilling over the vest, and the coat below it */
-      pelt({ prims: [ball(0, 0.68, 0.02, 0.21, 0.12, 0.175, { f: 0.09 }), limb([0, 0.68, 0], [0, 0.96, 0.03], 0.165, 0.165, { f: 0.08 })], cell: 0.042, color: '#343a47', comb: [0, -0.9, 0.1], paint: (x, y, z, s) => { mix(s, '#f0efec', smooth(-0.03, 0.05, z + fuzz(x, y, z) * 0.06)); s.fur *= smooth(0.6, 0.68, y) } }),
-      pelt({ prims: shell.map((q) => ({ ...q, f: 0.05 })), cell: 0.05, color: '#343a47', comb: [0, -0.9, -0.2], paint: (x, y, z, s) => { mix(s, '#f0efec', smooth(-0.01, 0.07, z + fuzz(x, y, z) * 0.08)); s.fur *= smooth(0.22, 0.14, y) } }),
+      /* the heavy mane of a wolf spilling over the vest, and the coat below it */
+      pelt({ prims: [ball(0, 0.7, 0.01, 0.27, 0.14, 0.215, { f: 0.13 }), limb([0, 0.7, 0], [0, 0.97, 0.07], 0.195, 0.175, { f: 0.115 })], cell: 0.045, color: back, comb: [0, -0.95, -0.05], paint: (x, y, z, s) => { coatOf(x, y, z - 0.03, s); s.fur *= smooth(0.58, 0.68, y) } }),
+      pelt({ prims: shell.map((q) => ({ ...q, f: 0.06 })), cell: 0.05, color: back, comb: [0, -0.9, -0.2], paint: (x, y, z, s) => { coatOf(x, y, z, s); s.fur *= smooth(0.22, 0.14, y) } }),
     ])
+    /* a broad flat skull, a long heavy muzzle and cheeks framed by a ruff */
     const skull = [
-      ball(0, 0.13, -0.02, 0.19, 0.175, 0.205, { f: 0.045 }), ...both(ball(0.118, 0.01, 0.0, 0.108, 0.145, 0.13, { f: 0.072 })),
-      limb([0, 0.07, 0.13], [0, 0.035, 0.36], 0.105, 0.062, { f: 0.016 }), ...both(ball(0.035, 0.012, 0.32, 0.036, 0.036, 0.055, { f: 0.012, k: 0.03 })),
+      ball(0, 0.12, -0.03, 0.186, 0.155, 0.21, { f: 0.045 }), ...both(ball(0.128, 0.0, -0.02, 0.115, 0.15, 0.125, { f: 0.1 })),
+      limb([0, 0.075, 0.12], [0, 0.035, 0.4], 0.108, 0.066, { f: 0.017 }), ...both(ball(0.038, 0.01, 0.355, 0.038, 0.038, 0.06, { f: 0.012, k: 0.03 })),
+      limb([-0.06, 0.158, 0.13], [0.06, 0.158, 0.13], 0.042, 0.042, { f: 0.022 }),
     ]
-    const ears = both(ball(0.122, 0.3, -0.045, 0.078, 0.12, 0.036, { f: 0.03, k: 0.04, t: [-0.08, 0.3, -0.16] }), limb([0.128, 0.32, -0.05], [0.15, 0.445, -0.058], 0.036, 0.008, { f: 0.02, k: 0.05 }))
+    const ears = both(ball(0.118, 0.3, -0.055, 0.076, 0.125, 0.036, { f: 0.034, k: 0.045, t: [-0.08, 0.32, -0.24] }), limb([0.128, 0.33, -0.06], [0.163, 0.47, -0.064], 0.038, 0.01, { f: 0.022, k: 0.05 }))
     const mask = (x, y, z, s) => {
       const ax = Math.abs(x)
-      const n = fuzz(x, y, z, 22) * 0.035
-      const edge = 0.152 - 0.075 * Math.exp(-(x * x) / 0.0016) + ax * 0.1 - smooth(0.02, -0.12, z) * 0.18 - smooth(0.15, 0.225, ax) * 0.13
-      let dark = smooth(edge - 0.018, edge + 0.018, y + n)
-      dark = Math.max(dark, smooth(0.034, 0.016, ax + n * 0.6) * smooth(0.075, 0.095, y) * smooth(0.12, 0.17, z) * 0.75)
-      mix(s, '#2c323e', dark)
-      mix(s, '#f4f3f0', smooth(0.05, 0.028, Math.hypot(ax - 0.075, (y - 0.208) * 1.3) + n) * smooth(0.04, 0.1, z))
-      s.fur *= 1 - 0.52 * smooth(0.085, 0.045, Math.hypot(ax - 0.08, y - 0.135)) * smooth(0.08, 0.14, z)
-      const lip = smooth(0.0, -0.018, y + ax * 0.12) * smooth(0.18, 0.23, z)
+      const n = fuzz(x, y, z, 22) * 0.04
+      const grain = fuzz(x, y, z, 48)
+      /* grey-brown crown fading through tan to pale cheeks and throat */
+      mix(s, flank, smooth(0.13, 0.05, y + n) * 0.9)
+      mix(s, pale, Math.max(smooth(0.045, -0.02, y + n - ax * 0.12), smooth(0.03, -0.06, y + n) * smooth(0.12, 0.2, ax)))
+      mix(s, '#2d2825', smooth(0.036, 0.014, ax + n * 0.5) * smooth(0.1, 0.13, y) * smooth(0.02, 0.1, z) * 0.7)
+      mix(s, '#7d654b', smooth(0.05, 0.026, ax) * smooth(0.05, 0.072, y) * smooth(0.17, 0.24, z) * 0.85)
+      mix(s, pale, smooth(0.034, 0.016, Math.hypot(ax - 0.07, (y - 0.18) * 1.5) + n * 0.6) * smooth(0.06, 0.12, z) * 0.28)
+      /* dark rims slanting out from the eyes */
+      mix(s, '#1b1614', smooth(0.044, 0.032, Math.hypot((ax - 0.078) * 0.8, y - 0.122 - (ax - 0.074) * 0.45)) * smooth(0.09, 0.14, z) * 0.85)
+      s.col.multiplyScalar(1 + grain * 0.5)
+      s.fur *= 1 - 0.75 * smooth(0.066, 0.04, Math.hypot(ax - 0.074, y - 0.122)) * smooth(0.08, 0.14, z)
+      const lip = smooth(0.0, -0.018, y + ax * 0.12) * smooth(0.18, 0.24, z)
       mix(s, '#0f0b0c', lip)
-      mix(s, '#7a2c34', lip * smooth(0.055, 0.04, ax) * smooth(-0.02, -0.032, y))
+      mix(s, '#7a2c34', lip * smooth(0.058, 0.042, ax) * smooth(-0.02, -0.032, y))
       s.fur *= 1 - lip * 0.9
-      const dots = z > 0.24 && y > 0.005 && y < 0.05 ? smooth(0.4, 0.8, Math.sin(z * 190) * Math.sin(y * 260)) * smooth(0.03, 0.05, ax) : 0
-      mix(s, '#6e6863', dots * 0.6)
+      const dots = z > 0.27 && y > 0.005 && y < 0.05 ? smooth(0.4, 0.8, Math.sin(z * 190) * Math.sin(y * 260)) * smooth(0.03, 0.05, ax) : 0
+      mix(s, '#544a43', dots * 0.6)
     }
     put('head', [
-      sculpt({ prims: [ball(0, 0.07, 0.418, 0.036, 0.029, 0.028), ball(0, 0.046, 0.416, 0.012, 0.024, 0.016), ...both(ball(0.018, 0.066, 0.446, 0.008, 0.007, 0.012, { cut: true, k: 0.004 }))], cell: 0.0095, color: '#0b0a0c', surface: WET }),
-      ...fang(0.04, -0.012, 0.36, -0.045, 0.0085),
-      ...eyeball(0.08, 0.135, 0.167, 0.035, 0.36, '#5fb2ea'), ...eyeball(-0.08, 0.135, 0.167, 0.035, -0.36, '#5fb2ea'),
-      ...whiskers([[0.052, 0.035, 0.31, 0.88, 0.1, 0.1, 0.24], [0.055, 0.02, 0.3, 0.92, -0.04, 0.02, 0.26], [0.055, 0.006, 0.31, 0.88, -0.2, 0.08, 0.22], [0.045, 0.04, 0.34, 0.8, 0.28, 0.2, 0.17], [0.075, 0.2, 0.17, 0.45, 0.75, 0.3, 0.12]], '#23232a'),
-      ...goggles(skull.filter((q) => !q.cut), 0.245, 0.3, 0.155, { y: 0.288, z: 0.115, lean: 0.95 }, '#ff2e88', '#ffb020', '#ff2e88', 0.042),
-    ], [
-      pelt({ prims: skull, cell: 0.025, color: '#f2f1ee', comb: [0, -0.35, -1], paint: mask }),
-    ])
+      sculpt({ prims: [ball(0, 0.075, 0.462, 0.041, 0.032, 0.03), ball(0, 0.048, 0.458, 0.013, 0.026, 0.017), ...both(ball(0.02, 0.071, 0.492, 0.009, 0.0075, 0.013, { cut: true, k: 0.004 }))], cell: 0.0098, color: '#0b0a0c', surface: WET }),
+      ...fang(0.043, -0.012, 0.398, -0.058, 0.0105), ...fang(0.018, -0.014, 0.425, -0.02, 0.0065),
+      ...eyeball(0.074, 0.12, 0.176, 0.036, 0.3, '#ffbe2e', '#0c0a0b', 0.9), ...eyeball(-0.074, 0.12, 0.176, 0.036, -0.3, '#ffbe2e', '#0c0a0b', 0.9),
+      ...whiskers([[0.055, 0.036, 0.34, 0.88, 0.1, 0.1, 0.22], [0.058, 0.02, 0.33, 0.92, -0.04, 0.02, 0.24], [0.058, 0.006, 0.34, 0.88, -0.2, 0.08, 0.2], [0.048, 0.042, 0.37, 0.8, 0.28, 0.2, 0.15]], '#1d1b1c'),
+      ...shades({ x: 0.23, y: 0.128, z: 0.268 }, { eye: 0.088, outline: PILOT, tint: ['#3a6cff', '#241046'], metal: '#e8b93a', surface: [0.22, 0.9, 0, 0], rim: 0.0062, arm: 0.0065, bridge: [[0.05, 0.036, 0.0055], [0.044, 0.014, 0.005]] }),
+    ], [pelt({ prims: skull, cell: 0.025, color: back, comb: [0, -0.35, -1], paint: mask })])
     put('ears', [], [
-      pelt({ prims: ears, cell: 0.022, color: '#2c323e', comb: [0, 0.8, -0.2], paint: (x, y, z, s) => mix(s, '#e6d9d0', smooth(-0.036, -0.018, z + (y - 0.35) * 0.05) * smooth(0.4, 0.33, y) * smooth(0.05, 0.03, Math.abs(Math.abs(x) - 0.125))) }),
+      pelt({ prims: ears, cell: 0.022, color: '#4d443c', comb: [0, 0.8, -0.2], paint: (x, y, z, s) => { mix(s, '#1f1a18', smooth(0.4, 0.46, y) * 0.8); mix(s, '#c9b9a2', smooth(-0.046, -0.028, z + (y - 0.33) * 0.05) * smooth(0.42, 0.35, y) * smooth(0.05, 0.03, Math.abs(Math.abs(x) - 0.128))) } }),
     ])
     put('jaw', [
-      /* the tongue lies along the jaw and lolls over the teeth */
-      sculpt({ prims: [ball(0, -0.018, 0.25, 0.034, 0.014, 0.11), limb([0, -0.016, 0.34], [0.01, -0.04, 0.378], 0.015, 0.014), ball(0.013, -0.068, 0.38, 0.023, 0.034, 0.009, { t: [0.12, 0, 0] })], cell: 0.0115, color: '#dd6672', surface: WET, paint: (x, y, z, q) => mix(q, '#a83c4c', smooth(0.006, 0.001, Math.abs(x - 0.006)) * 0.7) }),
-      ...fang(0.031, -0.03, 0.345, 0.036, 0.0075),
+      sculpt({ prims: [ball(0, -0.018, 0.27, 0.036, 0.014, 0.125), ball(0, -0.022, 0.385, 0.027, 0.012, 0.03)], cell: 0.0115, color: '#cf5b68', surface: WET, paint: (x, y, z, q) => mix(q, '#9a3444', smooth(0.006, 0.001, Math.abs(x)) * 0.7) }),
+      ...fang(0.034, -0.03, 0.382, 0.046, 0.009), ...fang(0.014, -0.03, 0.4, 0.016, 0.006),
     ], [
-      pelt({ prims: [limb([0, -0.05, 0.08], [0, -0.052, 0.325], 0.074, 0.036, { f: 0.02 })], cell: 0.018, color: '#f4f3f0', comb: [0, -0.6, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.038, -0.026, y) * smooth(0.14, 0.2, z); mix(q, '#0f0b0c', rim); q.fur *= 1 - rim } }),
+      pelt({ prims: [limb([0, -0.052, 0.08], [0, -0.054, 0.362], 0.08, 0.04, { f: 0.022 })], cell: 0.018, color: pale, comb: [0, -0.6, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.038, -0.026, y) * smooth(0.14, 0.2, z); mix(q, '#0f0b0c', rim); q.fur *= 1 - rim } }),
     ])
-    hindLegs(0.38, 0.38, 0.13, {
-      color: '#343a47', fur: 0.045, hock: 0.26,
-      hips: (x, y, z, q) => mix(q, '#f0efec', smooth(0.0, 0.08, z + fuzz(x, y, z) * 0.06)),
-      thigh: (x, y, z, q) => mix(q, '#f0efec', Math.max(smooth(0.02, 0.09, z + fuzz(x, y, z) * 0.08), smooth(-0.24, -0.34, y + fuzz(x, y, z, 9) * 0.12))),
-      shin: (x, y, z, q) => mix(q, '#efeeea', smooth(0.02, -0.08, y + fuzz(x, y, z, 9) * 0.1)),
-    }, hindPaw('#efeeea', '#1c1a1c', 1.12))
+    const leg = (from) => (x, y, z, q) => { mix(q, flank, smooth(-0.03, 0.06, z + fuzz(x, y, z) * 0.08)); mix(q, '#c2b296', smooth(from, from - 0.16, y + fuzz(x, y, z, 9) * 0.1) * 0.9); q.col.multiplyScalar(1 + fuzz(x, y, z, 42) * 0.5) }
+    hindLegs(0.385, 0.385, 0.138, { color: back, fur: 0.055, hock: 0.27, hips: coatOf, thigh: leg(-0.2), shin: leg(0.06) }, hindPaw('#c2b296', '#1c1a1c', 1.22))
     for (const [s, side] of sides) {
-      const coat = { f: 0.048 }
-      const pads = [-0.044, -0.015, 0.016, 0.045]
-      const paw = side([ball(0, -0.335, 0.01, 0.06, 0.07, 0.07, { f: 0.022 }), ...pads.map((z) => limb([0, -0.36, z], [-0.012, -0.44, z * 1.12 + 0.01], 0.026, 0.022, { f: 0.015, k: 0.02 }))])
-      const legs = (x, y, z, q) => mix(q, '#efeeea', smooth(0.02, -0.12, y + fuzz(x, y, z, 9) * 0.1 - z * 0.6))
-      put(`arm${s}`, [], [pelt({ prims: [ball(0, -0.03, 0, 0.115, 0.12, 0.115, coat), limb([0, 0, 0], [0, -0.3, 0], 0.104, 0.074, coat)], cell: 0.038, color: '#343a47', comb: [0, -1, -0.2], paint: (x, y, z, q) => mix(q, '#efeeea', smooth(-0.16, -0.3, y + fuzz(x, y, z, 9) * 0.12 - z * 0.5)) })])
+      const coat = { f: 0.058 }
+      const pads = [-0.047, -0.016, 0.017, 0.048]
+      const paw = side([ball(0, -0.345, 0.01, 0.064, 0.074, 0.075, { f: 0.024 }), ...pads.map((z) => limb([0, -0.37, z], [-0.012, -0.452, z * 1.12 + 0.01], 0.028, 0.024, { f: 0.016, k: 0.02 }))])
+      put(`arm${s}`, [], [pelt({ prims: [ball(0, -0.03, 0, 0.13, 0.135, 0.13, coat), limb([0, 0, 0], [0, -0.32, 0], 0.115, 0.082, coat)], cell: 0.038, color: back, comb: [0, -1, -0.2], paint: leg(-0.16) })])
       put(`fore${s}`, [
-        sculpt({ prims: [limb([0, -0.2, 0], [0, -0.24, 0], 0.062, 0.062)], cell: 0.022, grow: 0.04, color: def.accent, surface: REFLECT, clip: (x, y) => Math.abs(y + 0.22) - 0.024 }),
-        sculpt({ prims: side(pads.map((z) => limb([-0.012, -0.452, z * 1.12 + 0.012], [-0.026, -0.486, z * 1.15 + 0.02], 0.009, 0.003))), cell: 0.008, color: '#1c1a1c', surface: [0.3, 0, 0, 0] }),
-      ], [pelt({ prims: [limb([0, 0, 0], [0, -0.28, 0], 0.075, 0.056, coat), ...paw], cell: 0.027, color: '#343a47', paint: legs })])
+        sculpt({ prims: [limb([0, -0.21, 0], [0, -0.25, 0], 0.068, 0.068)], cell: 0.022, grow: 0.044, color: def.accent, surface: REFLECT, clip: (x, y) => Math.abs(y + 0.23) - 0.024 }),
+        sculpt({ prims: side(pads.map((z) => limb([-0.012, -0.464, z * 1.12 + 0.012], [-0.028, -0.504, z * 1.15 + 0.022], 0.0105, 0.003))), cell: 0.0085, color: '#1c1a1c', surface: [0.3, 0, 0, 0] }),
+      ], [pelt({ prims: [limb([0, 0, 0], [0, -0.29, 0], 0.083, 0.06, coat), ...paw], cell: 0.027, color: flank, paint: leg(0.04) })])
     }
-    put('tail', [], [pelt({ prims: chain(dims.tailPts, [0.05, 0.08, 0.095, 0.095, 0.075, 0.035], { f: 0.12 }), cell: 0.045, color: '#373d4a', comb: [0, 0.35, 0.3], paint: (x, y, z, s) => mix(s, '#f2f1ee', smooth(-0.12, -0.02, z) * smooth(0.36, 0.44, y)) })])
+    /* a heavy brush that hangs straight down, black at the tip */
+    put('tail', [], [pelt({ prims: chain(dims.tailPts, [0.055, 0.085, 0.105, 0.105, 0.08, 0.035], { f: 0.12 }), cell: 0.045, color: back, comb: [0, -1, -0.15], paint: (x, y, z, s) => { mix(s, flank, smooth(-0.02, 0.06, z + 0.3 + y * 0.1) * 0.5); mix(s, '#171412', smooth(-0.6, -0.7, y)); s.col.multiplyScalar(1 + fuzz(x, y, z, 30) * 0.5) } })])
+  }
+
+  if (def.id === 'coby') {
+    dims = { hipY: 0.82, hipW: 0.118, l1: 0.36, l2: 0.36, ankle: 0.12, shoulder: [0.24, 0.6], elbow: 0.31, wrist: 0.29, palm: 0.08, thumb: 0.04, girth: 0.105, chestY: 0.31, eye: [0.074, 0.12, 0.168, 0.3], ear: [0.112, 0.225, -0.045], tailPts: [[0, 0, 0], [0, 0.055, -0.05], [0, 0.115, -0.088], [0, 0.175, -0.108], [0, 0.23, -0.112], [0, 0.275, -0.104]], headY: 0.92, headZ: 0.07, jaw: [-0.02, 0.1], head: 1.02, armLen: 0.74, scale: 1.08, tail: [0, 0.06, -0.15], spread: 0.36, side: 0.8 }
+    const white = '#fbf8f0'
+    const tan = '#b8682a'
+    /* white all over, with one tan saddle above the tail */
+    const coatOf = (x, y, z, s) => {
+      const n = fuzz(x, y, z, 9) * 0.1
+      mix(s, '#dccfba', smooth(0.0, 0.7, fuzz(x, y, z, 5) + 0.3) * 0.22)
+      const saddle = Math.hypot(x * 0.9 - 0.03, (y - 0.12) * 0.62) + n * 0.6
+      const behind = smooth(0.02, -0.06, z)
+      mix(s, tan, smooth(0.165, 0.145, saddle) * behind)
+      s.col.multiplyScalar(1 + fuzz(x, y, z, 42) * 0.14)
+    }
+    const shell = [ball(0, 0.04, 0, 0.19, 0.19, 0.17), ball(0, 0.3, 0, 0.2, 0.3, 0.176), ball(0, 0.57, 0, 0.25, 0.18, 0.2)]
+    const folds = (x, y, z) => fuzz(x, y * 1.5, z, 6) * 0.035 + fuzz(x, y, z, 15) * 0.01
+    put('torso', [
+      /* a basketball jersey: blue over red, white piping, the sun on the chest and a number behind */
+      sculpt({ prims: shell, cell: 0.0165, grow: 0.026, color: '#0a3fa8', surface: FABRIC, disp: folds, clip: (x, y) => Math.max(0.13 - y, y - 0.66 - Math.abs(x) * 0.1),
+        paint: (x, y, z, q) => {
+          const cutline = y - 0.33 - Math.abs(x) * 0.35
+          mix(q, '#d3142a', smooth(0.006, -0.006, cutline))
+          mix(q, '#ffffff', smooth(0.021, 0.011, Math.abs(cutline)))
+          if (z > 0) {
+            const [a, d] = [Math.atan2(y - 0.505, x), Math.hypot(x, y - 0.505)]
+            mix(q, '#ffd21a', Math.max(smooth(0.05, 0.04, d), smooth(0.098, 0.088, d) * smooth(0.3, 0.6, Math.cos(a * 8))))
+          } else {
+            const one = Math.max(Math.abs(Math.abs(x) - 0.055) - 0.017, Math.abs(y - 0.45) - 0.085)
+            const foot = Math.max(Math.abs(x + 0.055) - 0.045, Math.abs(y - 0.375) - 0.014)
+            mix(q, '#ffd21a', smooth(0.005, -0.005, Math.min(one, foot)))
+          }
+          mix(q, '#ffd21a', smooth(0.014, 0.006, Math.abs(y - 0.155)))
+        } }),
+      /* a red kerchief knotted round the neck, its corner hanging over the chest */
+      sculpt({ prims: [limb([0, 0.7, 0.01], [0, 0.75, 0.02], 0.15, 0.145), ball(0, 0.64, 0.17, 0.085, 0.085, 0.03, { k: 0.05 })], cell: 0.02, grow: 0.04, color: '#d3142a', surface: FABRIC, disp: (x, y, z) => fuzz(x, y * 2, z, 13) * 0.03, clip: (x, y, z) => (z > 0.1 && y < 0.7 ? Math.abs(x) - (y - 0.55) * 0.9 : Math.abs(y - 0.735 + z * 0.22) - 0.055),
+        paint: (x, y, z, q) => mix(q, '#ffffff', smooth(0.55, 0.8, Math.sin(x * 105) * Math.sin(y * 105 + 1) * Math.cos(z * 60)) * 0.9) }),
+    ], [
+      pelt({ prims: [ball(0, 0.68, 0.01, 0.2, 0.11, 0.17, { f: 0.02 }), limb([0, 0.68, 0], [0, 0.95, 0.055], 0.152, 0.142, { f: 0.02 })], cell: 0.033, color: white, comb: [0, -0.95, -0.05], paint: (x, y, z, q) => { coatOf(x, y, z - 0.03, q); q.fur *= smooth(0.58, 0.68, y) } }),
+      pelt({ prims: shell.map((q) => ({ ...q, f: 0.018 })), cell: 0.042, color: white, comb: [0, -0.9, -0.2], paint: (x, y, z, q) => { coatOf(x, y, z, q); q.fur *= smooth(0.2, 0.12, y) } }),
+    ])
+    /* a clean wedge of a head with a square white muzzle, and button ears that fold forward */
+    const skull = [
+      ball(0, 0.12, -0.03, 0.176, 0.15, 0.19, { f: 0.012 }), ...both(ball(0.104, 0.005, 0.01, 0.088, 0.112, 0.11, { f: 0.014 })),
+      limb([0, 0.068, 0.12], [0, 0.036, 0.35], 0.1, 0.069, { f: 0.009 }), ...both(ball(0.038, 0.01, 0.325, 0.04, 0.041, 0.058, { f: 0.008, k: 0.03 })),
+      limb([-0.055, 0.162, 0.125], [0.055, 0.162, 0.125], 0.04, 0.04, { f: 0.014 }),
+    ]
+    const ears = both(
+      ball(0.142, 0.232, -0.05, 0.05, 0.046, 0.05, { f: 0.009, k: 0.035 }),
+      ball(0.184, 0.196, -0.006, 0.022, 0.07, 0.064, { f: 0.008, k: 0.03, t: [0.35, 0, 0.3] }),
+      limb([0.196, 0.16, 0.018], [0.206, 0.075, 0.062], 0.03, 0.009, { f: 0.007, k: 0.035 }),
+    )
+    const mask = (x, y, z, s) => {
+      const ax = Math.abs(x)
+      const n = fuzz(x, y, z, 14) * 0.03
+      mix(s, '#e2d6c2', smooth(-0.02, -0.12, y) * 0.35)
+      /* a patch over each eye and ear, a white blaze running up between them and widening to the muzzle */
+      const blaze = 0.03 + smooth(0.13, 0.24, z) * 0.12 + smooth(0.2, 0.28, y) * 0.012
+      const low = x > 0 ? 0.0 : 0.03
+      const patch = smooth(-0.007, 0.007, ax + n - blaze) * smooth(low - 0.014, low + 0.014, y + n + smooth(0.02, -0.16, z) * 0.02) * smooth(-0.19, -0.15, z + n)
+      mix(s, tan, patch)
+      mix(s, '#d18a45', patch * smooth(0.06, 0.02, y - low) * 0.5)
+      mix(s, '#14100f', smooth(0.043, 0.034, Math.hypot((ax - 0.076) * 0.85, y - 0.122 - (ax - 0.074) * 0.3)) * smooth(0.09, 0.14, z) * smooth(0.225, 0.195, z) * smooth(0.03, 0.05, ax) * 0.9)
+      s.col.multiplyScalar(1 + fuzz(x, y, z, 48) * 0.14)
+      s.fur *= 1 - 0.75 * smooth(0.066, 0.04, Math.hypot(ax - 0.074, y - 0.122)) * smooth(0.08, 0.14, z)
+      const lip = smooth(-0.006, -0.02, y + ax * 0.12) * smooth(0.18, 0.24, z)
+      mix(s, '#1a1212', lip)
+      mix(s, '#7a2c34', lip * smooth(0.058, 0.042, ax) * smooth(-0.02, -0.032, y))
+      s.fur *= 1 - lip * 0.9
+      const dots = z > 0.27 && y > 0.005 && y < 0.05 ? smooth(0.4, 0.8, Math.sin(z * 190) * Math.sin(y * 260)) * smooth(0.03, 0.05, ax) : 0
+      mix(s, '#8a7a6c', dots * 0.5)
+    }
+    put('head', [
+      sculpt({ prims: [ball(0, 0.075, 0.42, 0.041, 0.032, 0.03), ball(0, 0.048, 0.416, 0.013, 0.026, 0.017), ...both(ball(0.02, 0.071, 0.45, 0.009, 0.0075, 0.013, { cut: true, k: 0.004 }))], cell: 0.0098, color: '#0b0a0c', surface: WET }),
+      ...fang(0.04, -0.012, 0.36, -0.036, 0.008), ...fang(0.018, -0.014, 0.385, -0.014, 0.0065),
+      ...eyeball(0.074, 0.12, 0.176, 0.038, 0.3, '#54280c', '#0c0a0b', 0.95), ...eyeball(-0.074, 0.12, 0.176, 0.038, -0.3, '#54280c', '#0c0a0b', 0.95),
+      ...whiskers([[0.055, 0.036, 0.34, 0.88, 0.1, 0.1, 0.22], [0.058, 0.02, 0.33, 0.92, -0.04, 0.02, 0.24], [0.058, 0.006, 0.34, 0.88, -0.2, 0.08, 0.2], [0.048, 0.042, 0.37, 0.8, 0.28, 0.2, 0.15]], '#1d1b1c'),
+      ...cap({ dome: [0.14, -0.03, 0.203, 0.185, 0.222], rim: 0.208, slope: 0.2, ears: [0.158, 0.215, -0.03], hole: 0.076, way: 1, peak: 0.15, crown: '#0a3fa8', front: '#ffffff', brim: '#d3142a', button: '#ffd21a',
+        mark: (x, y, s) => {
+          const [a, d] = [Math.atan2(y - 0.045, x), Math.hypot(x, y - 0.045)]
+          mix(s, '#ffb81a', Math.max(smooth(0.021, 0.016, d), smooth(0.042, 0.037, d) * smooth(0.2, 0.55, Math.cos(a * 8))))
+        } }),
+    ], [pelt({ prims: skull, cell: 0.022, color: white, comb: [0, -0.35, -1], paint: mask })])
+    put('ears', [], [
+      pelt({ prims: ears, cell: 0.019, color: '#a85c22', comb: [0, -0.7, 0.6], paint: (x, y, z, s) => { mix(s, '#7d4015', smooth(0.05, 0.1, z) * 0.6); s.col.multiplyScalar(1 + fuzz(x, y, z, 40) * 0.2) } }),
+    ])
+    put('jaw', [
+      sculpt({ prims: [ball(0, -0.016, 0.27, 0.036, 0.014, 0.12), limb([0, -0.016, 0.34], [0.012, -0.075, 0.41], 0.03, 0.026), ball(0.014, -0.1, 0.415, 0.029, 0.032, 0.012)], cell: 0.0115, color: '#cf5b68', surface: WET, paint: (x, y, z, q) => mix(q, '#9a3444', smooth(0.006, 0.001, Math.abs(x)) * 0.7) }),
+      ...fang(0.032, -0.03, 0.345, 0.032, 0.0075), ...fang(0.014, -0.03, 0.36, 0.013, 0.006),
+    ], [
+      pelt({ prims: [limb([0, -0.05, 0.08], [0, -0.052, 0.33], 0.07, 0.038, { f: 0.009 })], cell: 0.018, color: white, comb: [0, -0.6, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.038, -0.026, y) * smooth(0.14, 0.2, z); mix(q, '#0f0b0c', rim); q.fur *= 1 - rim } }),
+    ])
+    const leg = (x, y, z, q) => { mix(q, '#dccfba', smooth(-0.02, -0.1, z) * 0.35); q.col.multiplyScalar(1 + fuzz(x, y, z, 42) * 0.16) }
+    /* one tan spot high on the left thigh */
+    const spotted = (x, y, z, q) => { leg(x, y, z, q); if (z < 0.05) mix(q, tan, smooth(0.1, 0.085, Math.hypot(y + 0.1, z + 0.04) + fuzz(x, y, z, 12) * 0.03)) }
+    hindLegs(0.36, 0.36, 0.118, { color: white, fur: 0.016, hock: 0.27, hips: coatOf, thigh: spotted, shin: leg }, hindPaw(white, '#1c1a1c', 1.12))
+    for (const [s, side] of sides) {
+      const coat = { f: 0.016 }
+      const pads = [-0.047, -0.016, 0.017, 0.048]
+      const paw = side([ball(0, -0.345, 0.01, 0.064, 0.074, 0.075, { f: 0.015 }), ...pads.map((z) => limb([0, -0.37, z], [-0.012, -0.452, z * 1.12 + 0.01], 0.029, 0.025, { f: 0.01, k: 0.02 }))])
+      put(`arm${s}`, [], [pelt({ prims: [ball(0, -0.03, 0, 0.108, 0.115, 0.11, coat), limb([0, 0, 0], [0, -0.31, 0], 0.095, 0.068, coat)], cell: 0.034, color: white, comb: [0, -1, -0.2], paint: leg })])
+      put(`fore${s}`, [
+        sculpt({ prims: [limb([0, -0.21, 0], [0, -0.25, 0], 0.058, 0.058)], cell: 0.022, grow: 0.044, color: def.accent, surface: REFLECT, clip: (x, y) => Math.abs(y + 0.23) - 0.024 }),
+        sculpt({ prims: side(pads.map((z) => limb([-0.012, -0.464, z * 1.12 + 0.012], [-0.028, -0.504, z * 1.15 + 0.022], 0.0105, 0.003))), cell: 0.0085, color: '#1c1a1c', surface: [0.3, 0, 0, 0] }),
+      ], [pelt({ prims: [limb([0, 0, 0], [0, -0.28, 0], 0.069, 0.052, coat), ...paw], cell: 0.025, color: white, paint: leg })])
+    }
+    /* a short tail carried straight up, white from the saddle to the tip */
+    put('tail', [], [pelt({ prims: chain(dims.tailPts, [0.05, 0.05, 0.046, 0.041, 0.035, 0.026], { f: 0.018 }), cell: 0.026, color: white, comb: [0, 0.9, -0.2], paint: (x, y, z, s) => { mix(s, tan, smooth(0.1, 0.075, y)); s.col.multiplyScalar(1 + fuzz(x, y, z, 30) * 0.16) } })])
   }
 
   if (def.id === 'tank') {
@@ -2205,7 +2912,11 @@ function sculptAnimal(def) {
     ]
     put('torso', [
       sculpt({ prims: trunk, cell: 0.026, grow: 0.072, color: '#f0b400', surface: SHELL, clip: (x, y, z) => Math.max(0.5 - y, y - 1.0 - Math.abs(x) * 0.15, Math.abs(x) - 0.4 - 0.3 * smooth(0.68, 0.58, y), z > 0 ? 0.13 + (0.95 - y) * 0.04 - Math.abs(x) : -1), disp: (x, y, z) => fuzz(x, y * 1.4, z, 6) * 0.04,
-        paint: (x, y, z, s) => { mix(s, '#1a1b22', Math.max(smooth(0.552, 0.536, y), smooth(0.852, 0.868, y))) } }),
+        paint: (x, y, z, s) => { mix(s, '#1a1b22', Math.max(smooth(0.552, 0.536, y), smooth(0.852, 0.868, y)))
+          const u = Math.atan2(x, z) * 3.2
+          const zig = Math.abs(u - Math.floor(u) - 0.5) * 0.09
+          mix(s, '#0a3fa8', smooth(0.017, 0.007, Math.abs(y - 0.765 - zig)))
+          mix(s, '#ffffff', smooth(0.017, 0.007, Math.abs(y - 0.585 - zig * 0.8))) } }),
       sculpt({ prims: trunk, cell: 0.03, grow: 0.086, color: '#ff4326', surface: REFLECT, clip: (x, y, z) => Math.max(Math.abs(y - 0.68) - 0.03, Math.abs(x) - 0.4, z > 0 ? 0.15 - Math.abs(x) : -1), disp: (x, y, z) => fuzz(x, y * 1.4, z, 6) * 0.04 }),
       sculpt({ prims: trunk, cell: 0.021, grow: 0.093, color: '#1a1b22', surface: KNIT, disp: (x, y, z) => fuzz(x, y * 1.4, z, 6) * 0.04, clip: (x, y, z) => {
         const ax = Math.abs(x)
@@ -2239,7 +2950,7 @@ function sculptAnimal(def) {
       ...eyeball(0.07, 0.058, 0.17, 0.028, 0.18, '#6a3b14', '#1b1615', 0.86), ...eyeball(-0.07, 0.058, 0.17, 0.028, -0.18, '#6a3b14', '#1b1615', 0.86),
       ...fang(0.05, -0.1, 0.225, -0.05, 0.012), ...fang(0.018, -0.103, 0.243, -0.016, 0.0095),
       bandOn([...skull, ...face.filter((q) => !q.cut)], 0.185, 0.12, 0.034, 0.036, '#e2321f', FABRIC, 0.022),
-      ...goggles(skull, 0.27, 0.3, 0.16, { y: 0.275, z: 0.1, lean: 0.7 }, '#ffb020', '#ff3b20', '#15161d', 0.05),
+      ...shades({ x: 0.236, y: 0.066, z: 0.256 }, { eye: 0.08, outline: SQUARE, tint: ['#3a3020', '#0c0b10'], metal: '#f2b91c', surface: [0.2, 0.9, 0, 0.05], rim: 0.0125, arm: 0.015, bridge: [[0.034, 0.02, 0.012]] }),
     ], [pelt({ prims: skull, cell: 0.032, color: '#1f1d21', comb: [0, -0.3, -0.9], paint: (x, y, z, s) => { mix(s, '#3b2318', smooth(0.24, 0.36, y) * 0.8); s.fur *= smooth(0.11, 0.03, z) } })])
     put('jaw', [
       sculpt({ prims: [ball(0, -0.15, 0.115, 0.124, 0.07, 0.105), ball(0, -0.13, 0.165, 0.112, 0.05, 0.092)], cell: 0.0145, color: '#383231', surface: HIDE, clip: (x, y) => y + 0.112, paint: (x, y, z, q) => {
@@ -2441,14 +3152,178 @@ function animalParts(def) {
   }
   occlude(solid, coat)
   const z = dims.spread * dims.scale
-  const straps = mergeGeometries([...binding(-z, def.accent), ...binding(z, def.accent)])
-  return (SCULPTED[def.id] = { dims, at, solid: mergeGeometries(solid), coat: mergeGeometries(coat), straps })
+  const straps = mergeGeometries([...footStrap(-z, def.accent), ...footStrap(z, def.accent), ...truck(-AXLE_Z, def.accent), ...truck(AXLE_Z, def.accent)])
+  return (SCULPTED[def.id] = { dims, at, solid: mergeGeometries(solid), coat: mergeGeometries(coat), straps, wheels: wheelPair(def.accent) })
+}
+
+/* the cheetah at full stretch: long golden streaks rushing past its flanks */
+function speedLines() {
+  const r = seeded(66)
+  const pos = []
+  const flow = []
+  for (let i = 0; i < 22; i++) {
+    const a = r() * TAU
+    const far = 0.75 + r() * 0.95
+    const [x, y] = [Math.cos(a) * far, 1.25 + Math.sin(a) * far * 0.95]
+    const [from, long, w, seed] = [-1.6 + r() * 1.6, 2.4 + r() * 2.8, 0.012 + r() * 0.022, r()]
+    for (const [dx, dy] of [[w, 0], [0, w]]) for (const [k, t] of [[-1, 0], [1, 0], [-1, 1], [1, 0], [1, 1], [-1, 1]]) {
+      pos.push(x + dx * k, y + dy * k, from + long * t)
+      flow.push(t, seed)
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('aFlow', new THREE.Float32BufferAttribute(flow, 2))
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 }, uT: { value: 0 } },
+    vertexShader: 'attribute vec2 aFlow; varying vec2 vF; void main(){ vF = aFlow; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float uA; uniform float uT; varying vec2 vF;
+      void main(){ float p = fract(vF.x*.7-uT*(2.2+vF.y*1.6)+vF.y*7.); float a = smoothstep(0.,.5,p)*smoothstep(1.,.86,p)*smoothstep(0.,.18,vF.x)*smoothstep(1.,.55,vF.x);
+        gl_FragColor = vec4(mix(vec3(.62,.5,.33), vec3(.95,.9,.8), p)*a*uA*.26, 1.); }`,
+  }))
+  m.frustumCulled = false
+  return m
+}
+
+/* paw prints of light that trot up and round the dog */
+function pawTrail() {
+  const r = 1.75
+  const pos = []
+  const uv = []
+  const col = []
+  const tint = ['#f0b51f', '#d8423c', '#3a7fd0', '#f4ead8'].map((k) => new THREE.Color(k).toArray())
+  const n = 18
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU * 2
+    const y = 0.35 + (i / n) * 2.5 + (i % 2 ? 0.2 : 0)
+    const k = 0.24
+    const [ca, sa] = [Math.cos(a), Math.sin(a)]
+    const at = (u, v) => [ca * r - sa * u * k, y + v * k, sa * r + ca * u * k]
+    /* toes point the way they walk */
+    for (const [u, v, s, t] of [[-1, -1, 0, 1], [1, -1, 0, 0], [1, 1, 1, 0], [-1, -1, 0, 1], [1, 1, 1, 0], [-1, 1, 1, 1]]) {
+      pos.push(...at(u, v))
+      uv.push(s, 1 - t)
+      col.push(...tint[i % 4])
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, opacity: 0, map: canvasTexture(128, 128, (c, w) => {
+    const r = seeded(31)
+    c.shadowColor = '#ffffff'
+    c.shadowBlur = 9
+    c.globalAlpha = 0.72
+    paw(c, w / 2, w / 2, w * 0.32, '#ffffff')
+    c.shadowBlur = 0
+    /* grains missing from the print, and grains strewn round it */
+    for (let i = 0; i < 1500; i++) {
+      const [x, y, k] = [r() * w, r() * w, 0.4 + r() * 1.5]
+      c.globalCompositeOperation = i % 4 ? 'destination-out' : 'source-atop'
+      c.globalAlpha = i % 4 ? 0.2 + r() * 0.45 : 0.5
+      c.fillStyle = i % 8 ? '#ffffff' : '#d8d0c4'
+      c.fillRect(x, y, k, k)
+    }
+    c.globalCompositeOperation = 'source-over'
+    for (let i = 0; i < 90; i++) {
+      const [a, d] = [r() * TAU, (0.24 + r() * 0.2) * w]
+      c.globalAlpha = 0.25 + r() * 0.4
+      c.fillRect(w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d, 1.4, 1.4)
+    }
+  }) }))
+  m.frustumCulled = false
+  return m
+}
+
+/* the wolf howls under a pale moon of its own */
+function moonlight() {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false, fog: false, opacity: 0,
+    map: canvasTexture(512, 512, (c, w) => {
+      const r = seeded(77)
+      const halo = c.createRadialGradient(w / 2, w / 2, w * 0.2, w / 2, w / 2, w / 2)
+      halo.addColorStop(0, 'rgba(196,212,240,.75)')
+      halo.addColorStop(0.1, 'rgba(120,146,196,.5)')
+      halo.addColorStop(0.4, 'rgba(62,84,136,.26)')
+      halo.addColorStop(1, 'rgba(40,58,104,0)')
+      c.fillStyle = halo
+      c.fillRect(0, 0, w, w)
+      const R = w * 0.215
+      const pits = Array.from({ length: 150 }, () => {
+        const [a, d] = [r() * TAU, Math.sqrt(r()) * 0.97]
+        return [Math.cos(a) * d, Math.sin(a) * d, 0.018 + Math.pow(r(), 4) * 0.12, 0.5 + r() * 0.5]
+      })
+      const seas = [[-0.35, -0.35, 0.34], [0.05, -0.42, 0.24], [0.36, -0.22, 0.26], [-0.55, 0.08, 0.3], [0.42, 0.1, 0.2], [-0.2, 0.18, 0.24], [0.62, -0.02, 0.13]]
+      const wave = (x, y) => Math.sin(x * 7 + Math.sin(y * 9) * 1.3) * Math.sin(y * 8 + Math.sin(x * 11) * 1.1)
+      const img = c.getImageData(0, 0, w, w)
+      for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
+        const [x, y] = [(i - w / 2) / R, (j - w / 2) / R]
+        const d = Math.hypot(x, y)
+        if (d > 1.01) continue
+        const fine = wave(x * 2.3 + 1, y * 2.3) * 0.5 + wave(x * 5.1, y * 5.1 + 2) * 0.3 + wave(x * 11, y * 11) * 0.2
+        let sea = 0
+        for (const [sx, sy, sr] of seas) sea = Math.max(sea, smooth(sr * 1.12, sr * 0.72, Math.hypot(x - sx, y - sy) + fine * 0.07))
+        let v = 0.93 + fine * 0.05 - sea * 0.3
+        for (const [px, py, pr, deep] of pits) {
+          const [ex, ey] = [x - px, y - py]
+          if (Math.abs(ex) > pr * 1.4 || Math.abs(ey) > pr * 1.4) continue
+          const q = Math.hypot(ex, ey) / pr
+          /* the far wall catches the light, the near one lies in shadow */
+          if (q < 1.35) v += deep * 0.2 * Math.sin(clamp(q, 0, 1.35) / 1.35 * Math.PI) * ((ex * 0.7 + ey * 0.7) / pr) * (q < 1 ? 1 : -0.6)
+        }
+        v *= 0.62 + 0.38 * Math.pow(Math.max(0, 1 - d * d), 0.3)
+        v *= 0.94 + 0.1 * clamp(-x * 0.6 - y * 0.6, -1, 1)
+        const k = smooth(1.01, 0.985, d)
+        const o = (i + j * w) * 4
+        for (const [n, tone] of [[0, 250], [1, 247], [2, 238]]) img.data[o + n] = lerp(img.data[o + n], clamp(v, 0, 1.02) * tone, k)
+        img.data[o + 3] = lerp(img.data[o + 3], 255, k)
+      }
+      c.putImageData(img, 0, 0)
+      for (let i = 0; i < 60; i++) {
+        const [x, y, k] = [w * (0.16 + r() * 0.68), w * (0.6 + (r() - 0.5) * 0.1), w * (0.03 + r() * 0.06)]
+        const veil = c.createRadialGradient(0, 0, 0, 0, 0, k)
+        veil.addColorStop(0, 'rgba(206,218,240,.13)')
+        veil.addColorStop(1, 'rgba(206,218,240,0)')
+        c.setTransform(2.6, 0, 0, 0.62, x, y)
+        c.fillStyle = veil
+        c.fillRect(-k, -k, k * 2, k * 2)
+      }
+      c.setTransform(1, 0, 0, 1, 0, 0)
+    }),
+  }))
+  m.renderOrder = 2
+  return m
+}
+
+/* which signature tricks turn level like a top; the others go over like a wheel */
+const SPINS_FLAT = { dash: [2], rusty: [0, 2], blaze: [0, 2], tank: [2], coby: [0] }
+
+/* k: how strongly the spirit shows, from 0 to 1 */
+function showSpirit(rig, k, time, camera, menu) {
+  const m = rig.spirit
+  if (!m) return
+  m.visible = k > 0.02
+  if (!m.visible) return
+  if (rig.def.id === 'dash') {
+    m.material.uniforms.uA.value = k
+    m.material.uniforms.uT.value = time
+    m.rotation.y = menu ? Math.PI : 0
+  } else if (rig.def.id === 'coby') {
+    m.material.opacity = k * 0.85
+    m.rotation.y = time * 3
+  } else {
+    /* above the head and ahead of the rider, so it never hides the trail */
+    m.material.opacity = k * 0.9
+    m.position.set(0, menu ? 2.9 : 5.1, menu ? -1.9 : -2.2)
+    m.quaternion.copy(rig.root.quaternion).invert().multiply(camera.quaternion)
+  }
 }
 
 function buildAnimal(def) {
-  const { dims, at, solid, coat, straps } = animalParts(def)
+  const { dims, at, solid, coat, straps, wheels } = animalParts(def)
   const root = new THREE.Group()
-  const tilt = grp(root)
+  const tilt = grp(root, 0, RIDE, 0)
   const pivot = grp(tilt, 0, 1.15, 0)
   const inner = grp(pivot, 0, -1.15, 0)
   const board = grp(inner)
@@ -2479,10 +3354,11 @@ function buildAnimal(def) {
   bone.hips.rotation.order = bone.chest.rotation.order = 'YXZ'
   const skeleton = new THREE.Skeleton(BONES.map((n) => bone[n]), BONES.map((n) => new THREE.Matrix4().makeTranslation(-at[n][0], -at[n][1], -at[n][2])))
 
-  const frost = { value: 0 }
+  const dust = { value: 0 }
   const flex = { value: new THREE.Vector2() }
-  const gear = gearMaterial(frost)
-  const fur = coatMaterial(frost)
+  const spots = def.id === 'dash' ? dims.hipY + 0.86 : 0
+  const gear = gearMaterial(dust, spots)
+  const fur = coatMaterial(dust, spots)
   const skin = (geo, mat) => {
     const m = new THREE.SkinnedMesh(geo, mat)
     m.bind(skeleton, new THREE.Matrix4())
@@ -2510,12 +3386,18 @@ function buildAnimal(def) {
   }
   const deck = new THREE.Mesh(BOARDS[def.id], paint)
   const buckles = new THREE.Mesh(straps, gear)
-  for (const m of [deck, buckles]) {
+  const axles = [-1, 1].map((end) => {
+    const m = new THREE.Mesh(wheels, gear)
+    m.position.set(0, TYRE - RIDE, end * AXLE_Z)
+    m.rotation.order = 'ZYX'
+    return m
+  })
+  for (const m of [deck, buckles, ...axles]) {
     m.castShadow = m.receiveShadow = true
     board.add(m)
   }
 
-  const rig = { root, tilt, pivot, inner, char, board, def, dims, coats, bone, frost, flex, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
+  const rig = { root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, coats, bone, dust, flex, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
   rig.reach = (dims.hipY + dims.shoulder[1] + dims.elbow + dims.wrist) * dims.scale
   rig.detail = (dist, cap) => {
     const n = dist < 12 ? cap : dist < 42 ? FUR_LAYERS / 2 : 0
@@ -2538,33 +3420,58 @@ function buildAnimal(def) {
   rig.rotor.material.vertexColors = true
   rig.rotor.visible = false
   char.add(rig.rotor)
-  rig.vortex = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 0.7, 4.6, 20, 1, true), glow('#d8ccff', 0.55))
+  if (def.id === 'rusty') {
+    /* the bamboo pole for the tail-whip */
+    const cane = [new THREE.CylinderGeometry(0.036, 0.036, 2.3, 9)]
+    for (let i = 0; i < 6; i++) cane.push(new THREE.TorusGeometry(0.037, 0.011, 5, 10).rotateX(Math.PI / 2).translate(0, i * 0.42 - 1.05, 0))
+    rig.staff = new THREE.Mesh(mergeGeometries(cane), new THREE.MeshLambertMaterial({ color: '#8fb53a' }))
+    rig.staff.castShadow = true
+    rig.staff.visible = false
+    char.add(rig.staff)
+  }
+  rig.vortex = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 0.7, 4.6, 20, 1, true), glow('#cddaf0', 0.55))
   rig.vortex.material.map = canvasTexture(256, 128, (c, w, h) => {
     c.fillStyle = '#000'
     c.fillRect(0, 0, w, h)
-    for (let i = 0; i < 16; i++) {
-      c.strokeStyle = `rgba(255,255,255,${0.25 + (i % 4) * 0.2})`
-      c.lineWidth = 2 + (i % 3) * 2
-      c.beginPath()
-      c.moveTo(-w, i * 17)
-      c.lineTo(w * 2, i * 17 - 130)
-      c.stroke()
+    const r = seeded(12)
+    c.lineCap = 'round'
+    for (let i = 0; i < 46; i++) {
+      const [x, y, long, k] = [r() * w, r() * h * 1.6 - h * 0.1, 60 + r() * 150, 1 + Math.pow(r(), 2) * 9]
+      for (const turn of [-w, 0]) for (const soft of [1, 0.6, 0.28]) {
+        c.strokeStyle = `rgba(255,255,255,${0.05 + r() * 0.09})`
+        c.lineWidth = k * soft
+        c.beginPath()
+        c.moveTo(x + turn, y)
+        c.quadraticCurveTo(x + turn + long * 0.5, y - long * 0.16, x + turn + long, y - long * 0.36)
+        c.stroke()
+      }
     }
+    const ends = c.createLinearGradient(0, 0, 0, h)
+    for (const [at, dark] of [[0, 1], [0.3, 0], [0.75, 0], [1, 1]]) ends.addColorStop(at, `rgba(0,0,0,${dark})`)
+    c.fillStyle = ends
+    c.fillRect(0, 0, w, h)
   })
   rig.vortex.material.map.wrapS = THREE.RepeatWrapping
   rig.vortex.position.y = 1.7
   rig.vortex.visible = false
   inner.add(rig.vortex)
+  rig.spirit = def.id === 'dash' ? speedLines() : def.id === 'blaze' ? moonlight() : def.id === 'coby' ? pawTrail() : null
+  if (rig.spirit) {
+    rig.spirit.visible = false
+    root.add(rig.spirit)
+  }
   rig.aura = new THREE.Mesh(
     new THREE.IcosahedronGeometry(2.1, 3),
     new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uA: { value: 0 }, uT: { value: 0 } },
-      vertexShader: `varying vec3 vN; varying vec3 vV; varying float vY;
-        void main(){ vec4 m = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-m.xyz); vY = position.y; gl_Position = projectionMatrix*m; }`,
-      fragmentShader: `uniform float uA; uniform float uT; varying vec3 vN; varying vec3 vV; varying float vY;
-        void main(){ float f = pow(1.-abs(dot(vN,vV)), 2.4); float band = .65+.35*sin(vY*7.-uT*16.);
-        vec3 c = mix(vec3(1.,.35,.05), vec3(1.,.9,.2), band); float a = min(1., f*band*uA*1.3); gl_FragColor = vec4(c*a, a*.85); }`,
+      uniforms: { uA: { value: 0 }, uT: { value: 0 }, uLow: { value: new THREE.Color(...({ dash: [0.8, 0.6, 0.32], blaze: [0.55, 0.66, 0.85], tank: [0.7, 0.45, 0.2], coby: [0.85, 0.5, 0.2] }[def.id] || [1, 0.35, 0.05])) }, uHigh: { value: new THREE.Color(...({ dash: [1, 0.92, 0.72], blaze: [0.94, 0.97, 1], tank: [1, 0.82, 0.5], coby: [1, 0.9, 0.6] }[def.id] || [1, 0.8, 0.3])) } },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying vec3 vP;
+        void main(){ vec4 m = modelViewMatrix * vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-m.xyz); vP = position; gl_Position = projectionMatrix*m; }`,
+      fragmentShader: `uniform float uA; uniform float uT; uniform vec3 uLow; uniform vec3 uHigh; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+        void main(){ float f = abs(dot(vN,vV)); float shell = smoothstep(.02,.4,f)*smoothstep(1.,.45,f);
+        vec3 p = vP; p.xy += .35*vec2(sin(p.z*2.1-uT*5.), cos(p.z*1.7-uT*4.3));
+        float w = sin(p.x*4.6+sin(p.y*3.1+uT*1.3)*1.7)*sin(p.y*4.2+sin(p.x*2.7-uT)*1.5)*.5+.5; w *= .6+.4*sin(p.z*3.-uT*13.+p.x*2.);
+        w = smoothstep(.42,.95,w); float a = shell*w*uA*.5; gl_FragColor = vec4(mix(uLow,uHigh,w)*a, a*.6); }`,
     }),
   )
   rig.aura.position.y = 1.2
@@ -2580,7 +3487,7 @@ function buildAnimal(def) {
    Arm targets are measured from the shoulder in arm lengths: x out, y up, z forward. */
 const POSE = {
   k: 0.84, hx: -0.04, hz: 0, yaw: STANCE, fold: 0.3, side: 0, twist: 0.35, gaze: Math.PI, nod: 0.08, roll: 0, pole: 0,
-  bx: 0, by: 0, bz: 0, tipX: 0, tipY: 0, tipZ: 0, lx: 0.6, ly: -0.5, lz: 0.35, rx: 0.62, ry: -0.5, rz: 0.1, curl: 0.35, free: 0, prop: 0, lift: 0, cork: 0, slide: 0, wipe: 0, lids: 0, jaw: 0, waddle: 0,
+  bx: 0, by: 0, bz: 0, tipX: 0, tipY: 0, tipZ: 0, lx: 0.6, ly: -0.5, lz: 0.35, rx: 0.62, ry: -0.5, rz: 0.1, curl: 0.35, free: 0, prop: 0, lift: 0, cork: 0, slide: 0, wipe: 0, lids: 0, jaw: 0,
 }
 const PACE = { jaw: 20, k: 17, hx: 14, hz: 14, twist: 11, gaze: 9, nod: 10, lx: 11, ly: 11, lz: 11, rx: 10, ry: 10, rz: 10, free: 18, prop: 12, cork: 7, slide: 10, lift: 12 }
 
@@ -2606,6 +3513,8 @@ const HOLDS = [
   { hand: 'R', at: [-1, 0.12], pose: { k: 0.5, hx: 0.06, fold: 0.62, side: 0.2, twist: -0.5, tipZ: -0.28, tipY: -0.32, lx: 0.78, ly: 0.45, lz: 0.3, nod: 0.15 } },
   { hand: 'L', at: [1, -0.22], pose: { k: 0.56, hx: 0.12, fold: 0.6, side: -0.2, twist: 0.05, tipZ: -0.62, tipY: 0.12, bx: -0.34, by: 0.3, rx: 0.68, ry: 0.68, rz: -0.2, nod: 0.05, pole: -0.6 } },
 ]
+/* what the signature tricks hold on to: a rear wheel, or the edge of the deck */
+const WHEEL_HOLD = { hand: 'R', at: [1, 0], wheel: true }
 
 const V = Array.from({ length: 12 }, () => new THREE.Vector3())
 const Q = Array.from({ length: 8 }, () => new THREE.Quaternion())
@@ -2614,6 +3523,9 @@ const EUL = new THREE.Euler()
 const HALF_X = new THREE.Vector3()
 const HANDS = { L: new THREE.Vector3(), R: new THREE.Vector3() }
 const turn = (q, x, y, z, order = 'YXZ') => q.setFromEuler(EUL.set(x, y, z, order))
+const NO_MOVES = []
+const SHARE = [0, 0, 0, 0]
+const UP_Y = new THREE.Vector3(0, 1, 0)
 
 /* Orient a bone that points down its own -y along d, with its +z side turned toward `front`. */
 function aim(q, d, front) {
@@ -2724,33 +3636,46 @@ function award(want, rank, t) {
 
 /* How each animal carries itself when it is simply standing there. */
 const BEARING = {
-  pip: { k: 1, fold: -0.05, lx: 0.32, ly: -0.92, lz: -0.12, curl: 0 },
+  dash: { k: 0.94, fold: 0.16, lx: 0.2, ly: -0.84, lz: 0.32, curl: 0.4 },
   rusty: { k: 0.9, fold: 0.2, lx: 0.24, ly: -0.62, lz: 0.5, curl: 0.7 },
-  blaze: { k: 0.9, fold: 0.24, lx: 0.2, ly: -0.8, lz: 0.4, curl: 0.5 },
+  blaze: { k: 0.88, fold: 0.34, lx: 0.26, ly: -0.86, lz: 0.34, curl: 0.6 },
   tank: { k: 0.84, fold: 0.52, lx: 0.3, ly: -0.94, lz: 0.42, curl: 1.5 },
+  coby: { k: 0.92, fold: 0.2, lx: 0.2, ly: -0.84, lz: 0.36, curl: 0.5 },
 }
 /* The little things animals do on their own, one after the other. */
 function idle(want, id, time) {
   const c = time % 10
-  if (id === 'pip') {
-    /* waddles on the spot, flaps, then throws the head back and trumpets */
-    const walk = Math.max(within(c, 0.2, 4.4), within(c, 8.4, 10))
-    const call = within(c, 5, 8)
-    want.waddle = walk
-    want.side += Math.sin(time * 5) * 0.13 * walk
-    want.roll -= Math.sin(time * 5) * 0.1 * walk
-    mixPose(want, { lx: 0.72, ly: -0.6, lz: -0.05 }, walk)
-    mixPose(want, { nod: -0.85, gaze: 0, fold: -0.12, lx: 0.94, ly: -0.12 + Math.sin(time * 15) * 0.26, lz: -0.05, jaw: 0.65 + Math.sin(time * 19) * 0.3 }, call)
+  if (id === 'dash') {
+    /* sinks into a stalking crouch with the eyes locked ahead, shoulders rolling, then stretches, chirps and licks a paw */
+    const stalk = within(c, 0.8, 3.8)
+    const creep = Math.sin(time * 3.2)
+    mixPose(want, { k: 0.66, fold: 0.86, nod: -0.4, gaze: 0, twist: creep * 0.16, side: creep * 0.05, lx: 0.3, ly: -0.62 + creep * 0.12, lz: 0.62, curl: 0.5, lids: 0.35 }, stalk)
+    mixPose(want, { k: 1, fold: -0.2, nod: -0.4, gaze: Math.sin(time * 1.4) * 0.3, lx: 0.5, ly: 0.8, lz: 0.1, curl: -0.1, jaw: 0.8, lids: 0.9 }, within(c, 4.2, 5.8))
+    want.jaw += Math.max(0, Math.sin(time * 13)) * 0.5 * within(c, 6, 6.8, 0.2)
+    mixPose(want, { wipe: 1, nod: 0.2, fold: 0.2, roll: -0.14, lids: 0.75 }, within(c, 7, 9.6))
   } else if (id === 'rusty') {
-    /* rears up with a paw in the air, as red pandas do to look big, sniffs about, then washes its face */
+    /* rears up with a paw in the air, as a panda does to reach the high bamboo, sniffs about, then washes its face */
     mixPose(want, { k: 1, fold: -0.08, nod: 0.02, gaze: 0, lx: 0.5, ly: 0.78, lz: 0.32, curl: 0.2, jaw: 0.35 }, within(c, 1, 3.8))
     want.nod += (Math.sin(time * 14) * 0.035 - 0.12) * within(c, 4, 5.8)
     mixPose(want, { wipe: 1, nod: 0.2, fold: 0.26, roll: -0.12, lids: 0.8 }, within(c, 6.2, 9.2))
+  } else if (id === 'coby') {
+    /* pants happily, cocks its head at a sound, barks twice, sits and offers a paw, shakes itself */
+    want.jaw = 0.42 + Math.sin(time * 13) * 0.13
+    const listen = within(c, 0.8, 3)
+    mixPose(want, { roll: Math.sin(time * 1.9) > 0 ? 0.42 : -0.42, jaw: 0.02, lids: 1 }, listen)
+    const bark = within(c, 3.3, 4.6, 0.2)
+    want.jaw += Math.max(0, Math.sin(time * 14)) * 0.6 * bark
+    want.nod -= Math.max(0, Math.sin(time * 14)) * 0.2 * bark
+    mixPose(want, { k: 0.72, fold: 0.18, nod: -0.16, lx: 0.12, ly: 0.02 + Math.sin(time * 6) * 0.1, lz: 0.94, curl: 0.1, jaw: 0.5 }, within(c, 5, 7.7))
+    const shake = within(c, 8.2, 9.3, 0.25)
+    want.roll += Math.sin(time * 36) * 0.42 * shake
+    want.twist += Math.sin(time * 36 + 1) * 0.24 * shake
   } else if (id === 'blaze') {
-    /* pants, shakes the snow out of the coat, howls */
+    /* stands over the pack with a level stare, shakes the dust out of the coat, howls */
     const shake = within(c, 1.4, 2.7, 0.25)
     const howl = within(c, 5, 8.4)
-    want.jaw = 0.42 + Math.sin(time * 16) * 0.12
+    want.jaw = 0.14 + 0.5 * within(c, 3, 4.8)
+    want.nod += 0.1
     want.roll += Math.sin(time * 34) * 0.4 * shake + Math.sin(time * 0.8) * 0.12
     want.twist += Math.sin(time * 34 + 1) * 0.26 * shake
     want.side += Math.sin(time * 34 + 2) * 0.1 * shake
@@ -2765,30 +3690,29 @@ function idle(want, id, time) {
 /* The same nature shows on the podium. */
 function proud(want, id, rank, t) {
   const beat = Math.abs(Math.sin(t * 5))
-  if (id === 'pip') {
-    mixPose(want, { jaw: 0.5 + beat * 0.5, nod: rank === 1 ? -0.4 : -0.5 }, 0.9)
-    if (rank > 1) mixPose(want, { lx: 0.9, ly: 0.1 + Math.sin(t * 15) * 0.32, lz: 0 }, 0.85)
-    want.waddle = rank > 1 ? 1 : 0
+  if (id === 'dash') {
+    mixPose(want, { jaw: 0.35 + Math.max(0, Math.sin(t * 9)) * 0.5, nod: rank === 1 ? -0.3 : -0.36 }, 0.9)
   } else if (id === 'rusty') mixPose(want, { jaw: 0.3 + beat * 0.35 }, 1)
   else if (id === 'blaze') mixPose(want, { nod: -0.85, jaw: 0.65, lids: 0.6 }, within(t % 6.4, 0.6, 3.4))
+  else if (id === 'coby') {
+    mixPose(want, { jaw: 0.5 + Math.sin(t * 13) * 0.18, roll: Math.sin(t * 2.4) * 0.26 }, 0.9)
+    want.jaw += Math.max(0, Math.sin(t * 14)) * 0.4 * within(t % 4, 0.4, 1.4, 0.2)
+  }
   else {
     mixPose(want, { jaw: 0.9 }, within(t % 5, 0.4, 2.8))
     if (rank > 1) mixPose(want, { lx: 0.02, ly: -0.3, lz: 0.46 + Math.sin(t * 15) * 0.24, curl: 1.6, fold: 0, nod: -0.22, k: 1 }, within(t % 5, 0.4, 2.8))
   }
-  if (id === 'blaze') want.jaw = Math.max(want.jaw, 0.36 + Math.sin(t * 16) * 0.12)
+  if (id === 'blaze') want.jaw = Math.max(want.jaw, 0.26 + Math.sin(t * 5) * 0.08)
 }
 
-/* where the ankles go during the breakdance, in the body's own space */
+/* where the ankles go during the headspin, in the body's own space: a wide split, scissoring a little */
 const STEPS_AT = { L: new THREE.Vector3(), R: new THREE.Vector3() }
-function danceLegs(dims, { mill, spin, freeze, swap }, time) {
+function splitLegs(dims, share, time) {
   const leg = dims.l1 + dims.l2
   for (const side of ['L', 'R']) {
     const sg = side === 'L' ? 1 : -1
     const v = STEPS_AT[side].set(sg * 0.25, -0.95, 0)
-    v.lerp(V[4].set(sg * 0.84, -0.32, 0.4 + sg * Math.sin(time * 9) * 0.2), mill)
-    v.lerp(V[4].set(sg * 0.88, -0.42, sg * 0.12), spin)
-    /* one leg kicked out, the other knee tucked, trading places at every hop */
-    v.lerp(V[4].set(sg * 0.96, -0.2, 0.1).lerp(V[5].set(sg * 0.12, -0.42, 0.42), side === 'L' ? swap : 1 - swap), freeze)
+    v.lerp(V[4].set(sg * 0.86, -0.5, sg * (0.1 + Math.sin(time * 5) * 0.14)), share)
     v.multiplyScalar(leg)
     v.x += sg * dims.hipW
     v.y += dims.hipY - 0.02
@@ -2796,35 +3720,90 @@ function danceLegs(dims, { mill, spin, freeze, swap }, time) {
   return STEPS_AT
 }
 
-/* Rusty's breakdance, with the board as the floor: a windmill on the back, up into a headspin, a dead stop
-   in a freeze, then a kick back onto the feet. Angles unwind the short way when the snow cuts it off. */
-function breakdance(u, live) {
-  const ease = (a) => lerp(Math.ceil(a / TAU - 0.4) * TAU, a, live)
-  const p = [0, 1, 2].map((n) => clamp(u - n, 0, 1))
-  /* the third set hops from freeze to freeze */
-  const beat = p[2] * 2
-  const hop = Math.min(2, Math.floor(beat) + smooth(0, 0.6, beat % 1))
-  return {
-    tip: ease(Math.PI * (0.64 * smooth(0, 0.34, u) + 0.36 * smooth(0.82, 1.16, u))),
-    turn: ease(TAU * (p[0] + p[1] + hop / 4)),
-    roll: ease(TAU * smooth(0.05, 0.95, u)),
-    onHead: smooth(0.82, 1.16, u),
-    mill: smooth(0.06, 0.3, u) * (1 - smooth(0.84, 1.12, u)) * live,
-    spin: smooth(0.86, 1.12, u) * (1 - smooth(1.86, 2.1, u)) * live,
-    freeze: smooth(1.86, 2.1, u) * live,
-    swap: 0.5 - 0.5 * Math.cos(hop * Math.PI),
-    down: smooth(0, 0.3, u) * live,
+/* The signature poses. Order: up, down, left, right. t is the clock, p how far the current set is (0 to 1). */
+const LYING = { k: 1, hx: 0, hz: 0, fold: 0, twist: 0, side: 0, roll: 0, tipX: 0, tipY: 0, tipZ: 0, free: 1 }
+const SIGNATURE = {
+  dash: [
+    /* prone on the deck, forelegs swept back like a sprinter in full flight */
+    () => ({ ...LYING, yaw: Math.PI, gaze: Math.PI, nod: -1.35, lx: 0.42, ly: -0.88, lz: -0.12, rx: 0.42, ry: -0.88, rz: -0.12, curl: 0, jaw: 0.2 }),
+    /* paws out to start and to spot the landing, a tight egg in between */
+    (t, p) => {
+      const flare = 1 - smooth(0.04, 0.24, p) * (1 - smooth(0.8, 0.98, p))
+      return { ...BALL, k: lerp(0.5, 0.72, flare), fold: lerp(1, 0.35, flare), nod: -0.35, lx: lerp(0.4, 0.92, flare), ly: lerp(-0.5, 0.3, flare), lz: lerp(0.5, 0, flare), rx: lerp(0.4, 0.92, flare), ry: lerp(-0.5, 0.3, flare), rz: lerp(0.5, 0, flare), jaw: 0.5 }
+    },
+    /* on its back, hind paws in the air, forepaws paddling */
+    (t) => ({ ...LYING, yaw: 0, gaze: 0, nod: 0.55, fold: 0.42, lx: 0.94, ly: 0.02 + Math.sin(t * 14) * 0.24, lz: 0.16, rx: 0.94, ry: 0.02 - Math.sin(t * 14) * 0.24, rz: 0.16, curl: 0, jaw: 0.8 }),
+    /* balanced on both forepaws, back arched, hind legs open like scissors */
+    (t) => ({ ...LYING, yaw: 0, gaze: 0, nod: -0.7, fold: -0.16, side: Math.sin(t * 5) * 0.06, lx: 0.26, ly: 0.96, lz: 0.06, rx: 0.26, ry: 0.96, rz: 0.06, curl: 0, jaw: 0.3 }),
+  ],
+  rusty: [
+    /* headspin: legs in a split, arms out, the tail whirling on top */
+    () => ({ ...LYING, yaw: 0, gaze: 0, nod: 0, lx: 0.9, ly: 0.3, lz: 0.1, rx: 0.9, ry: 0.3, rz: 0.1, curl: 0.1, jaw: 0.4 }),
+    () => ({ ...BALL, k: 0.44, fold: 1.25, nod: 0.7, lx: 0.16, ly: -0.6, lz: 0.62, rx: 0.16, ry: -0.6, rz: 0.62, curl: 1.3, lids: 0.5 }),
+    /* the pole held across the chest while the board whips round below */
+    (t, p) => ({ ...LYING, k: 0.96, yaw: 0.2, gaze: 0.2, nod: 0.18, fold: 0.12, twist: Math.sin(p * Math.PI * 2) * 0.5, lx: 0.5, ly: 0.12, lz: 0.72, rx: 0.5, ry: 0.12, rz: 0.72, curl: 1.4, jaw: 0.5 }),
+    /* folded over a rear wheel, the free arm thrown to the sky */
+    () => ({ k: 0.5, hx: -0.1, fold: 0.95, side: 0.24, twist: 0.4, tipZ: 0.42, tipX: -0.34, lx: 0.5, ly: 0.86, lz: -0.1, nod: 0.1, curl: 0.15, jaw: 0.45 }),
+  ],
+  blaze: [
+    () => ({ ...LYING, yaw: STANCE, fold: -0.12, gaze: STANCE, nod: -0.6, lx: 0.04, ly: -0.24, lz: 0.44, rx: 0.04, ry: -0.3, rz: 0.4, curl: 0.9, jaw: 0.75, lids: 0.6 }),
+    () => ({ ...LYING, k: 0.92, yaw: STANCE, fold: 0.5, gaze: STANCE, twist: 0.2, nod: 0.5, lx: 0.88, ly: 0.12, lz: 0.3, rx: 0.88, ry: 0.22, rz: 0.05, curl: 0.2, jaw: 0.4 }),
+    /* stretched out flat, one paw reaching ahead, sweeping round like a blade */
+    () => ({ k: 0.94, hx: 0, fold: -0.12, side: 0, twist: 0.15, gaze: STANCE, nod: -0.4, lx: 0.3, ly: 0.93, lz: 0.1, rx: 0.5, ry: -0.75, rz: -0.2, curl: 0.2, jaw: 0.9 }),
+    () => ({ k: 0.56, hx: -0.12, fold: 0.9, side: 0.05, twist: 0.4, tipZ: 0.3, tipY: -0.14, lx: 0.66, ly: 0.66, lz: -0.2, nod: 0.3, curl: 0.3, jaw: 0.55 }),
+  ],
+  coby: [
+    /* bent right round after its own tail, jaws snapping */
+    (t) => ({ k: 0.66, hx: 0, hz: 0, fold: 0.6, twist: 0.95, side: 0.5, gaze: 1.35, nod: 0.3, roll: 0.25, lx: 0.55, ly: -0.42, lz: -0.3, rx: 0.2, ry: -0.42, rz: 0.66, curl: 0.5, jaw: 0.5 + Math.sin(t * 22) * 0.35 }),
+    /* curled up tight, a paw on the board */
+    () => ({ ...BALL, k: 0.47, fold: 1.18, nod: 0.45, lx: 0.24, ly: -0.55, lz: 0.6, curl: 1.3, jaw: 0.35 }),
+    /* flat out in the air like a hero, one paw ahead, the other along the ribs */
+    (t) => ({ ...LYING, yaw: Math.PI, gaze: Math.PI, nod: -1.3, fold: -0.14, twist: Math.sin(t * 3) * 0.08, lx: 0.16, ly: 0.98, lz: 0.06, rx: 0.34, ry: -0.86, rz: 0.1, curl: 0.5, jaw: 0.55 }),
+    /* one paw keeps the board, the other is offered for a shake */
+    (t) => ({ k: 0.66, hx: -0.06, fold: 0.62, side: 0.05, twist: 0.45, tipZ: 0.2, lx: 0.3, ly: 0.4 + Math.sin(t * 13) * 0.24, lz: 0.8, nod: 0.05, curl: 0.05, jaw: 0.6 }),
+  ],
+  tank: [
+    /* both fists rise overhead, the back bends, then everything hammers down */
+    (t, p) => {
+      const blow = smooth(0.42, 0.72, p)
+      return { k: lerp(1, 0.6, blow), hx: 0, fold: lerp(-0.34, 1.05, blow), twist: 0.42, side: 0, nod: lerp(-0.5, 0.35, blow), lx: lerp(0.24, 0.12, blow), ly: lerp(0.94, -0.5, blow), lz: lerp(-0.16, 0.82, blow), rx: lerp(0.24, 0.12, blow), ry: lerp(0.94, -0.5, blow), rz: lerp(-0.16, 0.82, blow), curl: 1.7, jaw: 1 }
+    },
+    () => ({ ...BALL, k: 0.5, fold: 1.1, nod: 0.5, lx: 0.24, ly: -0.55, lz: 0.6, curl: 1.4 }),
+    /* hangs by both hands from the board and swings beneath it as from a branch */
+    (t, p) => ({ ...LYING, k: 0.98, yaw: 0, gaze: 0, nod: -0.25, fold: -0.08 + Math.sin(p * TAU + 0.6) * 0.3, lx: 0.3, ly: 0.93, lz: 0.08, rx: 0.3, ry: 0.93, rz: 0.08, curl: 1.1, jaw: 0.7 }),
+    (t) => {
+      const drum = Math.sin(t * 17)
+      return { k: 0.92, hx: 0, fold: -0.18, twist: 0.42, side: drum * 0.06, nod: -0.38, lx: 0.1, ly: -0.26, lz: 0.5 + drum * 0.26, rx: 0.1, ry: -0.26, rz: 0.5 - drum * 0.26, curl: 1.5, jaw: 1 }
+    },
+  ],
+}
+/* where the free feet hang meanwhile, in the body's own space: writes to v and returns how far the toes point */
+function hangFoot(v, id, move, sg, dims, t) {
+  if (id === 'dash') {
+    if (move === 0) { v.set(sg * dims.hipW * 0.72, dims.ankle - 0.05, -0.06); return 1.25 }
+    if (move === 2) { v.set(sg * (dims.hipW + 0.1), dims.hipY * 0.62, 0.42 + sg * Math.sin(t * 9) * 0.08); return 0.1 }
+    v.set(sg * (dims.hipW * 0.7 + 0.08), dims.ankle + 0.08, sg * (0.26 + Math.sin(t * 6) * 0.12))
+    return 0.9
   }
+  if (id === 'rusty') { v.set(sg * 0.25, dims.ankle + 0.26, sg * 0.1); return 0.45 }
+  if (id === 'blaze') {
+    if (move === 0) { v.set(sg * 0.1, dims.ankle + 0.03, sg * 0.02); return 0.95 }
+    v.set(sg * 0.27, dims.ankle + 0.36, 0.16)
+    return 0.15
+  }
+  if (id === 'coby') { v.set(sg * dims.hipW * 0.8, dims.ankle - 0.04, -0.05 + sg * Math.sin(t * 7) * 0.05); return 1.2 }
+  v.set(sg * 0.2, dims.ankle + 0.16, -0.12 + sg * Math.sin(t * 5) * 0.1)
+  return 0.85
 }
 
 /* Pose a rig from a plain state object. */
 function poseRig(rig, st) {
   let clasp = 0
-  const { char, board, pivot, tilt, inner, dims, bone, now, want, rate, def } = rig
+  const { char, board, axles, pivot, tilt, inner, dims, bone, now, want, rate, def } = rig
   const {
     time, speed = 0, stand = 0, cheer = 0, sad = 0, lean = 0, steer = 0, tuck = 0, charge = 0, pitch = 0, squash = 0,
     air = 0, level = air, airT = 9, pop = 0, ttl = 9, spin = 0, flip = 0, spinV = 0, flipV = 0, rise = 0, grab = -1, hold = 0,
-    rail = 0, slide = 0, uber = -1, out = 0, fade = 1, crash = 0, wobble = 0, shove = 0, shoveDir = 1, rank = 0, show = 0,
+    rail = 0, low = 0, slide = 0, uber = -1, moves = NO_MOVES, out = 0, fade = 1, crash = 0, wobble = 0, shove = 0, shoveDir = 1, rank = 0, show = 0,
   } = st
   const id = def.id
   const s = dims.scale
@@ -2834,20 +3813,25 @@ function poseRig(rig, st) {
   rig.clock = time
   FUR_TIME.value = time
 
-  /* uber counts sets: 0-1 the first, 1-2 the second, 2-3 the third; out is the way back onto the board */
+  /* uber counts sets: 0-1 the first, 1-2 the second, 2-3 the third, and moves tells which trick each one is;
+     out is the way back onto the board */
   const live = uber >= 0 ? (1 - smooth(0, 1, out)) * fade : 0
   const w = smooth(0, 0.32, uber) * live
-  const setA = 1 - smooth(0.86, 1.14, uber)
-  const setC = smooth(1.86, 2.14, uber)
-  const setB = 1 - setA - setC
+  const at = Math.min(moves.length - 1, Math.floor(uber))
+  const p = clamp(uber - at + out * 0.4, 0, 1)
+  const on = SHARE.fill(0)
+  if (w > 0) moves.forEach((m, k) => { on[m] += w * ((k ? smooth(k, k + 0.28, uber) : 1) - (k < moves.length - 1 ? smooth(k + 1, k + 1.28, uber) : 0)) })
   /* turns are whole at the end of every set; one cut short finishes the nearest way round */
-  const turns = (n, set) => {
-    const p = clamp(uber - set, 0, 1)
-    const a = TAU * n * lerp(p, smooth(0, 1, p), 0.55)
+  const turns = (m, n) => {
+    let a = 0
+    moves.forEach((q, k) => {
+      if (q !== m) return
+      const done = clamp(uber - k, 0, 1)
+      a += TAU * n * lerp(done, smooth(0, 1, done), 0.55)
+    })
     return lerp(Math.ceil(a / TAU - 0.4) * TAU, a, live)
   }
-  const over = id === 'tank' ? w * setB : 0
-  const dance = id === 'rusty' && w > 0 ? breakdance(uber, live) : null
+  const dance = id === 'rusty' ? on[0] : 0
   const open = air * smooth(0.46, 0.16, ttl) * (1 - w)
   const u = crash > 0 ? 1 - crash : 0
   const down = crash > 0 ? smooth(0, 0.08, u) * (1 - smooth(0.8, 1, u)) : 0
@@ -2880,13 +3864,15 @@ function poseRig(rig, st) {
     want.k += chatter
     want.tipZ -= lean * 0.2
     want.by += Math.abs(lean) * 0.07
-    if (id === 'pip') {
-      /* flippers swept back, as when sledging on the belly */
-      mixPose(want, { lx: 0.42, ly: -0.52, lz: -0.62, rx: 0.42, ry: -0.52, rz: -0.62, curl: 0 }, tuck * 0.85)
-      want.side += Math.sin(time * 6) * 0.05 * (1 - speed)
-    } else if (id === 'blaze') want.jaw = 0.3 + 0.22 * speed + Math.sin(time * 15) * 0.1
+    if (id === 'dash') {
+      /* flat out: chest low, head level, forelegs swept back along the ribs */
+      mixPose(want, { fold: 1.12, nod: -0.16, lx: 0.34, ly: -0.5, lz: -0.6, rx: 0.34, ry: -0.5, rz: -0.6, curl: 0.3 }, tuck * 0.85)
+      want.side += Math.sin(time * 6) * 0.04 * (1 - speed)
+      want.jaw = 0.12 + 0.2 * speed
+    } else if (id === 'coby') want.jaw = 0.34 + 0.2 * speed + Math.sin(time * 12) * 0.12
+    else if (id === 'blaze') want.jaw = 0.2 + 0.24 * speed + Math.sin(time * 6) * 0.06
     else if (id === 'tank') {
-      /* long arms hang low; a carve drags the knuckles through the snow */
+      /* long arms hang low; a carve drags the knuckles through the dirt */
       mixPose(want, { lx: 0.5, ly: -0.86, lz: 0.36, rx: 0.5, ry: -0.86, rz: 0.2, curl: 1.5 }, 0.75 * Math.max(tuck, Math.abs(lean)))
       want.jaw = 0.1 + clamp(squash, 0, 1) * 0.8
     } else want.nod += Math.sin(time * 9) * 0.02
@@ -2907,12 +3893,12 @@ function poseRig(rig, st) {
       const f = clamp(Math.abs(flipV) / 8, 0, 1)
       const lead = -Math.sign(spinV) * n
       mixPose(want, FLOAT, 1)
-      if (id === 'pip') {
-        /* beats its flippers although it will never fly */
-        const flap = Math.sin(time * 10) * 0.2
-        mixPose(want, { lx: 0.92, ly: 0.12 + flap, lz: -0.1, rx: 0.92, ry: 0.12 + flap, rz: -0.1, curl: 0, jaw: 0.4 }, 0.8)
+      if (id === 'dash') {
+        /* all four legs reach out as in the long bound of a sprint */
+        const run = Math.sin(time * 7) * 0.18
+        mixPose(want, { lx: 0.8, ly: 0.14 + run, lz: 0.42, rx: 0.84, ry: 0.1 - run, rz: -0.2, curl: 0.1, jaw: 0.35 }, 0.8)
       } else if (id === 'rusty') mixPose(want, { lx: 0.86, ly: 0.2, lz: 0.3, rx: 0.8, ry: 0.32, rz: -0.05, curl: 0.2, jaw: 0.25 }, 0.8)
-      else if (id === 'blaze') {
+      else if (id === 'blaze' || id === 'coby') {
         /* the front paws still run a stride or two */
         const run = Math.sin(time * 6) * 0.14
         mixPose(want, { lx: 0.72, ly: 0.02 + run, lz: 0.5, rx: 0.78, ry: 0.1 - run, rz: 0, curl: 0.4, jaw: 0.5 }, 0.8)
@@ -2972,29 +3958,13 @@ function poseRig(rig, st) {
     }
     if (w > 0) {
       want.cork = want.lift = 0
-      if (id === 'pip') {
-        const lie = { k: 1, hx: 0, yaw: Math.PI, fold: 0, twist: 0, side: 0, gaze: Math.PI, nod: -1.35, lx: 0.42, ly: -0.88, lz: -0.12, rx: 0.42, ry: -0.88, rz: -0.12, tipX: 0, tipY: 0, tipZ: 0, free: 1, curl: 0 }
-        mixPose(want, lie, w)
-        mixPose(want, { lx: 0.95, ly: 0.05 + Math.sin(time * 15) * 0.3, lz: 0.1, rx: 0.95, ry: 0.05 + Math.sin(time * 15) * 0.3, rz: 0.1, nod: -0.9, jaw: 0.7 }, w * setB)
-        mixPose(want, { ...BALL, yaw: STANCE, gaze: STANCE + 0.6, nod: 0.45, fold: 0.95, lx: 0.5, ly: -0.5, lz: 0.5, rx: 0.5, ry: -0.5, rz: 0.5, free: 0 }, w * setC)
-      }
-      else if (dance) {
-        mixPose(want, { k: 1, hx: 0, hz: 0, yaw: 0, fold: 0, side: 0, twist: 0, gaze: 0, nod: 0, roll: 0, tipX: 0, tipY: 0, tipZ: 0, lx: 0.8, ly: 0.1, lz: 0.3, rx: 0.8, ry: 0.1, rz: 0.3, free: 1, curl: 0.1 }, w)
-        mixPose(want, { fold: 0.3, nod: 0.3, lx: 0.5, ly: -0.3, lz: 0.6, rx: 0.9, ry: -0.1, rz: 0.1 }, dance.mill)
-        mixPose(want, { lx: 0.9, ly: 0.3, lz: 0.1, rx: 0.9, ry: 0.3, rz: 0.1 }, dance.spin)
-        mixPose(want, { side: 0.42, twist: 0.25, fold: -0.1, rx: 0.62, ry: -0.78, rz: 0.1, curl: 0.2 }, dance.freeze)
-      }
-      else if (id === 'blaze') {
-        mixPose(want, { k: 1, hx: 0, yaw: STANCE, fold: -0.12, side: 0, twist: 0, gaze: STANCE, nod: -0.6, lx: 0.04, ly: -0.24, lz: 0.44, rx: 0.04, ry: -0.3, rz: 0.4, free: 1, curl: 0.9, jaw: 0.75, lids: 0.6 }, w)
-        mixPose(want, { fold: -0.42, nod: -0.75, lx: 0.94, ly: 0.2, lz: -0.05, rx: 0.94, ry: 0.2, rz: -0.05, curl: 0.1 }, w * setB)
-        mixPose(want, { jaw: 0.4, lids: 0, fold: 0.5, k: 0.92, twist: 0.2, lx: 0.88, ly: 0.12, lz: 0.3, rx: 0.88, ry: 0.22, rz: 0.05, nod: 0.5, curl: 0.2 }, w * setC)
-      } else if (over < w) {
-        /* fists drum on the chest, then everything curls up for the flip */
-        const drum = Math.sin(time * 17)
-        mixPose(want, { k: 0.92, fold: -0.16, twist: 0.42, side: drum * 0.06, nod: -0.38, lx: 0.1, ly: -0.26, lz: 0.5 + drum * 0.26, rx: 0.1, ry: -0.26, rz: 0.5 - drum * 0.26, curl: 1.5, jaw: 1 }, w * setA)
-        mixPose(want, { ...BALL, k: 0.56, fold: 0.95, curl: 1.4 }, w * setC)
-      }
-      if (id === 'tank') mixPose(want, { k: 0.92, hx: 0, fold: -0.2, side: 0, twist: 0.42, nod: -0.25, lx: 0.3, ly: 0.93, lz: 0.1, rx: 0.3, ry: 0.93, rz: 0.1, free: 1, curl: 1.1, jaw: 0.7 }, over)
+      SIGNATURE[id].forEach((pose, m) => {
+        if (on[m] <= 0) return
+        /* what comes later is laid on top, so each trick ends up with exactly its own share */
+        let after = 0
+        for (let k = m + 1; k < 4; k++) after += on[k]
+        mixPose(want, pose(time, p), on[m] / Math.max(1e-6, 1 - after))
+      })
     }
   }
   for (const k in now) {
@@ -3017,7 +3987,15 @@ function poseRig(rig, st) {
   const lay = crash > 0 ? lerp(0.4, 1.15, Math.max(0, Math.cos(theta))) + 0.18 * Math.max(0, -Math.cos(theta)) : 1.15
   pivot.position.y = lerp(1.15, lay, down)
   pivot.rotation.set(-flip - theta, -spin + now.slide + down * STANCE * 0.9, now.cork)
-  tilt.rotation.set(pitch, -steer * 0.34 * (1 - level), -lean * 0.42 + (wobble > 0 ? Math.sin(time * 12) * 0.2 * wobble : 0))
+  const roll = -lean * 0.36 + (wobble > 0 ? Math.sin(time * 12) * 0.16 * wobble : 0)
+  tilt.rotation.set(pitch, -steer * 0.34 * (1 - level), roll)
+  /* on a rail or a log the belly of the deck slides, with a wheel hanging down on either side */
+  rig.sunk = damp(rig.sunk, low, 18, dt)
+  tilt.position.y = lerp(RIDE, 0.1, rig.sunk) * (1 - now.prop) - 0.16 * down
+  /* tyres: rolling at ground speed, freewheeling in the air; the trucks keep all four on the trail while the deck leans */
+  rig.whirl = damp(rig.whirl, stand ? 0 : speed, air || rail ? 0.35 : 14, dt)
+  rig.rolled = (rig.rolled + rig.whirl * 31 * dt) % TAU
+  axles.forEach((m, i) => m.rotation.set(-rig.rolled, (i ? -1 : 1) * lean * -0.2 * (1 - level), -roll * (1 - level) * (1 - down)))
   inner.position.y = -1.15 + now.lift
   rig.flex.value.set(squash * 0.12 + (pop > 0 && airT < 0.3 ? 0.05 : 0), squash * 0.12 + (pop > 0 && airT < 0.2 ? 0.1 * pop : 0) + charge * 0.03)
 
@@ -3026,7 +4004,7 @@ function poseRig(rig, st) {
   board.position.set(now.bx, now.by, now.bz)
   turn(board.quaternion, now.tipX, now.tipY, now.tipZ)
   if (now.prop > 0.001) {
-    board.position.lerp(V[0].set(-dims.side * s, 1.6 + hop * 0.9, -0.12), now.prop)
+    board.position.lerp(V[0].set(-dims.side * s - 0.16, 1.6 + hop * 0.9, -0.22), now.prop)
     board.quaternion.slerp(turn(Q[0], STANCE, Math.PI, 0), now.prop)
   }
   char.rotation.set(0, 0, 0)
@@ -3040,57 +4018,88 @@ function poseRig(rig, st) {
   chest.scale.set(1 + breath * 0.007, 1 + breath * 0.004, 1 + breath * 0.014)
 
   rig.rotor.visible = rig.vortex.visible = false
-  if (w > 0 && id === 'tank') {
-    pivot.rotation.y -= turns(1, 0)
-    pivot.rotation.x -= turns(1, 2)
-    inner.position.y += 0.3 * w * setC
-  }
-  if (w > 0 && id === 'pip') {
-    /* belly on the deck like a penguin on ice: the whole craft rifles, then whirls flat, then somersaults */
-    const flat = w * (1 - setC)
-    char.rotation.x = -STANCE * flat
-    char.position.set(0, lerp(0.13, 0.6, flat), 0.95 * flat)
-    pivot.rotation.z = turns(1, 0)
-    pivot.rotation.y -= turns(1, 1)
-    pivot.rotation.x -= turns(1, 2)
-    inner.position.y += 0.62 * flat + 0.35 * w * setC
-  } else if (dance) {
-    turn(char.quaternion, -dance.tip, dance.turn, dance.freeze * lerp(-0.4, 0.3, dance.swap)).multiply(turn(Q[0], 0, dance.roll, 0))
+  const [toUp, toDown, toLeft, toRight] = on
+  const reach = dims.elbow + dims.wrist
+  if (w > 0 && id === 'dash') {
+    /* belly down or back down on the deck, or upside down on the forepaws */
+    const flat = toUp + toLeft
+    turn(char.quaternion, -STANCE * flat - Math.PI * toRight, 0, 0)
+    char.position.set(0, 0.13 * (1 - flat - toRight) + 0.46 * toUp + 0.42 * toLeft + (rig.reach + dims.palm * s + 0.08) * toRight, 0.95 * flat)
+    const whirl = turns(2, 2) + turns(3, 1)
+    char.quaternion.premultiply(turn(Q[0], 0, whirl, 0))
+    char.position.applyAxisAngle(UP_Y, whirl)
+    pivot.rotation.z = turns(0, 1)
+    pivot.rotation.x += turns(1, 2)
+    inner.position.y += 0.62 * toUp + 0.35 * toDown + 0.3 * toLeft
+  } else if (w > 0 && id === 'coby') {
+    /* round after the tail; tumbling sideways; flying clear while the board flips below; a backflip with a handshake */
+    pivot.rotation.y += turns(0, 2)
+    pivot.rotation.z += turns(1, 2)
+    pivot.rotation.x -= turns(3, 1)
+    inner.position.y += 0.35 * toDown + 0.2 * toRight
+    if (toLeft > 0) {
+      char.quaternion.slerp(turn(Q[0], -STANCE, 0, 0), toLeft)
+      char.position.lerp(V[0].set(0, 1.5, 0.95), toLeft)
+      board.quaternion.slerp(turn(Q[0], 0, 0, turns(2, 2)), Math.min(1, toLeft * 4))
+    }
+  } else if (w > 0 && id === 'rusty') {
+    turn(char.quaternion, -Math.PI * dance, turns(0, 1), 0)
+    char.position.y += 0.5 * toLeft
+    pivot.rotation.x -= turns(1, 1)
+    pivot.rotation.y -= turns(3, 1)
+    inner.position.y += 0.2 * toDown
+    if (toLeft > 0) {
+      board.position.y -= 0.16 * toLeft
+      turn(Q[0], 0, -turns(2, 2), Math.sin(p * Math.PI) * 0.3 * toLeft)
+      board.quaternion.premultiply(Q[0])
+    }
   } else if (w > 0 && id === 'blaze') {
-    /* above the board: it orbits, then slides round beneath a backflip, then rolls over and over */
-    const middle = dims.hipY * s
-    const flip = turns(1, 1)
-    char.rotation.set(-flip, -turns(1, 0), 0)
-    char.position.set(0, 0.13 + (1.35 - 0.45 * setC) * w + middle, 0).sub(V[0].set(0, middle, 0).applyQuaternion(char.quaternion))
-    const a = turns(1, 0)
-    const orbit = w * setA
-    board.position.set(Math.sin(a) * 2 * orbit, (1.3 + Math.sin(a * 0.5) * 0.7) * orbit, (1 - Math.cos(a)) * 0.4 * orbit + Math.cos(a) * 1.6 * orbit)
-    turn(board.quaternion, 0, turns(1, 1), turns(2, 2)).slerp(turn(Q[0], Math.sin(a) * 0.5, a + STANCE, 0.75, 'XYZ'), orbit)
-    rig.vortex.visible = true
-    rig.vortex.material.opacity = 0.2 * w
+    /* the board orbits the body, or rolls over beneath it */
+    const loose = toUp + toDown
+    const a = turns(0, 1)
+    if (loose > 0) {
+      char.rotation.y = -a
+      char.position.y += 1.35 * toUp + 0.9 * toDown
+      board.position.lerp(V[0].set(Math.sin(a) * 2, 1.3 + Math.sin(a * 0.5) * 0.7, (1 - Math.cos(a)) * 0.4 + Math.cos(a) * 1.6), toUp)
+      board.quaternion.slerp(turn(Q[0], 0, 0, turns(1, 2)), Math.min(1, toDown * 4)).slerp(turn(Q[0], Math.sin(a) * 0.5, a + STANCE, 0.75, 'XYZ'), toUp)
+    }
+    pivot.rotation.z += 1.12 * toLeft
+    pivot.rotation.y += turns(2, 2) - turns(3, 1)
+    pivot.rotation.x += turns(3, 1)
+    inner.position.y += 0.3 * toLeft
+    rig.vortex.visible = toUp + toLeft > 0
+    rig.vortex.material.opacity = 0.2 * toUp + 0.12 * toLeft
     rig.vortex.rotation.y = -time * 7
-  } else if (over > 0) {
-    board.position.set(0.1 * over, lerp(0, rig.reach * 0.97 + 0.1, over), 0)
-    /* whirled overhead like rotor blades */
-    turn(board.quaternion, 0, 0.42 * over + turns(1, 1), Math.sin(over * Math.PI) * -0.6 + Math.sin(time * 14) * 0.03 * over)
+  } else if (w > 0) {
+    pivot.rotation.z += turns(1, 1)
+    pivot.rotation.y -= turns(3, 1)
+    inner.position.y += 0.45 * Math.sin(smooth(0, 0.7, p) * Math.PI) * toUp + 0.3 * toDown
+    if (toLeft > 0) {
+      /* the board stays level overhead while the body swings from its edges */
+      const swing = Math.sin(turns(2, 1)) * 0.95 * toLeft
+      const high = rig.reach * 0.97
+      board.position.lerp(V[0].set(0, high + 0.1, 0), toLeft)
+      board.rotation.x += swing * 0.12
+      char.rotation.x = swing
+      char.position.add(V[0].set(0, high, 0)).sub(V[1].set(0, high, 0).applyQuaternion(char.quaternion))
+    }
   }
 
   hips.updateMatrix()
   chest.updateMatrix()
   const chestM = M4[0].multiplyMatrices(hips.matrix, chest.matrix)
   const chestQ = Q[3].copy(hips.quaternion).multiply(chest.quaternion)
-  const reach = dims.elbow + dims.wrist
 
-  const step = dance ? danceLegs(dims, dance, time) : null
-  if (dance) {
-    /* whatever is lowest touches the board; the back carries the windmill, the crown of the head the rest */
+  const step = dance > 0 ? splitLegs(dims, dance, time) : null
+  if (step) {
+    /* whatever is lowest touches the board: the back on the way over, then the crown of the head */
     const put = (v) => v.multiplyScalar(s).applyQuaternion(char.quaternion)
     const crown = put(V[0].set(0, 0.36, 0).applyQuaternion(head.quaternion).add(head.position).applyMatrix4(chestM))
     const back = put(V[1].set(0, 0.3, -0.24).applyMatrix4(chestM))
     let low = Math.min(crown.y, back.y, put(V[4].set(0, 0, -0.22).applyMatrix4(hips.matrix)).y, put(V[4].set(0, 0.3, 0.24).applyMatrix4(chestM)).y)
     for (const f of [step.L, step.R]) low = Math.min(low, put(V[4].copy(f)).y - 0.12 * s)
-    back.lerp(crown, dance.onHead)
-    char.position.lerp(V[4].set(-back.x, 0.1 - low, -back.z), dance.down)
+    back.lerp(crown, smooth(0.45, 0.95, dance))
+    char.position.lerp(V[4].set(-back.x, 0.1 - low, -back.z), dance)
   }
   char.updateMatrix()
   board.updateMatrix()
@@ -3099,11 +4108,25 @@ function poseRig(rig, st) {
   const deckQ = Q[4].copy(char.quaternion).invert().multiply(board.quaternion)
 
   /* ---- hands: find what each one should hold ---- */
-  if (grab >= 0 && !stand) clasp = hold
-  else if (id === 'tank' && w > 0) clasp = smooth(2.12, 2.32, uber) * (1 - smooth(2.7, 2.9, uber)) * live
-  const cling = grab >= 0 && !stand ? HOLDS[grab] : clasp > 0 ? HOLDS[0] : null
+  let cling = null
+  if (grab >= 0 && !stand) {
+    clasp = hold
+    cling = HOLDS[grab]
+  } else if ((id === 'tank' || id === 'coby') && toDown > 0) {
+    clasp = smooth(0.45, 0.9, toDown)
+    cling = HOLDS[0]
+  } else if (id === 'coby' && toRight > 0) {
+    clasp = smooth(0.4, 0.85, toRight)
+    cling = HOLDS[0]
+  } else if (id === 'rusty' && toRight > 0) {
+    clasp = smooth(0.4, 0.85, toRight)
+    cling = WHEEL_HOLD
+  } else if (id === 'blaze' && toRight > 0) {
+    /* taps the edge three times on the way round */
+    clasp = smooth(0.4, 0.85, toRight) * smooth(-0.1, 0.75, Math.sin(p * Math.PI * 6 - 0.6))
+    cling = HOLDS[0]
+  }
   const grip = { L: cling?.hand === 'L' ? clasp : 0, R: cling?.hand === 'R' ? clasp : 0 }
-  if (dance) grip.L = dance.freeze
   for (const side of ['L', 'R']) {
     const key = `hold${side}`
     rig[key] = cut ? grip[side] : rig[key] + clamp(grip[side] - rig[key], -dt * 7, dt * 9)
@@ -3113,10 +4136,11 @@ function poseRig(rig, st) {
   if (cling) {
     const [sg, along] = cling.at
     const flat = cling.hand === 'L' ? 1 : -1
-    const p = spot[cling.hand]
-    if (sg) p.set(sg * (HALF_W[id] - WAIST[id] + 0.03 + dims.thumb * s), 0.05 + dims.palm * s, along * s)
-    else p.set(0, 0.3 + dims.palm * s, along + (id === 'pip' ? 0.1 : 0) - dims.thumb * s)
-    p.applyMatrix4(deck)
+    const to = spot[cling.hand]
+    if (cling.wheel) to.set(0.76 + dims.palm * s, TYRE - RIDE + 0.06, AXLE_Z - 0.04)
+    else if (sg) to.set(sg * (HALF_W[id] - WAIST[id] + 0.03 + dims.thumb * s), 0.05 + dims.palm * s, along * s)
+    else to.set(0, 0.3 + dims.palm * s, along - dims.thumb * s)
+    to.applyMatrix4(deck)
     /* palm against the edge, fingers over it and hooked under the base */
     turn(palm[cling.hand], 0, sg ? (sg * flat > 0 ? 0 : Math.PI) : flat * STANCE, 0).premultiply(deckQ)
     /* still short? lean from the hips first, then sink a little, as a rider would */
@@ -3126,7 +4150,7 @@ function poseRig(rig, st) {
       hips.updateMatrix()
       chestM.multiplyMatrices(hips.matrix, chest.matrix)
       from.set(dims.shoulder[0] * flat, dims.shoulder[1] - dims.chestY, 0).applyMatrix4(chestM)
-      return away.copy(p).sub(from).length() - reach * 0.985
+      return away.copy(to).sub(from).length() - reach * 0.985
     }
     let bent = 0
     const most = clamp(1.55 - now.fold, 0.4, 1)
@@ -3145,12 +4169,6 @@ function poseRig(rig, st) {
       short()
     }
     chestQ.copy(hips.quaternion).multiply(chest.quaternion)
-  } else if (dance) {
-    /* the freeze leans on one palm, planted beside the head */
-    const arm = spot.L.set(dims.shoulder[0] + 0.2, dims.shoulder[1] - dims.chestY, 0.12).applyMatrix4(chestM).applyMatrix4(char.matrix)
-    arm.y = 0.12 + dims.palm * s
-    arm.applyMatrix4(toChar)
-    palm.L.setFromRotationMatrix(M4[3].makeBasis(V[0].set(0, 1, 0), V[1].set(0, 0, 1), V[4].set(1, 0, 0))).premultiply(deckQ)
   }
   const toChest = M4[3].copy(chestM).invert()
   const rest = V[6].set(0, 0, 0)
@@ -3183,16 +4201,8 @@ function poseRig(rig, st) {
     if (now.free > 0.001) {
       const f = V[0].set(sg * (dims.hipW + 0.02), dims.ankle, 0)
       let toe = 0
-      if (!stand && id === 'pip') { f.set(sg * dims.hipW * 0.72, dims.ankle - 0.05, -0.06); toe = 1.25 }
-      else if (dance) { f.copy(step[side]); toe = 0.9 }
-      else if (!stand && id === 'rusty') { f.set(sg * 0.3, dims.ankle + 0.1, 0.08); toe = 0.4 }
-      else if (!stand && id === 'blaze') {
-        const [a, b, c] = [setA + 1 - w, setB, setC]
-        f.set(sg * (0.1 * (a + b) + 0.27 * c), dims.ankle + 0.03 * a + 0.06 * b + 0.36 * c, sg * 0.02 * a - 0.2 * b + 0.16 * c)
-        toe = 0.95 * (a + b) + 0.15 * c
-      }
-      else if (!stand) { f.set(sg * 0.25, dims.ankle + 0.24, -0.2); toe = 0.9 }
-      if (stand && now.waddle > 0.01) f.y += Math.max(0, sg * Math.sin(time * 5)) * 0.06 * now.waddle
+      if (step) { f.lerp(step[side], dance); toe = 0.9 * dance }
+      else if (w > 0) on.forEach((share, m) => { if (share > 0) { const point = hangFoot(V[1], id, m, sg, dims, time); f.lerp(V[1], share); toe = lerp(toe, point, share) } })
       if (!stand) f.applyAxisAngle(V[1].set(0, 1, 0), now.yaw)
       ankle.lerp(f, now.free)
       bootQ.slerp(turn(Q[0], toe, now.yaw + sg * 0.16, 0), now.free)
@@ -3206,7 +4216,7 @@ function poseRig(rig, st) {
   if (neck.w < 0) neck.set(-neck.x, -neck.y, -neck.z, -neck.w)
   const angle = 2 * Math.acos(clamp(neck.w, -1, 1))
   head.quaternion.identity().slerp(neck, angle > 0.01 ? Math.min(1, 1.3 / angle) : 1)
-  bone.jaw.rotation.x = now.jaw * (id === 'pip' ? 0.3 : id === 'tank' ? 0.62 : 0.55)
+  bone.jaw.rotation.x = now.jaw * (id === 'tank' ? 0.62 : 0.55)
   const dart = Math.sin(Math.floor(time * 0.9 + def.speed) * 12.9898) * 0.2
   const blink = smooth(0.05, 0.02, Math.abs(((time * 0.27 + def.air * 0.31) % 1) - 0.5)) * (1 - down) + down
   for (const side of ['L', 'R']) {
@@ -3219,24 +4229,37 @@ function poseRig(rig, st) {
 
   /* ---- tail: each link chases the one before it ---- */
   const sway = rig.sway
-  const wag = stand ? (sad ? 0.06 : cheer ? 0.6 : id === 'blaze' ? 0.42 : 0.22) : 0.12
+  const wag = stand ? (sad ? 0.06 : cheer || id === 'coby' ? 0.6 : id === 'blaze' ? 0.16 : 0.22) : id === 'coby' ? 0.3 : 0.12
   const pushY = clamp(spinV * 0.1, -1, 1) + 0.75 * speed + lean * 0.35
   const pushX = clamp(rise * -0.03 + flipV * 0.09, -0.8, 0.8) - now.fold * 0.4 * (1 - stand)
   for (let i = 0; i < 5; i++) {
     const k = 1 - Math.exp(-(13 - i * 1.6) * dt)
     sway[i] += ((i ? sway[i - 1] : pushY) - sway[i]) * k
     sway[i + 5] += ((i ? sway[i + 4] : pushX) - sway[i + 5]) * k
-    bone[`tail${i}`].rotation.set(sway[i + 5] * (i ? 0.2 : 0.6) + Math.sin(time * 4.1 - i * 0.9) * 0.05, sway[i] * (i ? 0.22 : 0.5) + Math.sin(time * (cheer || (stand && !sad && id === 'blaze') ? 10 : 3.4) - i * 0.8) * wag * (i ? 0.7 : 1), 0)
+    bone[`tail${i}`].rotation.set(sway[i + 5] * (i ? 0.2 : 0.6) + Math.sin(time * 4.1 - i * 0.9) * 0.05, sway[i] * (i ? 0.22 : 0.5) + Math.sin(time * (cheer || (stand && !sad && (id === 'blaze' || id === 'coby')) ? 10 : 3.4) - i * 0.8) * wag * (i ? 0.7 : 1), 0)
   }
   if (id === 'rusty') bone.tail0.rotation.x += stand ? -0.4 : 0.25
-  if (dance) {
-    /* the tail trails the spin, and the boots draw rings of light */
-    const whip = Math.max(dance.mill, dance.spin)
-    bone.tail0.rotation.set(-0.5 * w, 0.5 * whip, 0)
-    for (let i = 1; i < 5; i++) bone[`tail${i}`].rotation.set(0.12 * w, 0.42 * whip, 0)
-    rig.rotor.visible = whip > 0.02
-    rig.rotor.material.opacity = 0.45 * whip
-    rig.rotor.position.copy(V[0].addVectors(step.L, step.R).multiplyScalar(0.5)).setX(0)
+  if (id === 'rusty') {
+    if (dance > 0) {
+      /* the tail sticks straight out from the hips and whips round like a rotor, inside a ring of light */
+      const whip = smooth(0.35, 0.9, dance)
+      bone.tail0.rotation.set(lerp(bone.tail0.rotation.x, -0.2, whip), lerp(bone.tail0.rotation.y, 0, whip), 0)
+      bone.tail0.quaternion.premultiply(Q[0].setFromAxisAngle(UP_Y, rig.spun = ((rig.spun || 0) + dt * 15 * whip) % TAU))
+      for (let i = 1; i < 5; i++) bone[`tail${i}`].rotation.set(0.05, -0.12 * whip, 0)
+      rig.rotor.visible = whip > 0.02
+      rig.rotor.material.opacity = 0.2 * whip
+      rig.rotor.position.copy(hips.position)
+    } else if (toDown > 0) for (let i = 1; i < 5; i++) bone[`tail${i}`].rotation.x += 0.45 * toDown
+    rig.staff.visible = toLeft > 0.15
+    if (rig.staff.visible) {
+      /* the pole runs through both fists */
+      rig.root.updateMatrixWorld(true)
+      const a = char.worldToLocal(bone.gripL.getWorldPosition(V[0]))
+      const b = char.worldToLocal(bone.gripR.getWorldPosition(V[1]))
+      rig.staff.position.addVectors(a, b).multiplyScalar(0.5)
+      rig.staff.quaternion.setFromUnitVectors(UP_Y, a.sub(b).normalize())
+      rig.staff.scale.setScalar(smooth(0.15, 0.5, toLeft))
+    }
   }
 }
 
@@ -3270,51 +4293,52 @@ function sculptPerson(kind, fine) {
   const onArm = (x, y) => [Math.sign(x), smooth(1.18, 1.07, y), 0]
   const piece = (slot, cell, far, o, rigOf) => out.push(dress(sculpt({ ...o, cell: fine ? cell : far }), slot, rigOf))
   const woman = kind === 1 || kind === 4
-  const parka = kind === 1
+  const long = kind === 1
   const w = woman ? 0.9 : 1
-  const hem = parka ? 0.66 : 0.8
-  const pad = Math.PI / (kind === 0 ? 0.07 : 0.055)
-  const puffy = kind === 0 || kind === 4
-  /* down jackets are quilted, shells crease round the waist and elbows */
-  const cloth = puffy
-    ? (x, y, z) => Math.sqrt(Math.abs(Math.sin(y * pad))) * 0.0085 + fuzz(x, y, z, 15) * 0.016
-    : (x, y, z) => fuzz(x * 0.7, y * 2.2, z * 0.7, 9) * 0.026 + fuzz(x, y, z, 24) * 0.008
-  const seam = (y) => (puffy ? 0.8 + 0.2 * Math.sqrt(Math.abs(Math.sin(y * pad))) : 1)
+  const hem = 0.8
+  /* light cotton creases round the waist */
+  const floral = (x, y, z, q) => { const n = noise3(x * 19, y * 19, z * 19); mix(q, '#ffffff', smooth(0.6, 0.66, n) * 0.85); q.col.multiplyScalar(1 - 0.45 * smooth(0.4, 0.33, n)) }
+  const cloth = (x, y, z) => fuzz(x * 0.7, y * 2.2, z * 0.7, 9) * 0.026 + fuzz(x, y, z, 24) * 0.008
 
   piece(P.jacket, 0.022, 0.036, {
     prims: [
       ball(0, 1.0, -0.004, 0.17 * w, 0.17, 0.122), ball(0, 1.2, 0, (woman ? 0.172 : 0.186), 0.17, 0.126), ball(0, 1.325, -0.006, 0.186 * w, 0.1, 0.112),
       ...both(ball(0.168 * w, 1.392, -0.008, 0.068, 0.054, 0.068), limb([0.05, 1.475, -0.022], [0.16 * w, 1.425, -0.014], 0.04, 0.046)),
       limb([0, 1.42, -0.006], [0, 1.5, -0.002], 0.072, 0.066, { k: 0.04 }),
-      ...(parka ? [ball(0, 0.84, 0, 0.176, 0.24, 0.142)] : []),
-      /* hood folded down behind the neck */
-      ...(kind === 2 ? [] : [ball(0, 1.465, -0.1, 0.105, 0.066, 0.05, { k: 0.02 }), ...both(limb([0.075, 1.49, -0.075], [0.082, 1.43, 0.03], 0.03, 0.022, { k: 0.02 }))]),
     ],
-    grow: 0.01, color: '#ffffff', surface: puffy ? SHELL : FABRIC, disp: cloth, clip: (x, y) => hem - y,
+    grow: 0.004, color: '#ffffff', surface: FABRIC, disp: cloth, clip: (x, y) => Math.max(hem - y, y - 1.485),
     paint: (x, y, z, q) => {
-      q.col.multiplyScalar(seam(y))
-      if (z > 0) {
-        mix(q, '#17181d', smooth(0.022, 0.01, Math.abs(x)) * 0.8)
-        const pocket = Math.abs(Math.abs(x) - 0.105 * w - (y - 1) * 0.25)
-        if (y > 0.93 && y < 1.07) mix(q, '#17181d', smooth(0.024, 0.01, pocket) * 0.6)
-      }
-      if (y < hem + 0.035) q.col.multiplyScalar(0.6)
-      if (parka && z < -0.05 && y > 1.45) mix(q, '#cdbb9f', 0.85)
+      /* a button placket, a printed shirt or the bands of a jersey */
+      if (kind === 0 && z > 0) mix(q, '#ffffff', smooth(0.012, 0.006, Math.abs(Math.abs(x) - 0.03)) * 0.7)
+      if (kind === 2) mix(q, '#ffffff', smooth(0.02, 0.012, Math.abs(y - 1.2)) + smooth(0.02, 0.012, Math.abs(y - 1.13)))
+      if (kind === 3 && z > 0) mix(q, '#ffd21a', smooth(0.058, 0.05, Math.hypot(x, y - 1.27)))
+      if (kind === 1) floral(x, y, z, q)
+      if (y < hem + 0.02) q.col.multiplyScalar(0.7)
     },
   })
   piece(P.jacket, 0.023, 0.036, {
     prims: both(limb([0.198 * w, 1.388, -0.002], [0.235, 1.12, -0.006], 0.062, 0.051, { k: 0.025 }), limb([0.235, 1.12, -0.006], [0.245, 0.875, 0.012], 0.051, 0.041, { k: 0.025 })),
-    grow: 0.007, color: '#ffffff', surface: puffy ? SHELL : FABRIC, disp: cloth,
-    paint: (x, y, z, q) => { q.col.multiplyScalar(seam(y)); if (y < 0.9) q.col.multiplyScalar(0.5) },
+    grow: 0.008, color: '#ffffff', surface: FABRIC, disp: cloth, clip: (x, y) => 1.19 - y, paint: (x, y, z, q) => { if (y < 1.205) q.col.multiplyScalar(0.7) },
+  }, onArm)
+  piece(P.skin, 0.0195, 0.034, {
+    prims: both(limb([0.21 * w, 1.32, -0.004], [0.235, 1.12, -0.006], 0.047, 0.041, { k: 0.02 }), limb([0.235, 1.12, -0.006], [0.246, 0.85, 0.012], 0.041, 0.028, { k: 0.02 })), color: '#ffffff', surface: SKIN,
   }, onArm)
   /* legs stand a little apart, cloth gathers over the knees and boots */
   piece(P.trousers, 0.026, 0.04, {
     prims: [ball(0, 0.88, -0.004, 0.156, 0.1, 0.116, { k: 0.02 }), ...both(limb([0.084, 0.86, 0], [0.104, 0.49, 0.018], 0.09, 0.062, { k: 0.012 }), limb([0.104, 0.49, 0.018], [0.122, 0.15, -0.012], 0.062, 0.07, { k: 0.012 }), ball(0.112, 0.35, -0.018, 0.064, 0.12, 0.064, { k: 0.02 }))],
-    color: '#ffffff', surface: FABRIC,
+    color: '#ffffff', surface: FABRIC, clip: (x, y) => (kind >= 3 ? 0.52 : kind === 1 ? 0.74 : -1) - y,
     disp: (x, y, z) => fuzz(x, y * 2, z, 10) * 0.026 + Math.sin(y * 105 + x * 22 + z * 16) * 0.005 * (smooth(0.32, 0.18, y) + smooth(0.09, 0.02, Math.abs(y - 0.5))),
     paint: (x, y, z, q) => { q.col.multiplyScalar(0.86 + 0.14 * smooth(0.02, 0.08, Math.abs(x))) },
   })
-  piece(P.fixed, 0.021, 0.036, {
+  if (kind === 1) piece(P.jacket, 0.024, 0.038, {
+    prims: [limb([0, 1.0, 0], [0, 0.56, 0], 0.172, 0.21), limb([0, 0.6, 0], [0, 0.36, 0], 0.2, 0.225)], color: '#ffffff', surface: FABRIC, clip: (x, y) => Math.max(0.4 - y, y - 0.96),
+    disp: (x, y, z) => Math.sin(Math.atan2(x, z) * 9) * 0.014 * smooth(0.9, 0.5, y) + fuzz(x, y, z, 10) * 0.016, paint: (x, y, z, q) => { floral(x, y, z, q); if (y < 0.43) q.col.multiplyScalar(0.65) },
+  })
+  const bare = kind === 1 || kind >= 3
+  if (bare) {
+    piece(P.skin, 0.02, 0.036, { prims: both(limb([0.103, 0.56, 0.016], [0.122, 0.1, -0.016], 0.052, 0.034), ball(0.112, 0.35, -0.02, 0.046, 0.11, 0.048, { k: 0.03 }), limb([0.123, 0.05, -0.04], [0.136, 0.04, 0.1], 0.036, 0.034)), color: '#ffffff', surface: SKIN, clip: (x, y) => 0.018 - y })
+    piece(P.fixed, 0.016, 0.034, { prims: both(ball(0.131, 0.012, 0.035, 0.05, 0.018, 0.128), limb([0.095, 0.052, 0.06], [0.135, 0.085, 0.1], 0.011, 0.01), limb([0.135, 0.085, 0.1], [0.172, 0.045, 0.06], 0.01, 0.011)), color: kind === 1 ? '#d3142a' : '#1a62c8', surface: [0.6, 0, 0, 0] })
+  } else piece(P.fixed, 0.021, 0.036, {
     prims: both(limb([0.122, 0.17, -0.018], [0.124, 0.07, -0.02], 0.06, 0.06), limb([0.124, 0.055, -0.045], [0.14, 0.048, 0.115], 0.054, 0.046), ball(0.141, 0.05, 0.12, 0.047, 0.044, 0.05)),
     color: ['#5a412f', '#6b5640', '#26272d', '#2b3440', '#4b4a4d'][kind], surface: [0.6, 0, 3, 0], clip: (x, y) => 0.002 - y,
     paint: (x, y, z, q) => {
@@ -3324,7 +4348,7 @@ function sculptPerson(kind, fine) {
   })
   const hand = [ball(0.247, 0.795, 0.014, 0.027, 0.048, 0.041), limb([0.243, 0.81, 0.045], [0.232, 0.765, 0.068], 0.0155, 0.013)]
   hand.push(...[-0.02, 0, 0.02, 0.039].map((z) => limb([0.247, 0.757, z], [0.234, 0.712, z * 1.05], 0.0135, 0.0115, { k: 0.01 })))
-  piece(P.fixed, 0.0155, 0.026, { prims: both(...hand), color: ['#1d1e25', '#7d2f42', '#23407a', '#2b2c31', '#4a4038'][kind], surface: KNIT }, onArm)
+  piece(P.skin, 0.0155, 0.026, { prims: both(...hand), color: '#ffffff', surface: SKIN }, onArm)
 
   /* ---- head ---- */
   const jaw = woman ? 0.9 : 1
@@ -3347,8 +4371,8 @@ function sculptPerson(kind, fine) {
       const ax = Math.abs(x)
       const front = smooth(0.045, 0.07, z)
       mix(q, '#c4625a', smooth(0.0165, 0.01, Math.abs(y - curve(x))) * smooth(0.036, 0.027, ax) * front * 0.75)
-      const cold = Math.max(smooth(0.026, 0.008, Math.hypot(ax - 0.041, y - 1.666)), smooth(0.02, 0.01, Math.hypot(x, y - 1.669)) * smooth(0.085, 0.098, z))
-      mix(q, '#f08d7c', cold * 0.3)
+      const warm = Math.max(smooth(0.026, 0.008, Math.hypot(ax - 0.041, y - 1.666)), smooth(0.02, 0.01, Math.hypot(x, y - 1.669)) * smooth(0.085, 0.098, z))
+      mix(q, '#d98a70', warm * 0.16)
       mix(q, '#a37a6c', smooth(0.022, 0.012, Math.hypot((ax - 0.031) * 0.85, (y - 1.698) * 1.4)) * front * 0.35)
       if (Math.abs(y - curve(x)) < (fine ? 0.0072 : 0.0075) && ax < 0.027 && front > 0.3) mix(q, y > curve(x) - 0.002 ? '#f3ece2' : '#5a1f1f', 0.92)
       if (!fine) {
@@ -3365,7 +4389,7 @@ function sculptPerson(kind, fine) {
       out.push(dress(stock(eye, '#efe9e4', [0.08, 0, 0, 0], (x, y, z, c) => {
         const t = Math.acos(clamp(z / 0.0125, -1, 1))
         if (t < 0.32) c.set('#050505')
-        else if (t < 0.7) c.set(['#4a2f1b', '#3f6b86', '#5a4a24', '#33241a', '#5b7350'][kind]).multiplyScalar(t > 0.6 ? 0.4 : 1)
+        else if (t < 0.7) c.set(['#3a2413', '#2e1c10', '#45301a', '#33241a', '#3a2616'][kind]).multiplyScalar(t > 0.6 ? 0.4 : 1)
         else c.multiplyScalar(0.86)
       }).translate(sx * 0.031, 1.698, 0.0745), P.fixed, onHead))
       /* eyelids with a dark lash line, narrowed by the smile */
@@ -3380,7 +4404,7 @@ function sculptPerson(kind, fine) {
   }
   const strands = (x, y, z, q) => q.col.multiplyScalar(0.7 + 0.5 * hash3(Math.round(x * 150), 2, Math.round(z * 90)))
   if (woman) {
-    const tail = parka
+    const tail = long
       ? [...both(limb([0.074, 1.7, -0.022], [0.084, 1.52, 0.022], 0.026, 0.03), limb([0.084, 1.52, 0.022], [0.092, 1.33, 0.098], 0.03, 0.013)), limb([0, 1.64, -0.085], [0, 1.4, -0.135], 0.064, 0.042)]
       : [limb([0, 1.76, -0.105], [0, 1.72, -0.15], 0.024, 0.032, { k: 0.02 }), limb([0, 1.72, -0.15], [0.015, 1.5, -0.165], 0.034, 0.016)]
     piece(P.hair, 0.0155, 0.026, {
@@ -3398,22 +4422,16 @@ function sculptPerson(kind, fine) {
     }, onHead)
     piece(P.beard, 0.011, 0.021, { prims: head.slice(0, 3), grow: 0.0055, color: '#ffffff', surface: UNDER, paint: strands, clip: (x, y, z) => Math.max(y - 1.654 + Math.abs(x) * -0.4, 0.012 - z, 0.025 - Math.hypot(x * 0.62, y - 1.629)) }, onHead)
   }
-  if (kind === 2) {
-    piece(P.hat, 0.0165, 0.028, { prims: [ball(0, 1.742, -0.012, 0.094, 0.096, 0.112)], grow: 0.011, color: '#ffffff', surface: [0.22, 0, 0, 0], clip: (x, y, z) => 1.742 - Math.max(0, -z) * 0.7 - y,
-      paint: (x, y, z, q) => { if (Math.abs(x) < 0.01 || Math.abs(Math.abs(x) - 0.05) < 0.006) mix(q, '#17181d', 0.85) } }, onHead)
-    piece(P.fixed, 0.0115, 0.02, { prims: [ball(0, 1.777, 0.083, 0.074, 0.033, 0.034, { t: [-0.3, 0, 0] })], color: '#3b6fd6', surface: [0.06, 0.9, 0, 0], paint: (x, y, z, q) => { mix(q, '#d9713a', smooth(-0.06, 0.06, x)); if (Math.abs(y - 1.777) > 0.025 || z < 0.09) mix(q, '#15161c', 1) } }, onHead)
-    piece(P.fixed, 0.0165, 0.03, { prims: [limb([0, 1.485, 0], [0, 1.525, 0.004], 0.07, 0.066)], grow: 0.014, color: '#33353d', surface: KNIT })
-  } else if (kind === 0 || kind === 1) {
-    /* ribbed beanie with a turned-up edge */
-    piece(P.hat, 0.014, 0.025, { prims: [ball(0, 1.727, -0.016, 0.077, 0.097, 0.095)], grow: 0.012, color: '#ffffff', surface: KNIT, clip: (x, y, z) => 1.739 + z * 0.14 - y, disp: (x, y, z) => smooth(1.78, 1.772, y - z * 0.14) * 0.007,
-      paint: (x, y, z, q) => { if (y - z * 0.14 < 1.776) q.col.multiplyScalar(0.68) } }, onHead)
-    if (parka) piece(P.hat, 0.012, 0.022, { prims: [ball(0, 1.852, -0.02, 0.03, 0.03, 0.03)], color: '#ffffff', surface: UNDER, disp: (x, y, z) => fuzz(x, y, z, 90) * 0.016 }, onHead)
-  } else if (kind === 4) piece(P.hat, 0.0125, 0.022, { prims: [ball(0, 1.72, -0.016, 0.079, 0.097, 0.095)], grow: 0.013, color: '#ffffff', surface: KNIT, clip: (x, y, z) => Math.abs(y - 1.733 - z * 0.22) - 0.027 }, onHead)
-  if (parka) {
-    /* a scarf wound round the neck, one end hanging */
-    const wool = { color: '#e3dac9', surface: KNIT, disp: (x, y, z) => fuzz(x, y * 1.5, z, 18) * 0.022 }
-    piece(P.fixed, 0.017, 0.03, { prims: [ball(0, 1.51, 0.006, 0.1, 0.04, 0.096), ball(0.01, 1.545, 0.01, 0.086, 0.03, 0.084), limb([0.045, 1.5, 0.1], [0.06, 1.26, 0.135], 0.036, 0.032, { k: 0.02 })], ...wool })
+  const straw = (outline, color, tone) => {
+    const geo = new THREE.LatheGeometry(outline.map(([x, y]) => new THREE.Vector2(x, y)), fine ? 26 : 14).scale(1, 1, 1.1).translate(0, 0, -0.014)
+    out.push(dress(stock(geo, color, [0.75, 0, 0, 0], (x, y, z, c) => { c.multiplyScalar(0.84 + 0.2 * (Math.sin(Math.atan2(z, x) * 13) * Math.sin(y * 260) > 0)); tone?.(y, c) }), P.fixed, onHead))
   }
+  if (kind === 0) straw([[0, 1.785], [0.1, 1.775], [0.25, 1.738], [0.253, 1.746], [0.2, 1.78], [0.16, 1.808], [0.12, 1.838], [0.08, 1.868], [0.05, 1.89], [0.02, 1.915], [0, 1.93]], '#cfa35a', (y, c) => { if (y > 1.88) c.multiplyScalar(0.55) })
+  else if (kind === 1) straw([[0, 1.772], [0.1, 1.77], [0.215, 1.748], [0.22, 1.755], [0.16, 1.774], [0.106, 1.785], [0.105, 1.79], [0.104, 1.818], [0.102, 1.823], [0.092, 1.872], [0.06, 1.89], [0, 1.893]], '#ead09a', (y, c) => { if (y > 1.787 && y < 1.82) c.set('#d3142a') })
+  else if (kind === 2) {
+    piece(P.hat, 0.0125, 0.024, { prims: [ball(0, 1.73, -0.014, 0.079, 0.098, 0.097)], grow: 0.012, color: '#ffffff', surface: FABRIC, clip: (x, y, z) => 1.747 - y }, onHead)
+    piece(P.hat, 0.0125, 0.024, { prims: [ball(0, 1.755, 0.115, 0.07, 0.013, 0.072, { t: [0.16, 0, 0] })], color: '#ffffff', surface: FABRIC, paint: (x, y, z, q) => q.col.multiplyScalar(0.72) }, onHead)
+  } else if (kind === 4) piece(P.hat, 0.0125, 0.022, { prims: [ball(0, 1.72, -0.016, 0.079, 0.097, 0.095)], grow: 0.013, color: '#ffffff', surface: KNIT, clip: (x, y, z) => Math.abs(y - 1.733 - z * 0.22) - 0.027 }, onHead)
   /* sunglasses */
   if (kind !== 2) piece(P.shades, 0.0075, 0.015, {
     prims: [...both(ball(0.031, 1.698, 0.084, 0.0225, 0.0165, 0.01, { k: 0.004 }), limb([0.052, 1.703, 0.078], [0.079, 1.7, -0.005], 0.0042, 0.0042, { k: 0.004 })), limb([-0.012, 1.703, 0.092], [0.012, 1.703, 0.092], 0.004, 0.004, { k: 0.004 })],
@@ -3427,13 +4445,17 @@ function sculptPerson(kind, fine) {
     stock(new THREE.BoxGeometry(0.07, 0.144, 0.002).translate(0, 0, -0.0055), '#9cc4e8', [0.1, 0, 0, 0]),
   ]).rotateX(2.35).translate(0.2, 0.735, 0.035)
   out.push(dress(phone, P.phone, inHand))
-  const flag = new THREE.BoxGeometry(0.008, 0.2, 0.32, 1, 3, 8).translate(0, 0.42, 0.18)
+  const flag = new THREE.BoxGeometry(0.008, 0.2, 0.36, 1, 10, 12).translate(0, 0.42, 0.2)
   const fp = flag.attributes.position
   for (let i = 0; i < fp.count; i++) fp.setX(i, fp.getX(i) + Math.sin(fp.getZ(i) * 17) * 0.025)
   flag.computeVertexNormals()
   out.push(dress(mergeGeometries([
     stock(new THREE.CylinderGeometry(0.006, 0.006, 0.54, 6).translate(0, 0.57, 0.02), '#8a6a45', [0.7, 0, 0, 0]),
-    stock(flag, '#ffffff', [0.8, 0, 0, 0]),
+    stock(flag, '#ffffff', [0.8, 0, 0, 0], (x, y, z, c) => {
+      const [u, t] = [(z - 0.02) / 0.36, (y - 0.42) / 0.1]
+      if (u > 0.5 * (1 - Math.abs(t))) c.set(t > 0 ? FLAG.blue : FLAG.red)
+      else if (Math.hypot((u - 0.16) * 1.8, t) < 0.24) c.set(FLAG.sun)
+    }),
   ]).translate(0.243, 0, 0), P.flag, inHand))
   return mergeGeometries(out)
 }
@@ -3446,7 +4468,7 @@ const CROWD_GLSL = `
   float some(float k){ return fract(iMood.x*k); }
   vec3 cheerPose(vec3 p, float pt){
     float slot = aRig.w, style = iMood.y, side = aRig.x, y = position.y;
-    if ((slot > 5.5 && slot < 6.5 && some(13.7) > .45) || (slot > 6.5 && slot < 7.5 && some(7.3) > .4) || (slot > 7.5 && slot < 8.5 && abs(style-3.) > .5) || (slot > 8.5 && (abs(style-2.) > .5 || some(5.1) > .6))) return vec3(0.);
+    if ((slot > 5.5 && slot < 6.5 && some(13.7) > .45) || (slot > 6.5 && slot < 7.5 && some(7.3) > .4) || (slot > 7.5 && slot < 8.5 && abs(style-3.) > .5) || (slot > 8.5 && (abs(style-2.) > .5 || some(5.1) > .9))) return vec3(0.);
     float t = uCrowd*(3.6+iMood.w*1.8)+iMood.x*30.;
     /* nobody cheers without a pause: arms go up in bursts, then rest */
     float burst = smoothstep(-.55, .25, sin(uCrowd*(.45+iMood.w*.3)+iMood.x*40.));
@@ -3489,7 +4511,7 @@ PEOPLE.onBeforeCompile = (sh) => {
   patchCrowd(sh)
   sh.vertexShader = sh.vertexShader
     .replace('#include <common>', '#include <common>\nattribute vec3 iJacket; attribute vec3 iTrousers; attribute vec3 iSkin; attribute vec3 iHat; attribute vec3 iHair;')
-    .replace('#include <color_vertex>', '#include <color_vertex>\nfloat slot = aRig.w, cut = fract(iMood.x*9.7); vec3 coat = cut < .28 && position.y > 1.25 ? iHat : cut > .8 && position.y < 1.06 && aRig.x == 0. ? iJacket*.3 : iJacket; vColor.rgb *= slot < .5 ? coat : slot < 1.5 ? iTrousers : slot < 2.5 ? iSkin : slot < 3.5 ? iHat : slot < 4.5 ? iHair : slot < 5.5 ? vec3(1.) : slot < 6.5 ? iHair : slot < 8.5 ? vec3(1.) : iHat;')
+    .replace('#include <color_vertex>', '#include <color_vertex>\nfloat slot = aRig.w, cut = fract(iMood.x*9.7); vec3 coat = cut < .28 && position.y > 1.25 ? iHat : cut > .8 && position.y < 1.06 && aRig.x == 0. ? iJacket*.3 : iJacket; vColor.rgb *= slot < .5 ? coat : slot < 1.5 ? iTrousers : slot < 2.5 ? iSkin : slot < 3.5 ? iHat : slot < 4.5 ? iHair : slot < 5.5 ? vec3(1.) : slot < 6.5 ? iHair : vec3(1.);')
 }
 const PEOPLE_SHADOW = new THREE.MeshDepthMaterial()
 PEOPLE_SHADOW.onBeforeCompile = patchCrowd
@@ -3535,11 +4557,21 @@ const PERSON_CACHE = []
 /* level 0 is the full figure, 1 a lighter one, 2 the distant stand-in */
 const personMesh = (kind, level) => (PERSON_CACHE[kind * 3 + level] ??= level === 2 ? simplify(personMesh(kind, 1), 0.05) : sculptPerson(kind, level === 0))
 
-const JACKETS = ['#a3262b', '#24528f', '#c9962e', '#2a5f4c', '#23252b', '#b9bdc4', '#b9552b', '#573f7a', '#1d2b48', '#94405f', '#5a6640', '#3d7f94', '#7d6a55', '#2f3338']
-const TROUSERS = ['#1b1c22', '#2a3142', '#33323a', '#4a4236', '#22304c', '#55585f', '#3a4a5e']
-const SKINS = ['#f6d3bb', '#eec3a3', '#dfab86', '#c68d66', '#a37049', '#7d523a']
-const HATS = ['#d4d6da', '#a3262b', '#1c2f55', '#c9962e', '#2b2c32', '#3d7f94', '#6d3240', '#b9552b', '#8d8577']
-const HAIRS = ['#1d1512', '#33221a', '#5a3d28', '#80603f', '#a88758', '#3f2c20', '#6b3520']
+const JACKETS = ['#d3142a', '#0a3fa8', '#ffd21a', '#ffffff', '#1a9a4a', '#ff7a1f', '#19a8c8', '#e84a8a', '#f4ead2', '#7a3aa8', '#23262e', '#a8d23a', '#c22a4a', '#2a6ad8']
+const WEAR = {
+  /* faded work shirts by the terraces */
+  farm: { iJacket: ['#e8dcc0', '#6f86a4', '#8d9c6c', '#b89a6a', '#4f6f92', '#a4553f', '#d8c48e'], iTrousers: ['#4a4436', '#6a5a3e', '#2e3a4e', '#5a5f4a'] },
+  /* house dresses, plain shirts and basketball shorts in front of the huts */
+  barrio: { iJacket: ['#ff6a8a', '#19a8c8', '#ffd21a', '#ffffff', '#ff8a3a', '#7ac04a', '#c86ad8', '#f4ead2'], iTrousers: ['#d3142a', '#0a3fa8', '#23262e', '#3a5c8c', '#1a7a4a'] },
+  /* the colours of the flag at the start and the finish */
+  race: { iJacket: ['#d3142a', '#0a3fa8', '#ffd21a', '#ffffff', '#d3142a', '#0a3fa8'] },
+  /* cream barong and dressed-up colours for the awarding */
+  stage: { iJacket: ['#f7f0dc', '#f2e6c4', '#fbf6e8', '#d3142a', '#0a3fa8', '#ffd21a', '#e84a8a', '#1a9a4a'], iTrousers: ['#1b1c22', '#22304c', '#26416e'] },
+}
+const TROUSERS = ['#26416e', '#1b1c22', '#3a5c8c', '#8a7350', '#22304c', '#55585f', '#a08a64']
+const SKINS = ['#d9a273', '#c98d5e', '#b87a4e', '#a5683f', '#935a36', '#e2b186']
+const HATS = ['#d3142a', '#0a3fa8', '#ffd21a', '#ffffff', '#1c1d22', '#1a9a4a', '#ff7a1f']
+const HAIRS = ['#14100e', '#1c1512', '#241a15', '#0f0d0d', '#33221a', '#8a8680']
 
 /* spots: [{ position, turn, group }] ; people in one group share draw calls and level of detail */
 function buildCrowd(parent, spots, rnd) {
@@ -3561,12 +4593,12 @@ function buildCrowd(parent, spots, rnd) {
     data.iMood = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4)
     const pick = (a) => TMP_C.set(a[Math.floor(rnd() * a.length)]).offsetHSL((rnd() - 0.5) * 0.03, 0, (rnd() - 0.5) * 0.05)
     list.forEach((s, i) => {
-      pick(JACKETS).toArray(data.iJacket.array, i * 3)
-      pick(TROUSERS).toArray(data.iTrousers.array, i * 3)
+      pick(WEAR[s.look]?.iJacket || JACKETS).toArray(data.iJacket.array, i * 3)
+      pick(WEAR[s.look]?.iTrousers || TROUSERS).toArray(data.iTrousers.array, i * 3)
       pick(SKINS).toArray(data.iSkin.array, i * 3)
       pick(HATS).toArray(data.iHat.array, i * 3)
       pick(HAIRS).toArray(data.iHair.array, i * 3)
-      const style = Math.floor(rnd() * 6)
+      const style = s.look === 'farm' ? [1, 4, 5, 4][Math.floor(rnd() * 4)] : s.look === 'race' && rnd() < 0.3 ? 2 : Math.floor(rnd() * 6)
       data.iMood.array.set([rnd(), style, style === 3 || style === 4 ? 0 : rnd() > 0.45 ? 0.4 + rnd() * 0.6 : 0, rnd()], i * 4)
     })
     const levels = [0, 1, 2].map((level) => {
@@ -3618,15 +4650,15 @@ function buildStage(parent, track) {
   const stage = grp(parent)
   track.point(PODIUM_S, 0, 0, stage.position)
   track.quat(PODIUM_S, stage.quaternion)
-  const dark = solid('#241a5e')
-  const deep = solid('#171043')
-  const snow = solid('#f1f5ff')
+  const dark = solid('#0d3a9c')
+  const deep = solid('#07205c')
+  const cap = solid('#d6b45a')
 
   /* round deck with a lit rim */
   const deck = (r0, r1, h, y, mat) => add(stage, new THREE.CylinderGeometry(r0, r1, h, 44), mat, [0, y, 0.4], [1, 1, 0.6])
   deck(9.3, 9.7, 0.5, 0.22, dark)
-  deck(9.42, 9.42, 0.1, 0.4, neon('#ff2e88', 0.8))
-  add(stage, GEO.box, neon('#ff2e88', 0.12), [0, 0.51, -3.4], [3.1, 0.05, 3.5])
+  deck(9.42, 9.42, 0.1, 0.4, neon('#ffd21a', 0.6))
+  add(stage, GEO.box, neon('#d3142a', 0.12), [0, 0.51, -3.4], [3.1, 0.05, 3.5])
 
   /* steps: dark bodies with a polished metal face carrying the number and the name */
   const faces = STEPS.slice(0, 3).map(({ x, top, metal }, i) => {
@@ -3666,7 +4698,7 @@ function buildStage(parent, track) {
   const rear = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.35, R + 0.35, 9.6, 24, 1, true, -half - 0.01, half * 2 + 0.02), deep)
   rear.position.copy(wall.position)
   stage.add(rear)
-  /* frame, lamps and settled snow along the top */
+  /* frame, lamps and a timber edge along the top */
   const lamps = []
   const n = 12
   for (let i = 0; i <= n; i++) {
@@ -3677,9 +4709,9 @@ function buildStage(parent, track) {
       const mid = (r, y) => [Math.sin(b) * r, y, 4.4 - R + Math.cos(b) * r]
       const len = (2 * half * R) / n + 0.05
       add(stage, GEO.box, dark, mid(R, 10.8), [len, 0.5, 0.6], [0, b, 0])
-      add(stage, GEO.box, neon(i % 2 ? '#19d3ff' : '#ff2e88', 0.8), mid(R - 0.33, 10.66), [len, 0.12, 0.08], [0, b, 0])
+      add(stage, GEO.box, neon(['#ffd21a', '#e8203a', '#ffffff', '#2a7bff'][i % 4], 0.7), mid(R - 0.33, 10.66), [len, 0.12, 0.08], [0, b, 0])
       add(stage, GEO.box, dark, mid(R, 1.2), [len, 0.44, 0.6], [0, b, 0])
-      add(stage, GEO.bit, snow, mid(R, 11.02), [len * 0.62, 0.2 + (i % 3) * 0.06, 0.42], [0, b, 0])
+      add(stage, GEO.box, cap, mid(R, 11.1), [len, 0.16, 0.74], [0, b, 0])
     }
     if (i === 0 || i === n) {
       add(stage, GEO.box, dark, at(R, 5.8), [0.6, 10.5, 0.7], [0, a, 0])
@@ -3696,7 +4728,7 @@ function buildStage(parent, track) {
   const beams = lamps.map((p, i) => {
     add(stage, GEO.tube, deep, p, [0.24, 0.42, 0.24], [0.5, 0, 0])
     add(stage, GEO.bit, neon('#ffffff', 1), [p[0], p[1] - 0.24, p[2] - 0.12], 0.17)
-    const material = glow(['#ffe9a8', '#ff8fc4', '#ffffff', '#8fe6ff', '#ffe9a8'][i], 0.2)
+    const material = glow(['#ffe9a8', '#ffb0a0', '#ffffff', '#a8c8ff', '#ffe9a8'][i], 0.2)
     material.vertexColors = true
     const beam = new THREE.Mesh(cone, material)
     beam.position.set(...p)
@@ -3716,8 +4748,8 @@ function buildStage(parent, track) {
     }
     for (let i = 0; i < 4; i++) {
       const z = mid + (i - 1.5) * (length / 4)
-      add(stage, GEO.box, solid(i % 2 ? '#19b4e6' : '#ff2e88'), [side * (STANDS.x - 0.42), 0.7, z], [0.1, 0.8, length / 4 - 0.12])
-      add(stage, GEO.box, snow, [side * (STANDS.x - 0.42), 1.13, z], [0.18, 0.1, length / 4 - 0.06])
+      add(stage, GEO.box, solid(['#0a3fa8', '#ffffff', '#ffd21a', '#d3142a'][i]), [side * (STANDS.x - 0.42), 0.7, z], [0.1, 0.8, length / 4 - 0.12])
+      add(stage, GEO.box, cap, [side * (STANDS.x - 0.42), 1.13, z], [0.18, 0.1, length / 4 - 0.06])
     }
   }
 
@@ -3743,7 +4775,7 @@ function buildStage(parent, track) {
   const count = 300
   const seed = new Float32Array(count * 4)
   const tint = new Float32Array(count * 3)
-  const tints = ['#ff2e88', '#19d3ff', '#ffe11a', '#9dff2e', '#ff6a1a', '#ffffff'].map((c) => new THREE.Color(c))
+  const tints = ['#d3142a', '#2a6aff', '#ffd21a', '#ffd21a', '#e8203a', '#ffffff'].map((c) => new THREE.Color(c))
   for (let i = 0; i < count; i++) {
     seed.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4)
     tints[i % 6].toArray(tint, i * 3)
@@ -3815,14 +4847,21 @@ function buildStage(parent, track) {
     const c = screen.getContext('2d')
     const { width: w, height: h } = screen
     const champion = list?.[0].def
-    const main = champion ? champion.color : '#ff2e88'
+    const main = champion ? champion.color : '#ffd21a'
     const g = c.createRadialGradient(w / 2, h * 0.62, 40, w / 2, h * 0.62, w * 0.62)
     g.addColorStop(0, main)
-    g.addColorStop(0.45, '#4a2ba8')
-    g.addColorStop(1, '#170f3d')
+    g.addColorStop(0.4, '#1450c8')
+    g.addColorStop(1, '#061a52')
     c.fillStyle = g
     c.fillRect(0, 0, w, h)
-    c.fillStyle = 'rgba(255,255,255,0.09)'
+    c.globalAlpha = 0.5
+    sunburst(c, w / 2, h * 0.62, h * 0.52, '#ffd21a')
+    c.globalAlpha = 1
+    /* bunting along the top, the colours of the flag along the foot */
+    for (let i = 0; i < 26; i++) poly(c, [[(i * w) / 26, 0], [((i + 0.9) * w) / 26, 0], [((i + 0.45) * w) / 26, 46]], ['#d3142a', '#ffd21a', '#ffffff', '#2a7bff', '#19b85a'][i % 5])
+    for (const [y, k] of [[h - 36, '#2a6aff'], [h - 24, '#ffffff'], [h - 12, '#d3142a']]) { c.fillStyle = k; c.fillRect(0, y, w, 12) }
+    for (const x of [0.1, 0.9]) for (const y of [0.3, 0.62]) star(c, w * x, h * y, 46, '#ffd21a')
+    c.fillStyle = 'rgba(255,255,255,0.08)'
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * TAU
       c.beginPath()
@@ -3836,8 +4875,8 @@ function buildStage(parent, track) {
     c.lineJoin = 'round'
     c.strokeStyle = '#170f3d'
     if (champion) {
-      ink(c, champion.name.toUpperCase(), w / 2, h * 0.27, 178, w * 0.8, '#ffe11a', 24)
-      ink(c, 'MOUNTAIN CHAMPION', w / 2, h * 0.085, 56, w * 0.8, '#ffffff', 14)
+      ink(c, champion.name.toUpperCase(), w / 2, h * 0.29, 166, w * 0.8, '#ffe11a', 24)
+      ink(c, 'MOUNTAIN CHAMPION', w / 2, h * 0.12, 54, w * 0.8, '#ffffff', 14)
     } else {
       ink(c, 'WILDBEAST', w / 2, h * 0.33, 210, w * 0.86, '#ffe11a', 26)
       ink(c, 'TRICKY', w / 2, h * 0.68, 210, w * 0.86, '#ffffff', 26)
@@ -3904,52 +4943,238 @@ function buildStage(parent, track) {
    PARTICLES, TRAILS, SKY
 ============================================================================ */
 
+/* What a particle looks like. Clouds billow, spread and tear apart; solid bits tumble; sparks and drops smear along their path. */
+const PUFF = 0
+const CLOD = 1
+const FROND = 2
+const BLADE = 3
+const FIRE = 4
+const SPARK = 5
+const DROP = 6
+const GRAINS = [
+  /* mode, first picture, pictures, drag, growth */
+  { mode: 0, cell: 0, cells: 4, drag: 1.7, grow: 1 },
+  { mode: 1, cell: 4, cells: 2, drag: 0.5, grow: 0 },
+  { mode: 1, cell: 6, cells: 1, drag: 2.3, grow: 0 },
+  { mode: 1, cell: 7, cells: 1, drag: 2, grow: 0 },
+  { mode: 2, cell: 0, cells: 4, drag: 1.4, grow: 0.5 },
+  { mode: 3, cell: 0, cells: 1, drag: 1.4, grow: 0 },
+  { mode: 4, cell: 0, cells: 1, drag: 0.8, grow: 0 },
+]
+/* how fast the camera travels, so that the smear is the one a camera on the move would see */
+const CAMERA_MOVE = { value: new THREE.Vector3() }
+
+/* Eight small pictures: four clouds, two lumps of earth, a leaf and a blade of grass.
+   Red and green hold the slope of the surface (for the sunlight), blue its shade, alpha how thick it is. */
+const PICTURES = { value: null }
+function particlePictures() {
+  if (PICTURES.value) return PICTURES
+  const N = 128
+  const data = new Uint8Array(N * 4 * N * 2 * 4)
+  const r = seeded(4711)
+  const lattice = Array.from({ length: 1024 }, () => r())
+  const noise = (x, y) => {
+    const [i, j] = [Math.floor(x), Math.floor(y)]
+    const [u, v] = [smooth(0, 1, x - i), smooth(0, 1, y - j)]
+    const at = (a, b) => lattice[((a & 31) + (b & 31) * 32)]
+    return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v)
+  }
+  const rough = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 9, y * 2.1) * 0.28 + noise(x * 4.3, y * 4.3 + 5) * 0.17
+  for (let cell = 0; cell < 8; cell++) {
+    const high = new Float32Array(N * N)
+    const thick = new Float32Array(N * N)
+    const shade = new Float32Array(N * N).fill(1)
+    const balls = Array.from({ length: 30 }, (_, i) => {
+      const a = r() * TAU
+      const far = Math.sqrt(r()) * 0.33 * (i ? 1 : 0)
+      return [Math.cos(a) * far, Math.sin(a) * far, i ? 0.08 + r() * 0.13 : 0.26]
+    })
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const n = i + j * N
+      const x = (i + 0.5) / N - 0.5
+      const y = (j + 0.5) / N - 0.5
+      if (cell < 4) {
+        /* heaped billows with frayed edges */
+        const g = rough(i * 0.055 + cell * 7, j * 0.055)
+        const [wx, wy] = [x + (g - 0.5) * 0.1, y + (rough(j * 0.05, i * 0.05 + cell * 5) - 0.5) * 0.1]
+        let h = 0
+        let sum = 0
+        for (const [bx, by, br] of balls) {
+          const d = br * br - (wx - bx) ** 2 - (wy - by) ** 2
+          if (d > 0) {
+            h = Math.max(h, Math.sqrt(d) + br * 0.35)
+            sum += d / (br * br)
+          }
+        }
+        high[n] = h + g * 0.05
+        thick[n] = clamp(sum * 0.42, 0, 1) * (0.5 + g * 0.8) * smooth(0.49, 0.38, Math.hypot(x, y))
+        shade[n] = 0.72 + clamp(h * 1.1, 0, 0.28)
+      } else if (cell < 6) {
+        /* a broken lump: a few flat faces */
+        const a = Math.atan2(y, x)
+        const edge = 0.33 + (noise(Math.cos(a) * 1.7 + cell * 9 + 4, Math.sin(a) * 1.7 + 4) - 0.5) * 0.24
+        const d = Math.hypot(x, y)
+        high[n] = Math.min(0.2, (edge - d) * 0.9, 0.16 + x * 0.5 - y * 0.2, 0.17 - x * 0.35 + y * 0.45) + rough(i * 0.12, j * 0.12 + cell * 3) * 0.05
+        thick[n] = smooth(edge, edge - 0.03, d)
+        shade[n] = 0.7 + rough(i * 0.2 + cell, j * 0.2) * 0.5
+      } else if (cell === 6) {
+        /* a long pointed leaf, folded along its rib */
+        const t = clamp((x + 0.45) / 0.9, 0, 1)
+        const half = 0.15 * Math.pow(Math.sin(Math.pow(t, 0.75) * Math.PI), 0.9)
+        const bend = y - (t - 0.5) ** 2 * 0.22
+        high[n] = 0.2 - Math.abs(bend) * 0.9
+        thick[n] = Math.abs(x) < 0.45 ? smooth(half, half - 0.018, Math.abs(bend)) : 0
+        shade[n] = (Math.abs(bend) < 0.008 ? 1.25 : 0.88 + 0.12 * Math.sin((x - Math.abs(bend) * 0.8) * 150)) * 0.85
+      } else {
+        const t = clamp((x + 0.46) / 0.92, 0, 1)
+        const bend = y - Math.sin(t * 2.2) * 0.16 + 0.08
+        const half = 0.03 * (1 - t * 0.8)
+        high[n] = 0.2 - Math.abs(bend)
+        thick[n] = Math.abs(x) < 0.46 ? smooth(half + 0.012, half - 0.006, Math.abs(bend)) : 0
+        shade[n] = 0.75 + t * 0.25
+      }
+    }
+    const push = cell < 4 ? 9 : cell < 6 ? 34 : 40
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const n = i + j * N
+      const dx = (high[j * N + Math.max(0, i - 1)] - high[j * N + Math.min(N - 1, i + 1)]) * push
+      const dy = (high[Math.max(0, j - 1) * N + i] - high[Math.min(N - 1, j + 1) * N + i]) * push
+      const l = Math.hypot(dx, dy, 1)
+      const o = ((cell % 4) * N + i + (Math.floor(cell / 4) * N + j) * N * 4) * 4
+      data[o] = (dx / l) * 127 + 128
+      data[o + 1] = (dy / l) * 127 + 128
+      data[o + 2] = clamp(shade[n] * 0.8, 0, 1) * 255
+      data[o + 3] = clamp(thick[n], 0, 1) * 255
+    }
+  }
+  const t = new THREE.DataTexture(data, N * 4, N * 2)
+  t.magFilter = THREE.LinearFilter
+  t.minFilter = THREE.LinearMipmapLinearFilter
+  t.generateMipmaps = true
+  t.needsUpdate = true
+  PICTURES.value = t
+  return PICTURES
+}
+
 class Particles {
-  constructor(max, additive) {
+  constructor(max, hot) {
     this.max = max
+    this.hot = hot
     this.i = 0
     this.pos = new Float32Array(max * 3)
     this.vel = new Float32Array(max * 3)
     this.col = new Float32Array(max * 4)
+    this.info = new Float32Array(max * 4)
     this.size = new Float32Array(max)
+    this.big = new Float32Array(max)
     this.life = new Float32Array(max)
     this.span = new Float32Array(max)
     this.grav = new Float32Array(max)
     this.base = new Float32Array(max)
+    this.turn = new Float32Array(max)
+    this.kind = new Uint8Array(max)
     const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
-    g.setAttribute('aColor', new THREE.BufferAttribute(this.col, 4))
-    g.setAttribute('aSize', new THREE.BufferAttribute(this.size, 1))
-    this.uniforms = { uScale: { value: 600 } }
+    for (const [name, list, n] of [['position', this.pos, 3], ['aVel', this.vel, 3], ['aColor', this.col, 4], ['aInfo', this.info, 4], ['aSize', this.size, 1]]) g.setAttribute(name, new THREE.BufferAttribute(list, n))
+    this.uniforms = { uScale: { value: 600 }, uMap: particlePictures(), uMove: CAMERA_MOVE, uDay: hot ? { value: 1 } : SKY.day }
     const m = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.uniforms,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      defines: { COVER: additive ? '0.8' : '1.0' },
-      vertexShader: `attribute vec4 aColor; attribute float aSize; uniform float uScale; varying vec4 vC;
-        void main(){ vC = aColor; vec4 m = modelViewMatrix*vec4(position,1.); gl_PointSize = min(aSize*uScale/max(.1,-m.z), 220.); gl_Position = projectionMatrix*m; }`,
-      fragmentShader: `varying vec4 vC; void main(){ float d = length(gl_PointCoord-.5); float a = smoothstep(.5,.12,d)*vC.a; if(a<.01) discard; gl_FragColor = vec4(vC.rgb,1.);
-        #include <colorspace_fragment>
-        gl_FragColor = vec4(gl_FragColor.rgb*a, a*COVER); }`,
+      vertexShader: `attribute vec4 aColor; attribute vec4 aInfo; attribute vec3 aVel; attribute float aSize; uniform float uScale; uniform vec3 uMove;
+        varying vec4 vC; varying vec4 vTurn; varying vec2 vAge;
+        void main(){
+          if (aSize <= 0.) { gl_PointSize = 1.; gl_Position = vec4(2.,2.,2.,1.); return; }
+          vec4 m = modelViewMatrix*vec4(position,1.); float z = max(.1,-m.z), px = aSize*uScale/z, mode = floor(aInfo.x/8.), thin = aInfo.w;
+          vec2 turn = vec2(cos(aInfo.y), sin(aInfo.y));
+          if (mode > 2.5) {
+            vec3 b = m.xyz - mat3(modelViewMatrix)*(aVel-uMove)*.028;
+            vec2 d = (m.xy/z - b.xy/max(.1,-b.z))*uScale; d.y = -d.y;
+            float l = length(d); turn = l > .5 ? d/l : vec2(1.,0.);
+            px = max(px, 1.6); l = min(l, px*8.+5.); thin = px/(px+l); px += l;
+          }
+          else if (mode > 1.5) {
+            vec3 b = m.xyz - mat3(modelViewMatrix)*(aVel-uMove)*.12;
+            vec2 d = (m.xy/z - b.xy/max(.1,-b.z))*uScale; d.y = -d.y;
+            float l = length(d); turn = l > .5 ? d/l : vec2(0.,-1.);
+            l = clamp(l, px*.35, px*1.5); thin = px/(px+l); px += l;
+          }
+          vC = aColor; vTurn = vec4(turn, thin, mode); vAge = vec2(aInfo.z, aInfo.x-mode*8.);
+          gl_PointSize = min(px, 230.); gl_Position = projectionMatrix*m;
+          /* a cloud has depth: bring it forward so that the ground does not slice it */
+          if (mode < .5 || mode == 2.) { vec4 f = projectionMatrix*vec4(m.xy, min(m.z+aSize*.9, -.2), 1.); gl_Position.z = f.z/f.w*gl_Position.w; } }`,
+      fragmentShader: `uniform sampler2D uMap; uniform float uDay; varying vec4 vC; varying vec4 vTurn; varying vec2 vAge;
+        void main(){
+          vec2 p = gl_PointCoord-.5, u = vTurn.xy, q = vec2(dot(p,u), dot(p,vec2(-u.y,u.x)));
+          float mode = floor(vTurn.w+.5), a, cover = 1.; vec3 col = vC.rgb;
+          if (mode > 2.5) {
+            /* a bright head with a tail behind it */
+            float w = vTurn.z*.5, d = length(vec2(q.x-clamp(q.x,-.5+w,.5-w), q.y))/w;
+            a = smoothstep(1.,.15,d)*mix(smoothstep(-.5,.45,q.x), 1., vTurn.z);
+            if (mode < 3.5) { col = mix(col, vec3(1.,.95,.82), smoothstep(.55,1.,a)*.75); cover = .6; }
+            else { col *= .75+.5*a; a *= .8; }
+          } else {
+            if (mode > 1.5) q.y /= vTurn.z; else q.x /= vTurn.z; if (max(abs(q.x),abs(q.y)) > .49) discard;
+            vec2 cell = vec2(mod(vAge.y,4.), floor(vAge.y/4.));
+            vec4 t = texture2D(uMap, (cell+.5+q)/vec2(4.,2.));
+            vec2 n = t.xy*2.-1.; float sun = dot(vec2(n.x*u.x-n.y*u.y, n.x*u.y+n.y*u.x), vec2(-.42,-.9));
+            float shade = t.b*1.25;
+            if (mode < .5) { a = min(1., 1.3*smoothstep(vAge.x*.45, vAge.x*.45+.72, t.a)); col *= shade*(.86+.36*sun); }
+            else if (mode < 1.5) { a = t.a; col *= shade*(.86+.5*sun); }
+            else {
+              float heat = (t.a*.55+.55*smoothstep(.5,.05,length(q)))*smoothstep(-.52,.2,q.x)*(1.2-vAge.x*.95); a = smoothstep(.08,.75,heat); cover = .4;
+              col = mix(vec3(.62,.045,.005), vec3(1.,.3,.025), smoothstep(.12,.55,heat)); col = mix(col, vec3(1.,.72,.2), smoothstep(.55,1.05,heat));
+            }
+          }
+          if (mode != 2. && mode != 3.) col *= uDay;
+          a *= vC.a; if (a < .01) discard; gl_FragColor = vec4(col,1.);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb*a, a*cover); }`,
     })
     this.points = new THREE.Points(g, m)
     this.points.frustumCulled = false
   }
-  emit(x, y, z, vx, vy, vz, color, size, life, grav = 0, alpha = 1) {
+  emit(x, y, z, vx, vy, vz, color, size, life, grav = 0, alpha = 1, kind = this.hot ? SPARK : size < 0.36 ? CLOD : PUFF) {
+    if (kind === PUFF && SKY.wet.value > 0 && this.earth?.includes(color)) {
+      /* wet earth does not blow away: it sprays */
+      if (Math.random() < 0.25 + SKY.wet.value * 0.3) {
+        kind = DROP
+        size = rand(0.035, 0.085)
+        life = rand(0.3, 0.6)
+        grav = 13
+        alpha = 0.75
+        vy += rand(1, 3.2)
+        color = this.water
+      } else {
+        size *= 0.8
+        alpha *= 1 - SKY.wet.value * 0.65
+      }
+    }
     const i = this.i
     this.i = (i + 1) % this.max
-    this.pos.set([x, y, z], i * 3)
-    this.vel.set([vx, vy, vz], i * 3)
+    const k = GRAINS[kind]
+    this.pos[i * 3] = x
+    this.pos[i * 3 + 1] = y
+    this.pos[i * 3 + 2] = z
+    this.vel[i * 3] = vx
+    this.vel[i * 3 + 1] = vy
+    this.vel[i * 3 + 2] = vz
     this.col[i * 4] = color.r
     this.col[i * 4 + 1] = color.g
     this.col[i * 4 + 2] = color.b
-    this.col[i * 4 + 3] = alpha
+    this.col[i * 4 + 3] = k.mode ? alpha : 0
+    this.info[i * 4] = k.mode * 8 + k.cell + Math.floor(Math.random() * k.cells)
+    this.info[i * 4 + 1] = Math.random() * TAU
+    this.info[i * 4 + 2] = 0
+    this.info[i * 4 + 3] = 1
+    this.turn[i] = (Math.random() - 0.5) * (k.mode === 1 ? 17 : 1.8)
+    this.kind[i] = kind
     this.base[i] = alpha
-    this.size[i] = size
+    this.big[i] = size
+    this.size[i] = k.grow ? size * (1 - k.grow * 0.42) : size
     this.life[i] = this.span[i] = life
     this.grav[i] = grav
   }
   update(dt) {
-    const drag = Math.exp(-1.4 * dt)
+    const drags = GRAINS.map((k) => Math.exp(-k.drag * dt))
     for (let i = 0; i < this.max; i++) {
       if (this.life[i] <= 0) continue
       this.life[i] -= dt
@@ -3958,16 +5183,25 @@ class Particles {
         continue
       }
       const j = i * 3
+      const n = i * 4
+      const kind = this.kind[i]
+      const drag = drags[kind]
+      const age = 1 - this.life[i] / this.span[i]
       this.vel[j] *= drag
       this.vel[j + 1] = this.vel[j + 1] * drag - this.grav[i] * dt
       this.vel[j + 2] *= drag
       this.pos[j] += this.vel[j] * dt
       this.pos[j + 1] += this.vel[j + 1] * dt
       this.pos[j + 2] += this.vel[j + 2] * dt
-      this.col[i * 4 + 3] = this.base[i] * Math.min(1, (this.life[i] / this.span[i]) * 1.6)
+      this.info[n + 1] += this.turn[i] * dt
+      this.info[n + 2] = age
+      if (kind === FROND || kind === BLADE) this.info[n + 3] = 0.3 + 0.7 * Math.abs(Math.cos(this.info[n + 1] * 1.6 + i))
+      const { grow, mode } = GRAINS[kind]
+      if (grow) this.size[i] = this.big[i] * (1 + grow * (Math.sqrt(age) * 0.95 - 0.42))
+      this.col[n + 3] = this.base[i] * Math.min(1, (1 - age) * 1.6) * (mode ? 1 : Math.min(1, age * 9))
     }
     const a = this.points.geometry.attributes
-    a.position.needsUpdate = a.aColor.needsUpdate = a.aSize.needsUpdate = true
+    a.position.needsUpdate = a.aVel.needsUpdate = a.aColor.needsUpdate = a.aInfo.needsUpdate = a.aSize.needsUpdate = true
   }
   clear() {
     this.life.fill(0)
@@ -3975,46 +5209,100 @@ class Particles {
   }
 }
 
+/* a flat ring that fades out on both sides */
+function softRing() {
+  const g = new THREE.RingGeometry(0.7, 1, 56, 4).rotateX(-Math.PI / 2)
+  const p = g.attributes.position
+  const col = new Float32Array(p.count * 4).fill(1)
+  for (let i = 0; i < p.count; i++) {
+    const t = (Math.hypot(p.getX(i), p.getZ(i)) - 0.7) / 0.3
+    col[i * 4 + 3] = Math.max(0, Math.sin(Math.pow(clamp(t, 0, 1), 1.7) * Math.PI))
+  }
+  return g.setAttribute('color', new THREE.BufferAttribute(col, 4))
+}
+
+/* split earth: branching cracks with a lit edge, on a crushed patch */
+function crackArt() {
+  return canvasTexture(512, 512, (c, w) => {
+    const r = seeded(905)
+    const dent = c.createRadialGradient(w / 2, w / 2, 8, w / 2, w / 2, w * 0.3)
+    dent.addColorStop(0, 'rgba(28,14,6,.75)')
+    dent.addColorStop(0.45, 'rgba(38,20,9,.4)')
+    dent.addColorStop(1, 'rgba(38,20,9,0)')
+    c.fillStyle = dent
+    c.fillRect(0, 0, w, w)
+    const lines = []
+    const run = (x, y, a, long, wide) => {
+      for (let d = 0; d < long;) {
+        const step = 7 + r() * 13
+        a += (r() - 0.5) * 0.95
+        const [nx, ny] = [x + Math.cos(a) * step, y + Math.sin(a) * step]
+        const k = wide * (1 - d / long)
+        lines.push([x, y, nx, ny, k + 0.5])
+        if (r() < 0.2 && wide > 2.2) run(nx, ny, a + (r() > 0.5 ? 0.8 : -0.8), long * (0.25 + r() * 0.3), k * 0.55)
+        ;[x, y] = [nx, ny]
+        d += step
+      }
+    }
+    for (let i = 0; i < 13; i++) run(w / 2, w / 2, (i / 13) * TAU + r() * 0.35, w * (0.26 + r() * 0.2), 4 + r() * 5)
+    c.lineCap = 'round'
+    for (const [dx, extra, paint] of [[1.8, 1.2, 'rgba(205,160,112,.5)'], [0, 1.4, 'rgba(48,24,10,.6)'], [0, 0, 'rgba(24,11,5,.92)']]) {
+      c.strokeStyle = paint
+      for (const [x, y, nx, ny, k] of lines) {
+        c.lineWidth = k + extra
+        c.beginPath()
+        c.moveTo(x + dx, y + dx)
+        c.lineTo(nx + dx, ny + dx)
+        c.stroke()
+      }
+    }
+  })
+}
+
+/* the prints of the left and right tyres, as two ribbons */
 class Trail {
   constructor(n = 80) {
     this.n = n
-    this.pos = new Float32Array(n * 6)
+    this.pos = new Float32Array(n * 12)
     const idx = []
-    for (let i = 0; i < n - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2)
+    for (let i = 0; i < n - 1; i++) for (const k of [0, 2]) {
+      const a = i * 4 + k
+      idx.push(a, a + 1, a + 4, a + 1, a + 5, a + 4)
+    }
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
     g.setIndex(idx)
-    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#7d8fd6', transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }))
+    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: '#2e1708', transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2 }))
     this.mesh.frustumCulled = false
     this.last = -1e9
   }
   reset(p) {
-    for (let i = 0; i < this.n * 2; i++) p.toArray(this.pos, i * 3)
+    for (let i = 0; i < this.n * 4; i++) p.toArray(this.pos, i * 3)
     this.mesh.geometry.attributes.position.needsUpdate = true
     this.last = -1e9
   }
   push(s, p, right, up, width) {
     const fresh = s - this.last > 0.9
     if (fresh) {
-      this.pos.copyWithin(6, 0, (this.n - 1) * 6)
+      this.pos.copyWithin(12, 0, (this.n - 1) * 12)
       this.last = s
     }
-    for (const [k, sgn] of [[0, -1], [3, 1]]) {
-      this.pos[k] = p.x + right.x * width * sgn + up.x * 0.06
-      this.pos[k + 1] = p.y + right.y * width * sgn + up.y * 0.06
-      this.pos[k + 2] = p.z + right.z * width * sgn + up.z * 0.06
-    }
+    ;[-0.62 - width, -0.62 + width, 0.62 - width, 0.62 + width].forEach((x, i) => {
+      this.pos[i * 3] = p.x + right.x * x + up.x * 0.06
+      this.pos[i * 3 + 1] = p.y + right.y * x + up.y * 0.06
+      this.pos[i * 3 + 2] = p.z + right.z * x + up.z * 0.06
+    })
     this.mesh.geometry.attributes.position.needsUpdate = true
   }
 }
 
 /* ============================================================================
    NATURE
-   Heavy detail (mountain range, snow relief, distant trees) is rendered once
+   Heavy detail (mountains, clouds, soil and grass, distant trees) is rendered once
    into textures when the game starts, so it costs almost nothing per frame.
 ============================================================================ */
 
-const FOG = '#d3b4e6'
+const FOG = '#cfe0e6'
 
 const FIELD_GLSL = `
   float hash21(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -4023,9 +5311,9 @@ const FIELD_GLSL = `
     return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y, du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx)); }`
 
 /* Draw something once and keep the result as a mip-mapped texture. */
-function bakeTexture(renderer, w, h, scene, camera, { srgb = false, repeat = false, samples = 0, clear = '#000000', anisotropy = 4 } = {}) {
+function bakeTexture(renderer, w, h, scene, camera, { srgb = false, repeat = false, samples = 0, clear = '#000000', anisotropy = 4, type = THREE.UnsignedByteType } = {}) {
   const colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
-  const first = new THREE.WebGLRenderTarget(w, h, { samples, colorSpace, generateMipmaps: !samples, minFilter: samples ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter })
+  const first = new THREE.WebGLRenderTarget(w, h, { samples, colorSpace, type, generateMipmaps: !samples, minFilter: samples ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter })
   const oldColor = renderer.getClearColor(new THREE.Color())
   const oldAlpha = renderer.getClearAlpha()
   const draw = (target, sc, cam) => {
@@ -4067,6 +5355,7 @@ function screenPass(fragmentShader, uniforms = {}) {
 const PEAK_LOW = -0.25
 const PEAK_HIGH = 0.42
 
+const VOLCANO = { x: 70, z: -770, high: 292 }
 function bakePeaks(renderer) {
   const around = 1440
   const deep = 120
@@ -4094,7 +5383,12 @@ function bakePeaks(renderer) {
       for (int i = 0; i < 10; i++) { if (i >= octaves) break; vec3 n = noised(p); d += n.yz; a += b*n.x/(1.+dot(d,d)); b *= .5; p = TURN*p*2.; }
       float r = length(w), swell = noised(w*.0021+7.).x;
       float rise = smoothstep(400.,820.,r)*(1.-.45*smoothstep(860.,1000.,r));
-      return -96. + rise*(38.+300.*swell*swell+pow(max(a,0.),1.5)*(62.+70.*swell)); }`
+      float hills = -96. + rise*(64.+150.*swell*swell+pow(max(a,0.),1.35)*(34.+30.*swell));
+      /* the volcano: steep at the crater, running out into a long skirt, cut by gullies */
+      vec2 q = w-vec2(${VOLCANO.x.toFixed(1)}, ${VOLCANO.z.toFixed(1)}); float far = length(q), k = max(0., 1.-far/470.);
+      float gully = noised(vec2(atan(q.y,q.x)*9., far*.006)).x-.5;
+      float cone = -96. + ${(VOLCANO.high + 96).toFixed(1)}*min(pow(k,2.15), .955) + gully*26.*k*smoothstep(0.,.12,1.-k);
+      return max(hills*mix(1.,.62,smoothstep(.0,.3,k)), cone); }`
   const mat = new THREE.ShaderMaterial({
     side: THREE.DoubleSide,
     uniforms: { uFog: { value: new THREE.Color(FOG) } },
@@ -4109,13 +5403,17 @@ function bakePeaks(renderer) {
         for (int i = 1; i < 11; i++) { float t = float(i*i)*1.9; shade = min(shade, 1.-smoothstep(-2., 9., land(w+L.xz*t, 6)-(h+L.y*t))); }
         float grain = noised(w*.21).x, fine = noised(w*.9+h*.3).x;
         float strata = noised(vec2(h*.16+grain*1.5, dot(w,vec2(.012,.009)))).x;
-        vec3 rock = mix(vec3(.13,.115,.13), vec3(.33,.28,.27), strata*.65+fine*.35);
-        float snow = smoothstep(.52,.68, n.y+(grain-.5)*.24+(fine-.5)*.12+smoothstep(60.,260.,h)*.06);
-        vec3 col = mix(rock, vec3(.88,.9,.97), snow);
-        float wood = smoothstep(18.,-22., h+(grain-.5)*50.)*smoothstep(.42,.6,n.y)*smoothstep(.3,.62,noised(w*1.3).x+noised(w*.05).x*.35);
-        col = mix(col, vec3(.045,.075,.075), wood*.85);
+        vec3 rock = mix(vec3(.13,.075,.05), vec3(.33,.2,.12), strata*.65+fine*.35);
+        /* ash and old lava round the crater */
+        float ash = smoothstep(120.,215.,h+(grain-.5)*70.);
+        rock = mix(rock, mix(vec3(.075,.06,.055), vec3(.2,.155,.135), strata*.45+fine*.55), ash);
+        vec3 col = rock;
+        float meadow = smoothstep(232.,140.,h+(grain-.5)*90.)*smoothstep(.26,.5,n.y);
+        col = mix(col, mix(vec3(.06,.13,.02), vec3(.17,.25,.05), fine), meadow*.92);
+        float wood = smoothstep(150.,40., h+(grain-.5)*80.)*smoothstep(.3,.5,n.y)*smoothstep(.34,.62,noised(w*1.3).x+noised(w*.05).x*.35);
+        col = mix(col, vec3(.026,.07,.022), wood*.8);
         float sun = max(dot(n,L),0.)*shade;
-        vec3 lit = col*(vec3(2.05,1.34,.92)*sun + mix(vec3(.2,.17,.34),vec3(.4,.4,.72),n.y*.5+.5)*.92);
+        vec3 lit = col*(vec3(2.05,1.72,1.32)*sun + mix(vec3(.3,.22,.18),vec3(.42,.5,.66),n.y*.5+.5)*.95);
         float r = length(w);
         float haze = 1.-exp(-max(r-330.,0.)*.0011); haze = mix(haze, 1., smoothstep(70.,-55.,h)*.96);
         gl_FragColor = vec4(mix(lit, uFog, clamp(haze,0.,1.)), 1.); }`,
@@ -4125,63 +5423,147 @@ function bakePeaks(renderer) {
   mesh.frustumCulled = false
   scene.add(mesh)
   const w = Math.min(6144, renderer.capabilities.maxTextureSize)
-  const out = bakeTexture(renderer, w, Math.round(w * 0.125), scene, new THREE.Camera(), { srgb: true, samples: 4, clear: '#b79bcf' })
+  const out = bakeTexture(renderer, w, Math.round(w * 0.125), scene, new THREE.Camera(), { srgb: true, samples: 4, clear: '#c9ae8c' })
   geo.dispose()
   mat.dispose()
   return out
 }
 
-/* ---------- snow: normals for groomed corduroy (rg) and wind-packed powder (ba) ---------- */
+/* ---------- ground: normals for the ridden trail (rg) and for turf (ba), and a second sheet with
+   their colouring: soil grit (r), blades of grass (g), pebbles (b) and, in the last channel, the shade of
+   each pebble, or how deep a crack in the clay is ---------- */
 
-const SNOW_TILE = 12
+const SOIL_TILE = 12
 
-function bakeSnow(renderer) {
-  const pass = screenPass(`varying vec2 vP;
+const SOIL_GLSL = `varying vec2 vP;
     float hash21(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     float tn(vec2 p, vec2 per){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
       float a = hash21(mod(i,per)), b = hash21(mod(i+vec2(1,0),per)), c = hash21(mod(i+vec2(0,1),per)), d = hash21(mod(i+vec2(1,1),per));
       return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
     float n(vec2 p, float x, float y){ return tn(p*vec2(x,y), vec2(x,y)); }
-    float track(vec2 p, float at, float phase){ float x = at+.055*sin(6.28318*(p.y+phase))+.02*sin(6.28318*(2.*p.y+phase*3.));
-      float d = abs(fract(p.x-x+.5)-.5)*${SNOW_TILE}.; return -smoothstep(.17,.1,d)*.075+smoothstep(.1,0.,abs(d-.2))*.04; }
-    float groomed(vec2 p){ float worn = smoothstep(.42,.68, n(p,5.,3.)*.6+n(p+.37,13.,9.)*.4);
-      float comb = pow(.5+.5*sin(6.28318*(p.x*72.+n(p,6.,4.)*.7)), .7);
-      return comb*.034*(1.-worn*.85) + n(p,60.,44.)*.03*(.35+worn) + n(p,170.,150.)*.011 + n(p,11.,7.)*.09 + track(p,.22,.1)+track(p,.61,.55)+track(p,.83,.3); }
-    float powder(vec2 p){ vec2 q = p+vec2(n(p,4.,4.),n(p+.5,4.,4.))*.05;
-      float ripple = 1.-abs(2.*n(q,9.,34.)-1.);
-      return n(p,5.,5.)*.34 + ripple*ripple*.085 + n(p,34.,46.)*.05 + n(p,120.,130.)*.018 + n(p,260.,260.)*.006; }
-    void main(){ float e = 1./1024.; vec2 x = vec2(e,0.), y = vec2(0.,e); float k = 1./(2.*e*${SNOW_TILE}.);
-      vec2 a = vec2(groomed(vP+x)-groomed(vP-x), groomed(vP+y)-groomed(vP-y))*k;
-      vec2 b = vec2(powder(vP+x)-powder(vP-x), powder(vP+y)-powder(vP-y))*k;
-      gl_FragColor = vec4(clamp(a*.5,-.5,.5)+.5, clamp(b*.5,-.5,.5)+.5); }`)
-  const out = bakeTexture(renderer, 1024, 1024, pass.scene, pass.camera, { repeat: true, anisotropy: 4 })
-  pass.dispose()
-  return out
+    /* scattered stones: how far inside the nearest one, 0 outside */
+    vec2 stones(vec2 p, float per, float share){ vec2 q = p*per, i = floor(q); float best = 0., tone = 0.;
+      for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 c = i+vec2(x,y), k = mod(c,vec2(per)); float h = hash21(k+7.); if (h > share) continue;
+        vec2 at = c+.2+.6*vec2(hash21(k+31.), hash21(k+57.)); vec2 d = (q-at)*vec2(1.,.75+.5*hash21(k+83.)); float w = 1.-length(d)/(.16+.3*h/share); if (w > best) { best = w; tone = hash21(k+113.); } }
+      return vec2(min(best,1.), tone); }
+    /* sun-baked clay: the gaps between crooked plates, only where the ground has dried out */
+    float cracks(vec2 p, float per){ vec2 q = p*per+vec2(n(p,24.,24.),n(p+.5,24.,24.))*.8, i = floor(q); float a = 9., b = 9.;
+      for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 c = i+vec2(x,y), k = mod(c,vec2(per)); float d = length(q-c-.15-.7*vec2(hash21(k+3.), hash21(k+41.))); if (d < a) { b = a; a = d; } else b = min(b, d); }
+      return smoothstep(.055,.0,b-a)*smoothstep(.56,.74,n(p+.21,4.,3.)*.65+n(p+.6,11.,9.)*.35)*(.45+.55*n(p,33.,31.)); }
+    /* dead needles and bits of bark, thin strokes lying every way */
+    float litter(vec2 p, float per){ vec2 q = p*per, i = floor(q); float best = 0.;
+      for (int y = -1; y < 2; y++) for (int x = -1; x < 2; x++) { vec2 c = i+vec2(x,y), k = mod(c,vec2(per)); float t = hash21(k+19.)*6.283; vec2 d = q-c-vec2(hash21(k+5.), hash21(k+23.)); d = mat2(cos(t),sin(t),-sin(t),cos(t))*d;
+        best = max(best, smoothstep(.07,.03,abs(d.y))*smoothstep(.62,.5,abs(d.x))); }
+      return best; }
+    /* a tyre rut: two shoulders and the print of the knobs */
+    float rut(vec2 p, float at, float phase){ float x = at+.055*sin(6.28318*(p.y+phase))+.02*sin(6.28318*(2.*p.y+phase*3.));
+      float d = (fract(p.x-x+.5)-.5)*${SOIL_TILE}., a = abs(d), inside = smoothstep(.17,.1,a);
+      float knobs = step(.45, fract(p.y*72.+step(0.,d)*.5))*smoothstep(.13,.1,a)*smoothstep(.015,.035,a);
+      return -inside*.07+knobs*.03+smoothstep(.12,0.,abs(a-.21))*.04; }
+    float blades(vec2 p){ vec2 q = p+vec2(n(p,9.,9.),n(p+.5,9.,9.))*.03; return n(q,190.,46.)*.5+n(q+.3,120.,150.)*.3+n(q,260.,90.)*.2; }`
+
+function bakeSoil(renderer) {
+  const draw = (body) => {
+    const pass = screenPass(`${SOIL_GLSL} void main(){ ${body} }`)
+    const out = bakeTexture(renderer, 1536, 1536, pass.scene, pass.camera, { repeat: true, anisotropy: 4 })
+    pass.dispose()
+    return out
+  }
+  /* rg: height of the trail and of the turf */
+  const shape = screenPass(`${SOIL_GLSL} void main(){ vec2 p = vP; float worn = smoothstep(.4,.66, n(p,5.,3.)*.6+n(p+.37,13.,9.)*.4);
+    float trail = n(p,11.,7.)*.12 + n(p,26.,40.)*.045 + n(p,70.,64.)*.03*(.4+worn) + n(p,190.,180.)*.014
+      + sqrt(stones(p,52.,.16).x)*.04 + sqrt(stones(p+.4,21.,.06).x)*.085 + sqrt(stones(p+.7,120.,.2).x)*.014 - cracks(p,54.)*.03
+      + rut(p,.12,.1)+rut(p,.31,.55)+rut(p,.55,.3)+rut(p,.8,.8);
+    float turf = n(p,6.,6.)*.36 + n(p,22.,24.)*.16 + blades(p)*.075 + sqrt(stones(p+.2,17.,.08).x)*.12 + litter(p,46.)*.02;
+    gl_FragColor = vec4(trail, turf, 0., 1.); }`)
+  const height = bakeTexture(renderer, 1536, 1536, shape.scene, shape.camera, { repeat: true, type: THREE.HalfFloatType })
+  shape.dispose()
+  const slope = screenPass(`uniform sampler2D uHigh; varying vec2 vP; void main(){ float e = 1./1536.; vec2 x = vec2(e,0.), y = vec2(0.,e);
+    vec4 d = vec4(textureLod(uHigh,vP+x,0.).rg-textureLod(uHigh,vP-x,0.).rg, textureLod(uHigh,vP+y,0.).rg-textureLod(uHigh,vP-y,0.).rg)/(2.*e*${SOIL_TILE}.);
+    gl_FragColor = clamp(d.xzyw*.5,-.5,.5)+.5; }`, { uHigh: { value: height.texture } })
+  const relief = bakeTexture(renderer, 1536, 1536, slope.scene, slope.camera, { repeat: true })
+  slope.dispose()
+  height.dispose()
+  return {
+    relief,
+    grain: draw(`float rut4 = min(min(rut(vP,.12,.1),rut(vP,.31,.55)),min(rut(vP,.55,.3),rut(vP,.8,.8)));
+      float soil = n(vP,5.,4.)*.3 + n(vP,16.,13.)*.2 + n(vP,60.,54.)*.22 + n(vP,200.,190.)*.28 + rut4*2.2;
+      float grass = mix(.75*blades(vP)+.35*n(vP,24.,26.), .92, litter(vP,46.)*.55);
+      vec2 a = stones(vP+.4,21.,.06), b = stones(vP,52.,.16); float big = smoothstep(0.,.14,a.x), small = smoothstep(.0,.25,b.x)*.85;
+      gl_FragColor = vec4(soil, grass, max(small, big), big > .05 ? a.y : small > .05 ? b.y : 1.-cracks(vP,54.));`),
+  }
 }
 
-function snowMaterial(relief) {
+function groundMaterial({ relief, grain }) {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true })
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uRelief = { value: relief }
+    sh.uniforms.uRelief = { value: relief.texture }
+    sh.uniforms.uGrain = { value: grain.texture }
+    sh.uniforms.uTime = FUR_TIME
+    sh.uniforms.uWet = SKY.wet
+    sh.uniforms.uRain = SKY.rain
+    sh.uniforms.uTone = SKY.tone
+    sh.uniforms.uFlash = SKY.flash
+    /* aCover = [ridden trail, bare rock]; whatever is neither is grass */
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec3 aSide; attribute float aGroom; varying vec3 vSide; varying vec3 vPlace; varying vec2 vSnow; varying float vGroom;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSide = normalMatrix*aSide; vPlace = position; vSnow = uv; vGroom = aGroom;')
+      .replace('#include <common>', '#include <common>\nattribute vec3 aSide; attribute vec2 aCover; varying vec3 vSide; varying vec3 vPlace; varying vec2 vSoil; varying vec2 vCover;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSide = normalMatrix*aSide; vPlace = position; vSoil = uv; vCover = aCover;')
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>
-        uniform sampler2D uRelief; varying vec3 vSide; varying vec3 vPlace; varying vec2 vSnow; varying float vGroom;
-        float spark(vec3 p){ p = fract(p*.1031); p += dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }`)
+      .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uWet; uniform float uRain; uniform vec3 uTone; uniform float uFlash; float pool = 0.; vec2 rings = vec2(0.);\nuniform sampler2D uRelief; uniform sampler2D uGrain; varying vec3 vSide; varying vec3 vPlace; varying vec2 vSoil; varying vec2 vCover;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        /* walls take their texture along the face, everything else from above */
+        vec2 lay = vCover.y > .5 ? vec2(vSoil.y, vPlace.y/${SOIL_TILE}.) : vSoil;
+        vec4 grit = texture2D(uGrain, lay); vec3 wide = texture2D(uGrain, lay*.137+.31).rgb;
+        /* right under the camera a finer grain takes over, so the soil never turns into a blur */
+        float closeUp = smoothstep(17., 5., vViewPosition.z);
+        float dust = closeUp > 0. ? (texture2D(uGrain, lay*4.7+.17).r-.5)*closeUp : 0.;
+        /* grass creeps over the edge of the trail in tufts, and rock breaks through it in patches */
+        float path = smoothstep(.36, .6, vCover.x + (grit.g-.5)*.5 + (wide.g-.5)*.7);
+        float bare = smoothstep(.4, .6, vCover.y + (wide.r-.5)*.9);
+        vec3 soil = diffuseColor.rgb*(.5 + grit.r*1.04 + (wide.r-.5)*.75 + dust*.8);
+        /* damp hollows are darker and redder, high spots are bleached and dusty */
+        soil *= mix(vec3(.66,.58,.54), vec3(1.), smoothstep(.3,.5,wide.r+(grit.r-.5)*.3));
+        soil = mix(soil, vec3(.36,.225,.13)*(.55+.9*grit.r+dust), smoothstep(.54,.74,wide.r+(grit.r-.5)*.25)*.55);
+        float plate = 1.-step(.08, grit.b);
+        soil *= 1.-(1.-grit.a)*plate*.6;
+        /* pebbles: grey granite, red sandstone and pale quartz */
+        vec3 pebble = mix(vec3(.17,.15,.135), vec3(.33,.17,.095), smoothstep(.25,.5,grit.a)); pebble = mix(pebble, vec3(.46,.38,.29), smoothstep(.62,.9,grit.a));
+        soil = mix(soil, pebble*(.55+.75*grit.r+dust), grit.b*.82);
+        vec3 grass = diffuseColor.rgb*(.17 + grit.g*1.4 + dust*.35)*(.7+wide.g*.6);
+        grass = mix(grass, vec3(.42,.34,.1)*(.4+grit.g), smoothstep(.5,.76,wide.r)*.6); grass *= vec3(1.02,.89,1.12);
+        /* bare humus with rust-coloured needles shows through where the turf is thin, and all along its edge */
+        float thin = max(smoothstep(.5,.3,wide.g+(grit.g-.5)*.35), smoothstep(.95,.62,path)*smoothstep(.0,.34,path));
+        grass = mix(grass, mix(vec3(.055,.034,.018), vec3(.3,.15,.055), smoothstep(.5,.9,grit.g))*(.6+grit.r*.8), thin*.8);
+        /* sandstone in level beds */
+        float bed = vPlace.y*.62 + wide.r*3.2, layer = .5+.5*sin(bed*1.9+sin(bed*.61)*2.2);
+        vec3 stone = mix(vec3(.2,.085,.045), vec3(.55,.31,.18), layer*.75+grit.r*.25)*(.45+grit.r*.95);
+        diffuseColor.rgb = mix(mix(grass, soil, path), stone, bare);
+        if (uWet > 0.) {
+          pool = smoothstep(.45-.12*(1.-uWet), .27-.12*(1.-uWet), wide.r+(grit.r-.5)*.05+grit.b*.1)*path*(1.-bare)*smoothstep(80.,45.,vViewPosition.z);
+          diffuseColor.rgb *= mix(1., mix(.78,.56,path), uWet);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.085,.05,.03), pool*.72);
+          float close = smoothstep(34., 12., vViewPosition.z)*uRain;
+          if (close > 0.) for (int i = 0; i < 2; i++) {
+            /* each drop opens one ring and is gone */
+            vec2 q = vPlace.xz*(1.5+float(i)*.7)+float(i)*3.7, c = floor(q); vec3 h = fract(vec3(c.xyx)*vec3(.1031,.1030,.0973)); h += dot(h, h.yzx+33.33);
+            float t = uTime*1.5+fract((h.x+h.y)*h.z), age = fract(t); vec2 o = fract(vec2((h.x+h.z)*h.y, (h.y+h.z)*h.x)+floor(t)*vec2(.37,.61))*.5+.25;
+            vec2 d = fract(q)-o; float l = length(d)+1e-4, w = (l-age*.24)*34.;
+            rings += d/l*sin(w)*exp(-w*w*.12)*(1.-age)*close;
+          }
+        }`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        if (uWet > 0.) {
+          /* a film of water everywhere, a mirror in the puddles */
+          float graze = 1.-max(dot(normal, normalize(vViewPosition)), 0.), film = pow(graze, 4.);
+          reflectedLight.directDiffuse += (uTone*1.05+vec3(.45,.5,.6)*uFlash)*(film*(.16*path+.03)*uWet*(1.-bare) + pool*(.1+.62*pow(graze, 2.6)) + pool*(rings.x+rings.y)*.35);
+        }`)
       .replace('#include <normal_fragment_maps>', `
-        vec4 near = texture2D(uRelief, vSnow), wide = texture2D(uRelief, vSnow*.173+.31);
-        vec2 slope = (mix(near.zw, near.xy, vGroom)-.5)*2. + (wide.zw-.5)*mix(1.5,.8,vGroom);
+        vec3 flat_ = normal;
+        vec4 near = texture2D(uRelief, lay), away = texture2D(uRelief, lay*.173+.31);
+        vec2 slope = (mix(near.zw, near.xy, path)-.5)*2. + (away.zw-.5)*mix(1.5,.8,path);
         vec3 side = normalize(vSide-normal*dot(vSide,normal)), along = cross(normal, side);
-        normal = normalize(normal - side*slope.x*.8 - along*slope.y*.8);`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-        vec3 ray = normalize(vPlace-cameraPosition), up = inverseTransformDirection(normal, viewMatrix);
-        float graze = pow(1.-max(dot(-ray,up),0.),4.), ahead = max(dot(ray,vec3(.302,.16,-.94)),0.);
-        totalEmissiveRadiance += vec3(1.,.55,.36)*graze*ahead*ahead*.2;
-        float close = smoothstep(26.,5.,vViewPosition.z);
-        if (close > 0.) { float g = spark(floor(vPlace*34.));
-          totalEmissiveRadiance += vec3(1.,.96,.9)*step(.986,g)*pow(max(0.,sin(g*4000.+dot(ray,vec3(61.,83.,47.)))),10.)*close*.9; }`)
+        normal = normalize(normal - (side*slope.x + along*slope.y)*(1.05+bare*.4) + vec3(0.,(layer-.5)*.55*bare,0.));
+        if (uWet > 0.) normal = normalize(mix(normal, flat_, pool*.94) + (side*rings.x+along*rings.y)*(.12+pool*.3));`)
   }
   return m
 }
@@ -4191,167 +5573,288 @@ function snowMaterial(relief) {
 const TREE_H = 7.4
 const TREE_W = 5.4
 
-/* One snowy spruce bough seen from above, with a strip of bark along the bottom edge. */
-function boughTexture() {
-  return canvasTexture(512, 512, (c, w) => {
+/* One sheet for everything that grows: ringed trunk along the bottom, above it a coconut frond, a banana leaf and
+   a spray of broad leaves, each lying on its side with the stem on the left. */
+const LEAF = { frond: [0.248, 0.122], banana: [0.502, 0.112], spray: [0.81, 0.17] }
+function leafTexture() {
+  return canvasTexture(1024, 1024, (c, w) => {
     const r = seeded(515)
-    const mid = 224
-    const twigs = []
-    const twig = (x, y, a, len) => {
-      twigs.push([x, y, a, len])
-      c.strokeStyle = '#3a2a20'
-      c.lineWidth = 3
+    const stroke = (color, wide, ...p) => {
+      c.strokeStyle = color
+      c.lineWidth = wide
       c.beginPath()
-      c.moveTo(x, y)
-      c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len)
+      c.moveTo(p[0], p[1])
+      c.quadraticCurveTo(p[2], p[3], p[4], p[5])
       c.stroke()
     }
+    /* frond: a hundred narrow leaflets a side, folded back along the rib */
     c.lineCap = 'round'
-    twig(0, mid, 0, 490)
-    for (let i = 0; i < 34; i++) {
-      const t = (i + 0.3) / 34
-      const side = i % 2 ? 1 : -1
-      const len = 205 * Math.pow(1 - t, 0.62) * smooth(-0.12, 0.16, t) * (0.8 + r() * 0.3)
-      const a = side * (0.95 - t * 0.35 + (r() - 0.5) * 0.2)
-      twig(t * 480, mid, a, len)
-      for (let j = 1; j < 4; j++) if (len > 60) twig(t * 480 + Math.cos(a) * len * j * 0.24, mid + Math.sin(a) * len * j * 0.24, a - side * 0.62 * (j % 2 ? 1 : -1), len * 0.34 * (1.15 - j * 0.2))
+    for (const pass of [0, 1]) for (let i = 0; i < 104; i++) for (const side of [-1, 1]) {
+      const t = (i + r() * 0.5) / 104
+      const x = 30 + t * 930
+      const long = 122 * Math.pow(Math.sin(Math.PI * (0.16 + 0.8 * t)), 0.6) * (0.86 + r() * 0.14)
+      const back = 34 + 70 * t
+      const g = 92 + r() * 66 + pass * 22
+      stroke(r() < 0.05 ? '#a88f3c' : `rgb(${g * 0.62 | 0},${g | 0},${g * 0.2 | 0})`, pass ? 4.5 : 9, x, 770, x + back * 0.35, 770 + side * long * 0.6, Math.min(1016, x + back), 770 + side * long)
     }
-    for (const [x, y, a, len] of twigs) {
-      for (let d = 4; d < len; d += 3.2) {
-        for (const side of [-1, 1]) {
-          const b = a + side * (0.55 + r() * 0.5)
-          const n = 13 + r() * 9
-          const px = x + Math.cos(a) * d
-          const py = y + Math.sin(a) * d
-          const g = 34 + r() * 46
-          c.strokeStyle = `rgb(${g * 0.5 | 0},${g | 0},${g * 0.72 | 0})`
-          c.lineWidth = 1.7 + r()
-          c.beginPath()
-          c.moveTo(px, py)
-          c.lineTo(px + Math.cos(b) * n, py + Math.sin(b) * n)
-          c.stroke()
-        }
-      }
+    stroke('#b9b45a', 9, 0, 770, 500, 770, 985, 770)
+    stroke('#8a8a3a', 3, 0, 774, 500, 774, 985, 773)
+    /* banana: one wide blade with parallel veins, torn at the edge by the wind */
+    const edge = (t) => 108 * Math.pow(Math.sin(Math.PI * Math.pow(0.03 + 0.96 * t, 0.86)), 0.42)
+    const leaf = c.createLinearGradient(0, 398, 0, 622)
+    for (const [at, color] of [[0, '#5f9a24'], [0.42, '#86bd38'], [0.5, '#d4de8a'], [0.58, '#7fb733'], [1, '#568f20']]) leaf.addColorStop(at, color)
+    c.fillStyle = leaf
+    c.beginPath()
+    c.moveTo(20, 510)
+    for (let i = 0; i <= 90; i++) c.lineTo(20 + i * 11, 510 - edge(i / 90))
+    for (let i = 90; i >= 0; i--) c.lineTo(20 + i * 11, 510 + edge(i / 90))
+    c.fill()
+    for (let i = 0; i < 230; i++) {
+      const x = 30 + r() * 970
+      const side = r() > 0.5 ? 1 : -1
+      stroke(r() > 0.5 ? 'rgba(40,86,16,.34)' : 'rgba(196,226,120,.3)', 1.4 + r() * 1.6, x, 510, x + 14, 510 + side * 55, x + 26, 510 + side * 110)
     }
-    for (const [x, y, a, len] of twigs) {
-      if (r() < 0.12) continue
-      const reach = len * (0.65 + r() * 0.32)
-      for (let d = 0; d < reach; d += 4) {
-        const px = x + Math.cos(a) * d + (r() - 0.5) * 9
-        const py = y + Math.sin(a) * d + (r() - 0.5) * 9
-        const size = (4 + r() * 8) * (1 - (d / len) * 0.4)
-        c.fillStyle = r() < 0.35 ? '#c6d2ec' : r() < 0.5 ? '#e4eaf8' : '#fafcff'
-        c.beginPath()
-        c.ellipse(px, py, size, size * 0.72, a, 0, TAU)
-        c.fill()
-      }
+    c.globalCompositeOperation = 'destination-out'
+    for (let i = 0; i < 26; i++) {
+      const x = 90 + r() * 860
+      const side = r() > 0.5 ? 1 : -1
+      const deep = 40 + r() * 52
+      c.beginPath()
+      c.moveTo(x + 24, 510 + side * 116)
+      c.lineTo(x + 24 - deep * 0.2, 510 + side * (112 - deep))
+      c.lineTo(x + 36 + r() * 10, 510 + side * 116)
+      c.fill()
     }
-    c.clearRect(0, 456, w, 56)
-    c.fillStyle = '#4b3a30'
-    c.fillRect(0, 464, w, 48)
-    for (let i = 0; i < 420; i++) {
-      c.fillStyle = ['#2c211b', '#6a5546', '#3a2c24', '#8d7a6c'][i % 4]
-      c.globalAlpha = 0.6
-      c.fillRect(r() * w, 464 + r() * 48, 6 + r() * 26, 1 + r() * 2.4)
+    c.globalCompositeOperation = 'source-over'
+    stroke('#dfe6a0', 9, 0, 510, 500, 510, 1000, 510)
+    /* spray: glossy pointed leaves crowding round a few twigs */
+    for (let i = 0; i < 330; i++) {
+      const t = Math.sqrt(r())
+      const a = (r() - 0.5) * 2.1
+      const x = 130 + Math.cos(a) * t * 760
+      const y = clamp(195 + Math.sin(a) * t * 200, 44, 346)
+      const turn = a * 0.8 + (r() - 0.5) * 1.5
+      const g = 70 + r() * 88
+      const long = 40 + r() * 34
+      c.save()
+      c.translate(x, y)
+      c.rotate(turn)
+      c.fillStyle = r() < 0.05 ? '#a0803a' : `rgb(${g * 0.62 | 0},${g | 0},${g * 0.26 | 0})`
+      c.beginPath()
+      c.moveTo(-long, 0)
+      c.quadraticCurveTo(0, -17, long, 0)
+      c.quadraticCurveTo(0, 17, -long, 0)
+      c.fill()
+      c.strokeStyle = 'rgba(214,232,150,.45)'
+      c.lineWidth = 1.6
+      c.beginPath()
+      c.moveTo(-long, 0)
+      c.lineTo(long, 0)
+      c.stroke()
+      c.restore()
     }
-    c.globalAlpha = 1
+    /* trunk: pale grey with the scars old fronds leave behind */
+    c.fillStyle = '#8f8270'
+    c.fillRect(0, 922, w, 102)
+    for (let x = 0; x < w; x += 15 + r() * 9) {
+      c.fillStyle = 'rgba(52,42,32,.62)'
+      c.fillRect(x, 922, 3 + r() * 3, 102)
+      c.fillStyle = 'rgba(214,204,184,.34)'
+      c.fillRect(x + 6, 922, 5, 102)
+    }
+    for (let i = 0; i < 900; i++) {
+      c.fillStyle = ['rgba(60,48,38,.3)', 'rgba(196,186,166,.26)', 'rgba(104,112,74,.24)'][i % 3]
+      c.fillRect(r() * w, 922 + r() * 100, 6 + r() * 26, 1.5 + r() * 2)
+    }
   })
 }
 
-function spruceGeometry(seed, spread) {
+/* Builds a plant from trunks, leaves that bend under their own weight, and nuts. */
+function sprout(seed) {
   const r = seeded(seed)
   const pos = []
   const nor = []
   const uv = []
   const col = []
   const idx = []
-  const put = (x, y, z, u, v, shade, nx, ny, nz) => {
+  const put = (x, y, z, u, v, shade, nx, ny, nz, tint = [1, 1, 1]) => {
     pos.push(x, y, z)
-    const l = Math.hypot(nx, ny, nz)
+    const l = Math.hypot(nx, ny, nz) || 1
     nor.push(nx / l, ny / l, nz / l)
     uv.push(u, v)
-    col.push(shade, shade, shade)
+    col.push(shade * tint[0], shade * tint[1], shade * tint[2])
     return pos.length / 3 - 1
   }
-  for (let j = 0; j <= 4; j++) for (let i = 0; i <= 7; i++) {
-    const a = (i / 7) * TAU
-    const t = j / 4
-    const rad = lerp(0.2, 0.012, Math.sqrt(t)) * (j ? 1 : 1.35)
-    put(Math.cos(a) * rad, t * TREE_H * 0.96 - 0.3, Math.sin(a) * rad, t * 0.98 + 0.01, 0.015 + (i / 7) * 0.06, 0.75, Math.cos(a), 0.1, Math.sin(a))
-    if (j < 4 && i < 7) {
-      const k = j * 8 + i
-      idx.push(k, k + 8, k + 1, k + 1, k + 8, k + 9)
-    }
-  }
-  const whorls = 20
-  for (let w = 0; w < whorls; w++) {
-    const t = w / (whorls - 1)
-    const n = Math.round(lerp(7, 5, t))
-    const turn = r() * TAU
-    for (let b = 0; b < n; b++) {
-      const a = turn + ((b + (r() - 0.5) * 0.5) / n) * TAU
-      const len = (spread * Math.pow(1 - t, 0.74) + 0.3) * (0.78 + r() * 0.36)
-      const y0 = lerp(0.95, TREE_H - 0.3, Math.pow(t, 0.9)) + (r() - 0.5) * 0.16
-      const lift = lerp(-0.12, 0.62, t * t) + (r() - 0.5) * 0.16
-      const sag = lerp(0.42, 0.1, t)
-      const ca = Math.cos(a)
-      const sa = Math.sin(a)
-      const wide = len * 0.4 + 0.1
+  return {
+    r,
+    /* spine(t) gives the middle of the trunk, girth(t) its radius */
+    trunk(spine, girth, tint, rows = 8, N = 8, wrap = 3) {
       const first = pos.length / 3
-      for (let i = 0; i <= 2; i++) {
-        const u = i / 2
-        const d = u * len
-        const y = y0 + d * lift - u * u * sag * len
-        const half = wide * [0.75, 1.05, 0.7][i]
-        for (const side of [-1, 0, 1]) {
-          const x = ca * d - sa * side * half
-          const z = sa * d + ca * side * half
-          put(x, y - Math.abs(side) * half * 0.42, z, 0.02 + u * 0.95, 0.5625 + side * 0.41, lerp(0.55, 1.25, u) * lerp(0.9, 1.06, t), ca * 0.75 - sa * side * 0.35, 0.72, sa * 0.75 + ca * side * 0.35)
+      for (let j = 0; j <= rows; j++) for (let i = 0; i <= N; i++) {
+        const a = (i / N) * TAU
+        const t = j / rows
+        const [x, y, z] = spine(t)
+        put(x + Math.cos(a) * girth(t), y, z + Math.sin(a) * girth(t), t * wrap, 0.012 + (i / N) * 0.072, lerp(0.72, 1.02, t), Math.cos(a), 0.12, Math.sin(a), tint)
+        if (j < rows && i < N) {
+          const k = first + j * (N + 1) + i
+          idx.push(k, k + N + 1, k + 1, k + 1, k + N + 1, k + N + 2)
         }
       }
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+    },
+    /* a leaf leaving at angle el above the horizon and curving down by bend on the way */
+    leaf([x, y, z], a, el, bend, len, wide, fold, [mid, half], tint, { n = 5, roll = 0, from = 0.7, to = 1.2 } = {}) {
+      const [ca, sa] = [Math.cos(a), Math.sin(a)]
+      const first = pos.length / 3
+      let out = 0
+      let up = 0
+      for (let i = 0; i <= n; i++) {
+        const u = i / n
+        const e = el - bend * u * u
+        const w = wide * (u < 0.04 ? 0.7 : 1)
+        for (const side of [-1, 0, 1]) {
+          const h = -Math.abs(side) * w * fold + side * w * roll
+          put(x + ca * (out - Math.sin(e) * h) - sa * side * w, y + up + Math.cos(e) * h, z + sa * (out - Math.sin(e) * h) + ca * side * w,
+            0.012 + u * 0.975, mid + side * half, lerp(from, to, u), ca * 0.5 - sa * side * 0.45, 0.85, sa * 0.5 + ca * side * 0.45, tint)
+        }
+        out += (Math.cos(e) * len) / n
+        up += (Math.sin(e) * len) / n
+      }
+      for (let i = 0; i < n; i++) for (let j = 0; j < 2; j++) {
         const k = first + i * 3 + j
         idx.push(k, k + 1, k + 3, k + 1, k + 4, k + 3)
       }
-    }
+    },
+    nut(x, y, z, k, tint) {
+      const g = new THREE.IcosahedronGeometry(k, 1)
+      const p = g.attributes.position
+      for (let i = 0; i < p.count; i++) idx.push(put(x + p.getX(i), y + p.getY(i) * 1.2, z + p.getZ(i), 0.5, 0.05, 0.9 + (p.getY(i) / k) * 0.35, p.getX(i), p.getY(i), p.getZ(i), tint))
+    },
+    done() {
+      const g = new THREE.BufferGeometry()
+      for (const [name, list, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n))
+      g.setIndex(idx)
+      return g
+    },
   }
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI
-    const [x, z] = [Math.cos(a) * 0.1, Math.sin(a) * 0.1]
-    const k = put(-x, TREE_H - 0.62, -z, 0.45, 0.4, 0.95, -x, 0.2, -z)
-    put(x, TREE_H - 0.62, z, 0.45, 0.72, 0.95, x, 0.2, z)
-    put(-x * 0.2, TREE_H + 0.12, -z * 0.2, 0.97, 0.54, 1, -x, 0.4, -z)
-    put(x * 0.2, TREE_H + 0.12, z * 0.2, 0.97, 0.58, 1, x, 0.4, z)
-    idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2)
-  }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  g.setIndex(idx)
-  return g
 }
 
-const UNDERSIDE = 'if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.018,.032,.028), .82);'
+/* a coconut palm: ringed trunk swung by the wind, a full crown and a bunch of nuts */
+function palm(seed, lean, high) {
+  const p = sprout(seed)
+  const { r } = p
+  const spine = (t) => [lean * Math.pow(t, 1.7), t * high - 0.3, lean * 0.3 * Math.sin(t * 3)]
+  p.trunk(spine, (t) => (t === 0 ? 0.25 : t < 0.2 ? 0.165 : lerp(0.14, 0.085, t)), [1, 0.98, 0.94], 9, 8, 4)
+  const [x, y, z] = spine(1)
+  const n = 23
+  for (let i = 0; i < n; i++) {
+    const t = i / (n - 1)
+    const own = 0.9 + r() * 0.24
+    /* the oldest fronds hang down and turn to straw */
+    const tint = i < 2 ? [1.75, 1.05, 0.95] : [own * lerp(1.1, 0.95, t), own, own]
+    p.leaf([x, y + 0.02, z], i * 2.4 + r() * 0.3, lerp(-0.42, 1.28, Math.pow(t, 0.8)) + (r() - 0.5) * 0.16, lerp(0.95, 1.75, t), 2.15 + r() * 0.5, 0.36, 0.55, LEAF.frond, tint, { n: 6, roll: (r() - 0.5) * 0.5 })
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = i * 0.8 + r() * 0.4
+    p.nut(x + Math.cos(a) * 0.2, y - 0.14 - r() * 0.16, z + Math.sin(a) * 0.2, 0.115, i % 3 ? [0.95, 1.15, 0.34] : [1.5, 0.92, 0.3])
+  }
+  return p.done()
+}
+/* a mango tree: short trunk, forking boughs, a dense round crown */
+function mango(seed) {
+  const p = sprout(seed)
+  const { r } = p
+  p.trunk((t) => [Math.sin(t * 2) * 0.12, t * 3.6 - 0.3, 0], (t) => (t === 0 ? 0.42 : lerp(0.27, 0.14, t)), [0.7, 0.6, 0.5], 5, 9, 1)
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05
+    const y = 1.7 + (i % 3) * 0.42
+    p.trunk((t) => [Math.cos(a) * t * 1.5, y + t * 1.7, Math.sin(a) * t * 1.5], (t) => lerp(0.11, 0.04, t), [0.66, 0.57, 0.48], 2, 5, 1)
+  }
+  for (let i = 0; i < 128; i++) {
+    const up = 1 - ((i + 0.5) / 128) * 1.55
+    const a = i * 2.39996
+    const flat = Math.sqrt(Math.max(0, 1 - up * up))
+    const k = 0.78 + noise3(Math.cos(a) * flat * 2 + 9, up * 2 + seed, Math.sin(a) * flat * 2) * 0.42
+    const own = 0.72 + r() * 0.42
+    p.leaf([Math.cos(a) * flat * 1.72 * k, 4.55 + up * 1.85 * k, Math.sin(a) * flat * 1.72 * k], a + (r() - 0.5) * 1.2, up * 0.9 + (r() - 0.5) * 0.7, 0.75, 1.05, 0.46, 0.28, LEAF.spray, [own, own, own * 0.9], { n: 2, roll: (r() - 0.5) * 1.3, from: lerp(0.42, 0.8, up * 0.5 + 0.5), to: lerp(0.72, 1.3, up * 0.5 + 0.5) })
+  }
+  return p.done()
+}
+/* a clump of banana plants */
+function banana(seed) {
+  const p = sprout(seed)
+  const { r } = p
+  for (const [bx, bz, high] of [[0, 0, 2.7], [0.55, 0.35, 2], [-0.42, 0.48, 1.5]]) {
+    const tip = [bx * 1.5, high, bz * 1.5]
+    p.trunk((t) => [lerp(bx, tip[0], t), t * high - 0.2, lerp(bz, tip[2], t)], (t) => lerp(0.17, 0.08, t), [0.92, 1.12, 0.56], 3, 7, 1)
+    for (let i = 0; i < 9; i++) {
+      const old = i < 1
+      p.leaf(tip, i * 2.4 + bx * 5, lerp(0.05, 1.35, i / 8), lerp(1.2, 1.5, r()), high * (0.72 + r() * 0.16), 0.36, 0.3, LEAF.banana, old ? [1.5, 0.95, 0.7] : [0.95 + r() * 0.2, 1, 0.9], { n: 6, roll: (r() - 0.5) * 0.7, from: 0.8, to: 1.12 })
+    }
+  }
+  return p.done()
+}
+/* a stand of bamboo arching out in every direction */
+function bamboo(seed) {
+  const p = sprout(seed)
+  const { r } = p
+  for (let i = 0; i < 17; i++) {
+    const a = i * 2.4
+    const base = 0.1 + r() * 0.42
+    const reach = 0.5 + r() * 1.5
+    const high = 5.2 + r() * 1.9
+    const at = (t) => [Math.cos(a) * (base + reach * t * t * t), t * high * (1 - 0.1 * t * t) - 0.2, Math.sin(a) * (base + reach * t * t * t)]
+    p.trunk(at, (t) => lerp(0.05, 0.014, t), [0.92 + r() * 0.3, 1.2, 0.46], 6, 5, 2)
+    for (let k = 0; k < 7; k++) {
+      const t = 0.42 + k * 0.095
+      const own = 0.95 + r() * 0.35
+      p.leaf(at(t), a + (r() - 0.5) * 3, 0.2 + r() * 0.4, 1.1, 0.95 + r() * 0.3, 0.3, 0.3, LEAF.spray, [own * 1.15, own * 1.1, own * 0.7], { n: 2, roll: (r() - 0.5) * 1.2 })
+    }
+  }
+  return p.done()
+}
+
+const UNDERSIDE = 'if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03,.06,.014), .42);'
 const DITHER = 'float dither = fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))));'
 const FOLIAGE_NORMAL = 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'
 
-/* Two sculpted spruces up close; beyond that, camera-facing pictures of the same trees, lit with stored normals. */
+/* no two trees are quite the same green: each takes a tint from where it stands */
+const TREE_TINT = 'vec3 treeTint(vec2 p){ vec3 q = fract(vec3(p.xyx)*.137); q += dot(q,q.yzx+19.19); vec2 h = fract((q.xx+q.yz)*q.zy); return mix(vec3(.74,.86,.92), vec3(1.2,1.1,.78), h.x)*(.86+.3*h.y); }'
+/* sunlight coming through the leaves when the sun is behind them */
+const SHINE = `#include <lights_fragment_end>
+        #if NUM_DIR_LIGHTS > 0
+        { float back = pow(max(dot(normalize(vViewPosition), -directionalLights[0].direction), 0.), 3.); reflectedLight.directDiffuse += diffuseColor.rgb*vec3(1.05,1.15,.45)*back*.5; }
+        #endif`
+const TREE_KINDS = 5
+/* what grows at a spot: groves of one kind rather than an even mix */
+const species = (u, v, r) => {
+  const grove = noise3(u * 0.013, v * 0.02, 31) + (r - 0.5) * 0.34
+  return grove > 0.62 ? 2 : grove > 0.57 ? 3 : grove > 0.47 ? 0 : grove > 0.36 ? 1 : grove > 0.27 ? 4 : 3
+}
+
+/* Five sculpted plants up close; beyond that, camera-facing pictures of the same trees, lit with stored normals. */
 function treeKit(renderer) {
-  const map = boughTexture()
-  const shapes = [spruceGeometry(21, 2.25), spruceGeometry(88, 1.75)]
+  const map = leafTexture()
+  map.wrapS = THREE.RepeatWrapping
+  const shapes = [palm(21, 0.55, 5.6), palm(88, -0.95, 5.9), mango(35), banana(62), bamboo(17)]
   const near = new THREE.MeshLambertMaterial({ map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, alphaToCoverage: true })
   near.onBeforeCompile = (sh) => {
     sh.uniforms.uTime = FUR_TIME
+    sh.uniforms.uGust = SKY.gust
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float iGone; varying float vGone; uniform float uTime;')
+      .replace('#include <common>', '#include <common>\nattribute float iGone; varying float vGone; varying vec3 vTint; uniform float uTime; uniform float uGust;\n' + TREE_TINT)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        vGone = iGone; float bend = length(position.xz)*.012+position.y*.004;
-        transformed.y += sin(uTime*1.7+position.x*2.+position.z*3.)*bend; transformed.x += sin(uTime*1.1+position.y*.6)*bend;`)
+        vGone = iGone;
+        #ifdef USE_INSTANCING
+          vTint = treeTint(instanceMatrix[3].xz);
+        #else
+          vTint = vec3(1.);
+        #endif
+        float bend = (length(position.xz)*.012+position.y*.004)*(1.+uGust*2.4);
+        transformed.y += sin(uTime*1.7+position.x*2.+position.z*3.)*bend; transformed.x += sin(uTime*1.1+position.y*.6)*bend + uGust*position.y*(.05+.03*sin(uTime*2.3+position.x*.4));`)
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vGone;')
-      .replace('#include <map_fragment>', `${DITHER} if (dither < vGone) discard;\n#include <map_fragment>\n${UNDERSIDE}`)
+      .replace('#include <common>', '#include <common>\nvarying float vGone; varying vec3 vTint;')
+      .replace('#include <map_fragment>', `${DITHER} if (dither < vGone) discard;\n#include <map_fragment>\n${UNDERSIDE}\nif (vMapUv.y > .11) diffuseColor.rgb *= vTint;`)
+      .replace('#include <lights_fragment_end>', SHINE)
       .replace('#include <normal_fragment_begin>', FOLIAGE_NORMAL)
   }
 
@@ -4364,30 +5867,32 @@ function treeKit(renderer) {
       void main(){ vec4 diffuseColor = texture2D(uMap, vP); if (diffuseColor.a < .45) discard; ${UNDERSIDE}
         gl_FragColor = vec4(uMode < .5 ? diffuseColor.rgb*vC : normalize(vN)*.5+.5, 1.); }`,
   })
-  for (let i = 0; i < 4; i++) {
-    const m = new THREE.Mesh(shapes[i % 2], paint)
+  const looksN = TREE_KINDS * 2
+  for (let i = 0; i < looksN; i++) {
+    const m = new THREE.Mesh(shapes[i % TREE_KINDS], paint)
     m.position.x = (i + 0.5) * TREE_W
     m.rotation.y = i * 1.9
     scene.add(m)
   }
-  const cam = new THREE.OrthographicCamera(0, TREE_W * 4, TREE_H + 0.2, -0.3, 0.1, 40)
+  const cam = new THREE.OrthographicCamera(0, TREE_W * looksN, TREE_H + 0.2, -0.3, 0.1, 40)
   cam.position.z = 20
-  const looks = bakeTexture(renderer, 1024, 512, scene, cam, { srgb: true, samples: 4, clear: '#4c5f5c' })
+  const looks = bakeTexture(renderer, 2560, 512, scene, cam, { srgb: true, samples: 4, clear: '#4c6a24' })
   mode.value = 1
-  const normals = bakeTexture(renderer, 1024, 512, scene, cam, { samples: 4, clear: '#80c0c0' })
+  const normals = bakeTexture(renderer, 2560, 512, scene, cam, { samples: 4, clear: '#80c0c0' })
   paint.dispose()
 
   const far = new THREE.MeshLambertMaterial({ map: looks.texture, alphaTest: 0.34, alphaToCoverage: true })
   far.onBeforeCompile = (sh) => {
     sh.uniforms.uNormals = { value: normals.texture }
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 iSpot; attribute vec3 iLook; varying float vGone; varying vec3 vAcross; varying vec3 vToward;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vec2((uv.x+iLook.y)*.25, uv.y);')
-      .replace('#include <begin_vertex>', `vGone = iLook.z; vToward = normalize(vec3(cameraPosition.x-iSpot.x, 0., cameraPosition.z-iSpot.z)); vAcross = vec3(vToward.z, 0., -vToward.x);
+      .replace('#include <common>', '#include <common>\nattribute vec4 iSpot; attribute vec3 iLook; varying vec3 vTint; varying float vGone; varying vec3 vAcross; varying vec3 vToward;\n' + TREE_TINT)
+      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2((uv.x+iLook.y)*${1 / looksN}, uv.y);`)
+      .replace('#include <begin_vertex>', `vGone = iLook.z; vTint = treeTint(iSpot.xz); vToward = normalize(vec3(cameraPosition.x-iSpot.x, 0., cameraPosition.z-iSpot.z)); vAcross = vec3(vToward.z, 0., -vToward.x);
         vec3 transformed = iSpot.xyz + vAcross*position.x*iSpot.w + vec3(0., position.y*iLook.x, 0.);`)
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uNormals; varying float vGone; varying vec3 vAcross; varying vec3 vToward;')
-      .replace('#include <map_fragment>', `${DITHER} if (dither >= vGone) discard;\n#include <map_fragment>`)
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uNormals; varying vec3 vTint; varying float vGone; varying vec3 vAcross; varying vec3 vToward;')
+      .replace('#include <map_fragment>', `${DITHER} if (dither >= vGone) discard;\n#include <map_fragment>\ndiffuseColor.rgb *= vTint;`)
+      .replace('#include <lights_fragment_end>', SHINE)
       .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 leaf = texture2D(uNormals, vMapUv).xyz*2.-1.;
         vec3 normal = normalize((viewMatrix*vec4(vAcross*leaf.x+vec3(0.,leaf.y,0.)+vToward*leaf.z, 0.)).xyz); vec3 nonPerturbedNormal = normal;`)
   }
@@ -4463,7 +5968,7 @@ function plantForest(parent, kit, trees, near0, near1, reach) {
   }
 }
 
-/* ---------- boulders: a rounded polyhedron with weathered faces; grain, cracks and snow come from the shader ---------- */
+/* ---------- boulders: a rounded polyhedron with weathered faces; grain, cracks and moss come from the shader ---------- */
 
 function boulderGeometry(seed) {
   const r = seeded(seed)
@@ -4510,42 +6015,75 @@ STONE.onBeforeCompile = (sh) => {
       float broad = n31(vRock*.9), mid = n31(vRock*3.7), grit = n31(vRock*21.);
       float seam = abs(n31(vRock*vec3(1.1,2.6,1.1)+broad*2.)-.5), crack = smoothstep(.035,0.,seam)*.8;
       float cover = smoothstep(.4,.56, vTop+(mid-.5)*.42+(grit-.5)*.14);
-      vec3 stone = mix(vec3(.12,.11,.125), vec3(.36,.33,.33), broad*.55+mid*.45)*(.7+.6*grit)*(1.-crack*.7);
-      stone = mix(stone, vec3(.3,.27,.17), smoothstep(.62,.78,n31(vRock*2.1+9.))*.45);
-      diffuseColor.rgb = mix(stone, vec3(.86,.89,.97), cover);`)
+      vec3 stone = mix(vec3(.2,.1,.06), vec3(.56,.36,.24), broad*.55+mid*.45)*(.7+.6*grit)*(1.-crack*.7);
+      stone = mix(stone, vec3(.34,.32,.2), smoothstep(.62,.78,n31(vRock*2.1+9.))*.5);
+      cover *= smoothstep(.38,.62,broad);
+      diffuseColor.rgb = mix(stone, mix(vec3(.13,.2,.035), vec3(.27,.33,.08), grit), cover*.85);`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      normal = bumped(normal, -vViewPosition, (mix(mid*.16+grit*.035-crack*.09, .13+mid*.03, cover))*smoothstep(75.,30.,vViewPosition.z));`)
+      normal = bumped(normal, -vViewPosition, (mid*.16+grit*.035-crack*.09+cover*(.05+grit*.03))*smoothstep(75.,30.,vViewPosition.z));`)
+}
+
+/* ---------- sky: blue overhead, warm haze low down and a few fair-weather clouds, unrolled into one picture ---------- */
+
+function bakeSky(renderer) {
+  const c = (hex) => ({ value: new THREE.Color(hex) })
+  const pass = screenPass(`varying vec2 vP; uniform vec3 a,b,c,d; ${FIELD_GLSL}
+    float puff(vec2 p){ float s = 0., k = .5; for (int i = 0; i < 6; i++) { s += k*noised(p).x; p = mat2(.8,.6,-.6,.8)*p*2.07+3.1; k *= .5; } return s; }
+    void main(){ float az = (vP.x*2.-1.)*3.14159265, el = vP.y*1.5707963, y = sin(el);
+      vec3 k = mix(d, c, smoothstep(-.02,.1,y)); k = mix(k, b, smoothstep(.07,.34,y)); k = mix(k, a, smoothstep(.28,.85,y));
+      vec3 v = vec3(cos(az)*cos(el), y, sin(az)*cos(el)); vec2 p = v.xz/(y+.16)*1.25+4.;
+      float n = puff(p), up = puff(p+vec2(-.09,.05)), cloud = smoothstep(.5,.68,n)*smoothstep(.05,.2,y)*smoothstep(1.,.6,y);
+      vec3 body = mix(vec3(1.,.985,.95), vec3(.66,.7,.8), smoothstep(.02,.16,up-.52)*.75);
+      gl_FragColor = vec4(mix(k, body, cloud*.92), 1.); }`, { a: c('#1a5fc4'), b: c('#4f9fe8'), c: c('#b4dcf2'), d: c(FOG) })
+  const out = bakeTexture(renderer, 2048, 512, pass.scene, pass.camera, { srgb: true })
+  pass.dispose()
+  return out
+}
+
+/* the same sky with the lid on: low grey cloud, stored as its brightness against the horizon (0.8 = the same) */
+function bakeClouds(renderer) {
+  const pass = screenPass(`varying vec2 vP; ${FIELD_GLSL}
+    float puff(vec2 p){ float s = 0., k = .5; for (int i = 0; i < 6; i++) { s += k*noised(p).x; p = mat2(.8,.6,-.6,.8)*p*2.07+3.1; k *= .5; } return s; }
+    void main(){ float az = (vP.x*2.-1.)*3.14159265, el = vP.y*1.5707963, y = sin(el);
+      vec3 v = vec3(cos(az)*cos(el), y, sin(az)*cos(el)); vec2 p = v.xz/(y+.22)*1.1+9.;
+      vec2 q = p + 1.4*vec2(puff(p*.7), puff(p*.7+5.2)); float n = puff(q), up = puff(q+vec2(-.12,.07));
+      float body = .8*(.62 + .62*smoothstep(.25,.75,n) - .55*smoothstep(-.02,.13,up-n)*.6);
+      gl_FragColor = vec4(vec3(mix(.8, body, smoothstep(.0,.2,y))), 1.); }`)
+  const out = bakeTexture(renderer, 2048, 512, pass.scene, pass.camera)
+  pass.dispose()
+  return out
 }
 
 function buildNature(renderer) {
   const peaks = bakePeaks(renderer)
-  const relief = bakeSnow(renderer)
+  const soil = bakeSoil(renderer)
+  const heaven = bakeSky(renderer)
+  const clouds = bakeClouds(renderer)
   const trees = treeKit(renderer)
   return {
-    peaks: peaks.texture, snow: snowMaterial(relief.texture), trees, boulders: [3, 14, 59].map(boulderGeometry),
-    dispose: () => [peaks, relief, trees.looks, trees.normals].forEach((t) => t.dispose()),
+    peaks: peaks.texture, heaven: heaven.texture, clouds: clouds.texture, ground: groundMaterial(soil), trees, boulders: [3, 14, 59].map(boulderGeometry),
+    dispose: () => [peaks, heaven, clouds, soil.relief, soil.grain, trees.looks, trees.normals].forEach((t) => t.dispose()),
   }
 }
 
-function buildSky(peaks) {
+function buildSky({ peaks, heaven, clouds }, calm = true) {
   const g = new THREE.Group()
   const dome = new THREE.Mesh(
     new THREE.SphereGeometry(1000, 32, 24),
     new THREE.ShaderMaterial({
-      side: THREE.BackSide, depthWrite: false, fog: false,
-      uniforms: {
-        a: { value: new THREE.Color('#241a78') }, b: { value: new THREE.Color('#7a45c9') },
-        c: { value: new THREE.Color('#ff9a7a') }, d: { value: new THREE.Color(FOG) },
-      },
-      vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform vec3 a,b,c,d; varying vec3 vD;
-        float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-        void main(){ vec3 v = normalize(vD); float y = v.y;
-          vec3 k = mix(d, c, smoothstep(-.02,.09,y)); k = mix(k, b, smoothstep(.08,.34,y)); k = mix(k, a, smoothstep(.3,.75,y));
-          float sun = max(0., dot(v, normalize(vec3(.32,.17,-1.))));
-          k += vec3(1.,.62,.3)*pow(sun,24.)*.45; k = mix(k, vec3(1.,.95,.78), smoothstep(.9965,.9975,sun));
-          vec2 cell = floor(vec2(atan(v.z,v.x)*90., y*120.)); k += step(.993,hash(cell))*smoothstep(.35,.7,y)*.8;
-          gl_FragColor = vec4(k,1.);
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { uMap: { value: heaven }, uClouds: { value: clouds }, uCover: calm ? { value: 0 } : SKY.cover, uTone: SKY.tone, uFlash: SKY.flash, uDrift: SKY.drift },
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      /* a fixed level of detail, so no seam shows where the picture meets itself */
+      fragmentShader: `uniform sampler2D uMap; uniform sampler2D uClouds; uniform float uCover; uniform vec3 uTone; uniform float uFlash; uniform float uDrift; varying vec3 vD;
+        void main(){ vec3 v = normalize(vD); float up = asin(clamp(v.y,.002,.998))*.63661977;
+          vec3 c = textureLod(uMap, vec2(atan(v.z,v.x)*.15915494+.5, up), 0.).rgb;
+          if (uCover > 0.) {
+            /* the whole ceiling slides past overhead */
+            float a = uDrift; vec2 w = mat2(cos(a),sin(a),-sin(a),cos(a))*v.xz;
+            float k = textureLod(uClouds, vec2(atan(w.y,w.x)*.15915494+.5, up), 0.).r*1.25;
+            c = mix(c, uTone*k + vec3(.5,.56,.7)*uFlash*k*k, uCover);
+          }
+          gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
         }`,
     }),
@@ -4573,23 +6111,129 @@ function buildSky(peaks) {
   range.frustumCulled = false
   range.renderOrder = -9
   g.add(range)
+  const az = Math.atan2(VOLCANO.z, VOLCANO.x)
+  const el = Math.atan(VOLCANO.high / Math.hypot(VOLCANO.x, VOLCANO.z))
+  const plume = new THREE.Mesh(new THREE.PlaneGeometry(330, 165).translate(143, 70, 0), new THREE.MeshBasicMaterial({
+    transparent: true, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide,
+    map: canvasTexture(512, 256, (c) => {
+      const r = seeded(8)
+      for (let i = 0; i < 150; i++) {
+        const t = Math.pow(r(), 0.8)
+        const x = 34 + t * 400
+        const y = 238 - Math.pow(t, 0.55) * 150 + (r() - 0.5) * (12 + t * 90)
+        const k = 7 + t * 46 + r() * 10
+        const lit = 222 + r() * 33 | 0
+        const puff = c.createRadialGradient(x, y - k * 0.2, 0, x, y, k)
+        puff.addColorStop(0, `rgba(${lit},${lit},${lit},${0.34 * (1 - t * 0.75)})`)
+        puff.addColorStop(1, `rgba(${lit - 26},${lit - 22},${lit - 12},0)`)
+        c.fillStyle = puff
+        c.fillRect(x - k, y - k, k * 2, k * 2)
+      }
+    }),
+  }))
+  plume.position.set(Math.cos(az) * Math.cos(el) * 880, Math.sin(el) * 880 - 6, Math.sin(az) * Math.cos(el) * 880)
+  plume.lookAt(0, plume.position.y, 0)
+  plume.frustumCulled = false
+  plume.renderOrder = -8
+  g.add(plume)
+  g.userData = { range, plume }
   return g
 }
 
-function buildSnowfall() {
-  const n = 700
+/* Rain: a box of falling streaks that travels with the camera. Each streak is smeared by its own fall and by the
+   speed of the camera, the way a lens would see it. */
+const RAIN_MAX = 4200
+function buildRain() {
+  const seed = new Float32Array(RAIN_MAX * 12)
+  const end = new Float32Array(RAIN_MAX * 8)
+  const idx = new Uint16Array(RAIN_MAX * 6)
+  for (let i = 0; i < RAIN_MAX; i++) {
+    const at = [Math.random(), Math.random(), Math.random()]
+    for (let k = 0; k < 4; k++) {
+      seed.set(at, i * 12 + k * 3)
+      end.set([k % 2 ? 1 : -1, k > 1 ? 1 : 0], i * 8 + k * 2)
+    }
+    idx.set([0, 1, 2, 1, 3, 2].map((k) => k + i * 4), i * 6)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(seed, 3))
+  g.setAttribute('aEnd', new THREE.BufferAttribute(end, 2))
+  g.setIndex(new THREE.BufferAttribute(idx, 1))
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { uFall: { value: new THREE.Vector3() }, uSpeed: { value: new THREE.Vector3(0, -20, 0) }, uCam: { value: new THREE.Vector3() }, uMove: CAMERA_MOVE, uTone: SKY.tone, uFlash: SKY.flash, uA: { value: 0 }, uPx: { value: 0.001 } },
+    vertexShader: `attribute vec2 aEnd; uniform vec3 uFall; uniform vec3 uSpeed; uniform vec3 uCam; uniform vec3 uMove; uniform float uPx; varying float vA; varying vec2 vE;
+      void main(){ vec3 box = vec3(40.,24.,40.), q = position*box + uFall*(.85+.3*fract(position.x*37.));
+        q = mod(q-uCam, box) - box*.5 + uCam;
+        vec3 a = (viewMatrix*vec4(q,1.)).xyz, b = a - mat3(viewMatrix)*(uSpeed-uMove*.55)*.028;
+        float z = -max(a.z,b.z); vec2 run = b.xy/max(.1,-b.z)-a.xy/max(.1,-a.z); vec2 side = length(run) > 1e-5 ? normalize(vec2(-run.y,run.x)) : vec2(1.,0.);
+        vec3 p = mix(a, b, aEnd.y); float wide = max(.0105, uPx*-p.z*.7);
+        p.xy += side*aEnd.x*wide; vE = aEnd;
+        vA = smoothstep(1.4,4.,z)*smoothstep(20.,12.,z)*min(1., .0105/(uPx*-p.z*.7)*1.6+.3);
+        gl_Position = projectionMatrix*vec4(p,1.); if (z < 1.) gl_Position = vec4(2.,2.,2.,1.); }`,
+    fragmentShader: `uniform vec3 uTone; uniform float uFlash; uniform float uA; varying float vA; varying vec2 vE;
+      void main(){ float a = (1.-vE.x*vE.x)*smoothstep(0.,.25,vE.y)*smoothstep(1.,.6,vE.y)*vA*uA;
+        gl_FragColor = vec4(mix(uTone, vec3(1.), .5)*(1.+uFlash*.6), a);
+        #include <colorspace_fragment>
+      }`,
+  })
+  const mesh = new THREE.Mesh(g, m)
+  mesh.frustumCulled = false
+  mesh.renderOrder = 6
+  g.setDrawRange(0, 0)
+  return mesh
+}
+
+/* a fork of lightning coming down into the valley, drawn afresh for every strike */
+function buildBolt() {
+  const max = 90
+  const pos = new THREE.BufferAttribute(new Float32Array(max * 18), 3)
+  const g = new THREE.BufferGeometry().setAttribute('position', pos)
+  const m = new THREE.MeshBasicMaterial({ color: '#eef3ff', transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide })
+  const mesh = new THREE.Mesh(g, m)
+  mesh.frustumCulled = false
+  mesh.renderOrder = -7
+  const strike = (az) => {
+    let n = 0
+    const dir = (a, e) => [Math.cos(a) * Math.cos(e) * 940, Math.sin(e) * 940, Math.sin(a) * Math.cos(e) * 940]
+    const run = (a, e, to, wide, forks) => {
+      const steps = Math.max(3, Math.round((e - to) / 0.03))
+      const lean = rand(-0.012, 0.012)
+      for (let i = 0; i < steps && n < max; i++) {
+        const a2 = a + lean + rand(-0.02, 0.02)
+        const e2 = e - (e - to) / (steps - i)
+        const w = wide * (1 - (i / steps) * 0.55)
+        const [p, q, r, s] = [dir(a - w, e), dir(a + w, e), dir(a2 - w * 0.95, e2), dir(a2 + w * 0.95, e2)]
+        ;[p, q, r, q, s, r].forEach((v, k) => pos.setXYZ(n * 6 + k, ...v))
+        n++
+        if (forks && Math.random() < 0.3) run(a2, e2, e2 - rand(0.08, 0.2), wide * 0.45, false)
+        a = a2
+        e = e2
+      }
+    }
+    run(az, rand(0.4, 0.5), rand(-0.17, -0.09), 0.0034, true)
+    g.setDrawRange(0, n * 6)
+    pos.needsUpdate = true
+  }
+  g.setDrawRange(0, 0)
+  return { mesh, strike }
+}
+
+/* pollen and dust drifting through the sunlight */
+function buildMotes() {
+  const n = 320
   const p = new Float32Array(n * 3)
-  for (let i = 0; i < p.length; i++) p[i] = Math.random() * 70
+  for (let i = 0; i < p.length; i++) p[i] = Math.random() * 60
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.BufferAttribute(p, 3))
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
     uniforms: { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uScale: { value: 600 } },
     vertexShader: `uniform float uT; uniform vec3 uCam; uniform float uScale; varying float vA;
-      void main(){ vec3 q = position + vec3(sin(uT*.6+position.y)*1.5, -uT*5., cos(uT*.5+position.x)*1.5);
-      q = mod(q-uCam, 70.) - 35. + uCam; vec4 m = viewMatrix*vec4(q,1.); vA = smoothstep(36.,20.,length(q-uCam))*smoothstep(1.,4.,-m.z);
-      gl_PointSize = .16*uScale/max(.5,-m.z); gl_Position = projectionMatrix*m; }`,
-    fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord-.5); gl_FragColor = vec4(1.,1.,1., smoothstep(.5,.1,d)*vA*.85); }',
+      void main(){ vec3 q = position + vec3(sin(uT*.5+position.y)*1.2+uT*.8, sin(uT*.7+position.x)*.8, cos(uT*.4+position.x)*1.2);
+      q = mod(q-uCam, 60.) - 30. + uCam; vec4 m = viewMatrix*vec4(q,1.); vA = smoothstep(30.,16.,length(q-uCam))*smoothstep(1.,4.,-m.z)*(.55+.45*sin(uT*2.+position.z*5.));
+      gl_PointSize = .1*uScale/max(.5,-m.z); gl_Position = projectionMatrix*m; }`,
+    fragmentShader: 'varying float vA; void main(){ float d = length(gl_PointCoord-.5); gl_FragColor = vec4(1.,.9,.66, smoothstep(.5,.05,d)*vA*.6); }',
   })
   const pts = new THREE.Points(g, m)
   pts.frustumCulled = false
@@ -4600,13 +6244,871 @@ function buildSnowfall() {
    COURSE BUILDER
 ============================================================================ */
 
+/* Standing grass along both sides of the trail. Every tuft is a handful of curved blades; the shader lets them
+   sway, and shrinks them away with distance so they never pop. */
+const TUFT_REACH = 62
+const BLADES = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+BLADES.onBeforeCompile = (sh) => {
+  sh.uniforms.uTime = FUR_TIME
+  sh.uniforms.uGust = SKY.gust
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float uTime; uniform float uGust;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 root = instanceMatrix[3].xyz; float away = distance(root, cameraPosition), tall = transformed.y;
+      transformed *= smoothstep(${TUFT_REACH}., ${TUFT_REACH - 24}., away);
+      transformed.xz += vec2(sin(uTime*2.1+root.x*.6+root.z*.4), cos(uTime*1.7+root.z*.7))*tall*tall*(.16+uGust*.2)+vec2(uGust*tall*tall*.5,0.);`)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
+}
+function tuftGeometry(seed) {
+  const r = seeded(seed)
+  const pos = []
+  const nor = []
+  const col = []
+  const idx = []
+  for (let b = 0; b < 11; b++) {
+    const a = r() * TAU
+    const [ca, sa] = [Math.cos(a), Math.sin(a)]
+    const base = 0.05 + r() * 0.13
+    const high = 0.3 + r() * 0.42
+    const bend = 0.08 + r() * 0.3
+    const wide = 0.014 + r() * 0.013
+    const k = pos.length / 3
+    for (let i = 0; i <= 2; i++) {
+      const t = i / 2
+      const out = base + bend * t * t
+      for (const side of i === 2 ? [0] : [-1, 1]) {
+        pos.push(ca * out - sa * wide * side * (1 - t * 0.45), high * (t - 0.22 * t * t * bend * 3), sa * out + ca * wide * side * (1 - t * 0.45))
+        nor.push(ca * 0.35, 0.94, sa * 0.35)
+        const shade = lerp(0.34, 1.25, t) * (0.85 + (b % 3) * 0.12)
+        col.push(shade, shade, shade * 0.9)
+      }
+    }
+    idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2, k + 2, k + 3, k + 4)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.setIndex(idx)
+  return g
+}
+/* spots: a function that returns a place for the next tuft, or null to leave it out */
+function growTufts(parent, spots, tries, seed) {
+  const r = seeded(seed)
+  const list = []
+  for (let i = 0; i < tries; i++) { const p = spots(r); if (p) list.push(p) }
+  const mesh = new THREE.InstancedMesh(TUFTS[seed % TUFTS.length], BLADES, list.length)
+  const m = new THREE.Matrix4()
+  const q = new THREE.Quaternion()
+  const e = new THREE.Euler()
+  const v = new THREE.Vector3()
+  list.forEach((p, i) => {
+    const k = 0.95 + r() * r() * 1.5
+    m.compose(p, q.setFromEuler(e.set((r() - 0.5) * 0.3, r() * TAU, (r() - 0.5) * 0.3)), v.set(k, k * (0.8 + r() * 0.5), k))
+    mesh.setMatrixAt(i, m)
+    /* mostly fresh, some of it gone to straw */
+    const dry = r()
+    TMP_C.set('#4c7a14').lerp(DRY, dry > 0.8 ? 0.75 : dry * 0.3).multiplyScalar(0.8 + r() * 0.4)
+    mesh.setColorAt(i, TMP_C)
+  })
+  mesh.receiveShadow = true
+  mesh.computeBoundingSphere()
+  parent.add(mesh)
+  return mesh
+}
+const DRY = new THREE.Color('#b39a48')
+const TUFTS = [3, 8, 15].map(tuftGeometry)
+
+/* What the surprises look like: one maker per kind, each returning an object that can move or vanish on its own. */
+function surprises(track, g, { single, orb, box, bark, ringed, nature }) {
+  const mystery = new THREE.MeshBasicMaterial({ map: canvasTexture(256, 256, (c, w) => {
+    c.fillStyle = '#e0a85c'
+    c.fillRect(0, 0, w, w)
+    const g = seeded(9)
+    for (let i = 0; i < 240; i++) { c.fillStyle = g() > 0.5 ? 'rgba(120,70,20,.12)' : 'rgba(255,230,180,.16)'; c.fillRect(0, g() * w, w, 1) }
+    /* packing tape, stripes in the colours of the flag, and the big question */
+    c.fillStyle = 'rgba(255,240,200,.72)'
+    c.fillRect(104, 0, 48, w)
+    for (const [y, color] of [[0, '#0a3fa8'], [17, '#ffffff'], [27, '#d3142a'], [212, '#d3142a'], [229, '#ffffff'], [239, '#0a3fa8']]) { c.fillStyle = color; c.fillRect(0, y, w, 17) }
+    sign(c, '?', w / 2, 118, 150, '#ffe11a', '#a3101f', 200)
+    sign(c, 'BALIKBAYAN BOX', w / 2, 194, 32, '#ffffff', '#0a2f7a', 240)
+  }) })
+  const r = seeded(404)
+  /* a coconut as tall as a rider's chest: husk with three ridges, stringy fibres, a cap of leaves */
+  const husk = new THREE.SphereGeometry(0.92, 26, 18)
+  {
+    const p = husk.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]
+      const k = 1 + 0.07 * Math.cos(Math.atan2(z, x) * 3) * (1 - Math.abs(y)) + (noise3(x * 3, y * 3, z * 3) - 0.5) * 0.06
+      p.setXYZ(i, x * k, y * 1.1 * k, z * k)
+    }
+    husk.computeVertexNormals()
+  }
+  const briar = [
+    [husk, '#8a9a34', 0, 0, 0],
+    ...Array.from({ length: 34 }, () => { const a = r() * TAU; const y = (r() - 0.5) * 1.5; const k = Math.sqrt(Math.max(0.05, 1 - (y / 1.02) ** 2)) * 0.95; return [new THREE.BoxGeometry(0.035, 0.3 + r() * 0.4, 0.02), r() > 0.5 ? '#6b5a26' : '#b8a54a', Math.cos(a) * k, y, Math.sin(a) * k, 0, -a + Math.PI / 2, 0] }),
+    ...Array.from({ length: 6 }, (_, i) => [new THREE.ConeGeometry(0.17, 0.42, 4).translate(0, 0.21, 0), i % 2 ? '#7a5a2a' : '#9a7a3a', Math.cos(i * 1.05) * 0.14, 0.95, Math.sin(i * 1.05) * 0.14, Math.sin(i * 1.05) * 1.2, 0, -Math.cos(i * 1.05) * 1.2]),
+  ]
+  return {
+    slide: (o) => {
+      const m = new THREE.Mesh(nature.boulders[Math.round(o.s) % 3].clone().translate(0, -0.72, 0).scale(1, 1.12, 1.08), STONE)
+      m.castShadow = true
+      return m
+    },
+    fell: () => {
+      const tree = new THREE.Group()
+      const stem = new THREE.CylinderGeometry(0.36, 0.78, FELL.true - 1.6, 14, 8).translate(0, FELL.true / 2 - 0.8, 0)
+      /* the rings of the bark run round the trunk */
+      const uv = stem.attributes.uv
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i))
+      const trunk = new THREE.Mesh(stem, bark)
+      const cap = new THREE.Mesh(new THREE.CircleGeometry(0.78, 14).rotateX(Math.PI / 2), ringed)
+      const crown = new THREE.Mesh(nature.trees.shapes[0].clone().translate(-0.55, -5.3, 0).scale(1.12, 1.12, 1.12).translate(0, FELL.true - 1.8, 0), nature.trees.near)
+      for (const m of [trunk, cap, crown]) { m.castShadow = m.receiveShadow = true; tree.add(m) }
+      return tree
+    },
+    geyser: (o) => {
+      /* a crusted mound around a dark throat, with a bright ring to aim for */
+      const m = single([
+        [new THREE.ConeGeometry(2.1, 0.7, 16, 1, true).translate(0, 0.35, 0), '#c9a878', 0, 0, 0],
+        [new THREE.CylinderGeometry(0.62, 0.62, 0.1, 14), '#1c100a', 0, 0.52, 0],
+        ...Array.from({ length: 11 }, (_, i) => [orb(0.26 + r() * 0.16, 0.6), i % 2 ? '#e2c79a' : '#a37d52', Math.cos(i * 0.571) * (0.85 + r() * 0.2), 0.42, Math.sin(i * 0.571) * (0.85 + r() * 0.2)]),
+      ])
+      const ring = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.85, 34).rotateX(-Math.PI / 2).translate(0, 0.14, 0), glow('#3df0ff', 0.7))
+      track.point(o.s, o.x, profile(o.s, o.x), ring.position)
+      track.quat(o.s, ring.quaternion)
+      g.add(ring)
+      return m
+    },
+    swing: (o) => {
+      /* the gantry stands still; what comes back is the log on its ropes, hung by its pivot */
+      for (const sx of [-1, 1]) {
+        const post = add(g, GEO.tube, solid('#6e4526'), [0, 0, 0], [0.62, SWING.top + 3, 0.62])
+        track.point(o.s, sx * 18.6, SWING.top / 2 + 0.3, post.position)
+        track.quat(o.s, post.quaternion)
+      }
+      const beam = add(g, GEO.tube, solid('#8a5a32'), [0, 0, 0], [0.5, 50, 0.5])
+      track.point(o.s, 0, SWING.top, beam.position)
+      track.quat(o.s, beam.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2))
+      const swing = new THREE.Group()
+      const log = new THREE.CylinderGeometry(0.72, 0.72, 6.6, 14).rotateZ(Math.PI / 2)
+      const parts = single([
+        ...[-2.4, 2.4].map((x) => [new THREE.CylinderGeometry(0.055, 0.055, SWING.rope, 6), '#c9ab7a', x, -SWING.rope / 2, 0]),
+        ...[-2.4, 2.4].map((x) => [new THREE.TorusGeometry(0.76, 0.07, 6, 18).rotateY(Math.PI / 2), '#c9ab7a', x, -SWING.rope, 0]),
+        [log, '#8a5230', 0, -SWING.rope, 0],
+        ...[-3.1, -1.1, 0, 1.1, 3.1].map((x, i) => [new THREE.CylinderGeometry(0.745, 0.745, 0.36, 16).rotateZ(Math.PI / 2), ['#0a3fa8', '#ffffff', '#ffd21a', '#ffffff', '#d3142a'][i], x, -SWING.rope, 0]),
+      ])
+      parts.castShadow = true
+      swing.add(parts)
+      return swing
+    },
+    weed: () => { const m = single(briar); m.castShadow = true; return m },
+    crate: () => new THREE.Mesh(box(1.9, 1.9, 1.9), mystery),
+  }
+}
+
+/* Rice terraces: flat fields one above the other, some green, some flooded and mirroring the sky, held by banks of earth. */
+function growRice(track, g) {
+  const field = (wet) => {
+    const map = canvasTexture(512, 512, (c, w) => {
+      const r = seeded(wet ? 71 : 72)
+      if (wet) {
+        const sky = c.createLinearGradient(0, 0, w, w)
+        ;['#a9c9dc', '#dcebf0', '#8fb7cf', '#c4dde6', '#a9c9dc'].forEach((k, i) => sky.addColorStop(i / 4, k))
+        c.fillStyle = sky
+      } else c.fillStyle = '#4f8f1c'
+      c.fillRect(0, 0, w, w)
+      if (wet) for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,255,255,${r() * 0.2})`; c.fillRect(r() * w, r() * w, 40 + r() * 120, 1 + r() * 2) }
+      /* seedlings set out by hand, in rows */
+      for (let y = 8; y < w; y += wet ? 32 : 16) for (let x = 6; x < w; x += wet ? 26 : 10) for (let k = 0; k < (wet ? 4 : 6); k++) {
+        const g = 110 + r() * 100
+        c.strokeStyle = `rgb(${g * 0.72 | 0},${g | 0},${g * 0.18 | 0})`
+        c.lineWidth = 1.6
+        c.beginPath()
+        const [px, py] = [x + (r() - 0.5) * 5, y + (r() - 0.5) * 4]
+        c.moveTo(px, py)
+        c.lineTo(px + (r() - 0.5) * 12, py - 7 - r() * 9)
+        c.stroke()
+      }
+    })
+    map.wrapS = map.wrapT = THREE.RepeatWrapping
+    return new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: wet ? 0.3 : 0.1 })
+  }
+  const rice = field(false)
+  const flood = field(true)
+  const bank = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
+  const blades = canvasTexture(512, 128, (c, w, h) => {
+    const r = seeded(73)
+    for (let i = 0; i < 420; i++) {
+      const x = r() * w
+      const g = 120 + r() * 110
+      c.strokeStyle = r() < 0.16 ? '#d8b84a' : `rgb(${g * 0.7 | 0},${g | 0},${g * 0.2 | 0})`
+      c.lineWidth = 2.4 + r() * 2
+      c.beginPath()
+      c.moveTo(x, h)
+      c.quadraticCurveTo(x + (r() - 0.5) * 8, h * 0.5, x + (r() - 0.5) * 44, r() * h * 0.45)
+      c.stroke()
+    }
+  })
+  blades.wrapS = THREE.RepeatWrapping
+  const stalks = new THREE.MeshLambertMaterial({ map: blades, side: THREE.DoubleSide, alphaTest: 0.4, alphaToCoverage: true })
+  const v = new THREE.Vector3()
+  for (const p of PADDIES) {
+    const lists = { rice: [[], []], flood: [[], []], bank: [[], []], stalks: [[], []] }
+    const quad = ([pos, extra], corners, extras) => (p.side > 0 ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]).forEach((i) => { pos.push(...corners[i]); extra.push(...extras[i]) })
+    /* the lip of a terrace wanders a little along the hill */
+    const lip = (s, i) => STEP.from + i * STEP.run + Math.sin(s * 0.055 + i * 1.3) * 0.75 + (noise3(s * 0.045, i * 3.1, p.a) - 0.5) * 1.7
+    const at = (s, a, h) => track.point(s, p.side * a, h - (1 - paddyAt(clamp(s, p.a + 0.1, p.b - 0.1), p.side * 30)) * 8, v).toArray()
+    const [low, high, turf] = ['#b08a5c', '#9cc044', '#c6e650'].map((k) => new THREE.Color(k).toArray())
+    for (let i = 0; i < STEP.levels; i++) {
+      const h = STEP.base + i * STEP.rise
+      const drop = i ? STEP.rise : 2.9
+      for (let s = p.a; s < p.b - 1; s += 5) {
+        const e = Math.min(p.b, s + 5)
+        const [a0, a1] = [lip(s, i), lip(e, i)]
+        const [b0, b1] = [lip(s, i + 1) + 0.25, lip(e, i + 1) + 0.25]
+        /* fields are parted by low dykes every so often */
+        const wet = noise3(Math.floor((s + i * 23) / 45) * 7.7, i * 5.3, p.a) > 0.52
+        const tile = 0.24
+        quad(lists[wet ? 'flood' : 'rice'], [at(s, a0 + 0.3, h), at(e, a1 + 0.3, h), at(s, b0, h), at(e, b1, h)], [[s * tile, a0 * tile], [e * tile, a1 * tile], [s * tile, b0 * tile], [e * tile, b1 * tile]])
+        quad(lists.bank, [at(s, a0 - 0.35, h - drop), at(e, a1 - 0.35, h - drop), at(s, a0, h + 0.16), at(e, a1, h + 0.16)], [low, low, high, high])
+        quad(lists.bank, [at(s, a0, h + 0.16), at(e, a1, h + 0.16), at(s, a0 + 0.42, h + 0.02), at(e, a1 + 0.42, h + 0.02)], [turf, turf, high, high])
+        /* standing rice along the lip, and another row behind it */
+        for (const [back, tall] of [[0.42, 0.62], [1.5, 0.7]]) quad(lists.stalks, [at(s, a0 + back, h), at(e, a1 + back, h), at(s, a0 + back + 0.08, h + tall), at(e, a1 + back + 0.08, h + tall)], [[s * 0.3, 0], [e * 0.3, 0], [s * 0.3, 1], [e * 0.3, 1]])
+        if ((s - p.a + i * 23) % 45 < 5) quad(lists.bank, [at(s, a0, h + 0.17), at(s + 0.7, a0, h + 0.17), at(s, b0, h + 0.17), at(s + 0.7, b0, h + 0.17)], [turf, turf, turf, turf])
+      }
+    }
+    for (const [name, [pos, extra]] of Object.entries(lists)) {
+      if (!pos.length) continue
+      const geo = new THREE.BufferGeometry()
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+      if (name === 'bank') geo.setAttribute('color', new THREE.Float32BufferAttribute(extra, 3))
+      else geo.setAttribute('uv', new THREE.Float32BufferAttribute(extra, 2))
+      geo.computeVertexNormals()
+      /* one soft normal for each kind of surface: fields face the sky, banks lean out over the trail */
+      const n = geo.attributes.normal
+      const { R } = track.frame((p.a + p.b) / 2, TMP_FRAME)
+      const face = v.copy(R).multiplyScalar(-p.side * (name === 'bank' ? 0.75 : name === 'stalks' ? 0.3 : 0)).add(UP_Y).normalize()
+      for (let i = 0; i < n.count; i++) n.setXYZ(i, face.x, face.y, face.z)
+      const m = new THREE.Mesh(geo, { rice, flood, stalks, bank }[name])
+      m.receiveShadow = true
+      m.userData.live = true
+      g.add(m)
+    }
+  }
+}
+
+/* ---------- barangays: nipa huts, jeepneys, a sari-sari store, a carabao, a ring to shoot hoops and bunting over the trail ---------- */
+const FLAG = { blue: '#0a3fa8', red: '#d3142a', sun: '#ffd21a', white: '#ffffff' }
+/* the sun of the flag: eight bundles of rays round a disc */
+function sunburst(c, x, y, k, color) {
+  c.fillStyle = color
+  oval(c, x, y, k * 0.46, k * 0.46, color)
+  for (let i = 0; i < 8; i++) for (const [off, long, wide] of [[0, 1, 0.09], [-0.2, 0.84, 0.05], [0.2, 0.84, 0.05]]) {
+    const a = (i / 8) * TAU + off
+    const [ca, sa] = [Math.cos(a), Math.sin(a)]
+    poly(c, [[x + ca * k * 0.5 - sa * k * wide, y + sa * k * 0.5 + ca * k * wide], [x + ca * k * long, y + sa * k * long], [x + ca * k * 0.5 + sa * k * wide, y + sa * k * 0.5 - ca * k * wide]], color)
+  }
+}
+function pinoyFlag(c, w, h) {
+  c.fillStyle = FLAG.blue
+  c.fillRect(0, 0, w, h / 2)
+  c.fillStyle = FLAG.red
+  c.fillRect(0, h / 2, w, h / 2)
+  poly(c, [[0, 0], [h * 0.866, h / 2], [0, h]], FLAG.white)
+  sunburst(c, h * 0.29, h / 2, h * 0.17, FLAG.sun)
+  for (const [x, y] of [[0.08, 0.13], [0.08, 0.87], [0.72, 0.5]]) star(c, h * x, h * y, h * 0.05, FLAG.sun)
+}
+function star(c, x, y, k, color, inner = 0.42, turn = -Math.PI / 2) {
+  poly(c, Array.from({ length: 10 }, (_, i) => { const a = turn + (i * Math.PI) / 5; const r = i % 2 ? k * inner : k; return [x + Math.cos(a) * r, y + Math.sin(a) * r] }), color)
+}
+/* the words a jeepney or a shop wears: bright fill, dark outline, a hard shadow */
+function sign(c, text, x, y, size, fill, line, wide) {
+  c.font = `italic ${size}px ${IMPACT}`
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.lineJoin = 'round'
+  c.lineWidth = size * 0.2
+  c.strokeStyle = line
+  c.strokeText(text, x + size * 0.05, y + size * 0.06, wide)
+  c.fillStyle = fill
+  c.fillText(text, x, y, wide)
+}
+
+const JEEPS = [
+  { name: 'KING OF THE ROAD', route: 'MAYON - LEGAZPI', body: '#d3142a', trim: '#ffd21a', dark: '#0a3fa8' },
+  { name: 'SKY RIDER', route: 'BANAUE - BAGUIO', body: '#0a56c2', trim: '#ffffff', dark: '#d3142a' },
+  { name: 'MAMA MIA', route: 'QUIAPO - CUBAO', body: '#0f9a4c', trim: '#ffd21a', dark: '#b3125e' },
+]
+/* A jeepney, nose towards -z, wheels on y = 0: [painted panels, everything plain] */
+function jeepney({ name, route, body, trim, dark }) {
+  const plain = []
+  const box = (w, h, d, x, y, z, color, rx = 0, ry = 0, rz = 0) => plain.push([new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz])
+  const tube = (r, l, x, y, z, color, rx = 0, rz = 0, sides = 14) => plain.push([new THREE.CylinderGeometry(r, r, l, sides), color, x, y, z, rx, 0, rz])
+  const chrome = '#dfe6ec'
+  /* chassis, cabin floor, roof with its rack, posts between the open windows */
+  box(1.5, 0.22, 6.3, 0, 0.62, 0, '#1b1d22')
+  box(2.02, 0.12, 4.5, 0, 0.8, 0.95, '#2a2d34')
+  box(2.16, 0.13, 4.75, 0, 2.62, 0.9, trim)
+  box(2.0, 0.08, 4.5, 0, 2.72, 0.9, body)
+  for (const x of [-1, 1]) {
+    for (const z of [-1.3, -0.45, 0.45, 1.35, 2.25, 3.12]) box(0.07, 0.78, 0.09, x * 1.0, 2.2, z, chrome)
+    box(0.16, 0.12, 4.5, x * 0.62, 1.22, 1.0, '#a3202c')
+    box(0.05, 0.36, 4.4, x * 0.86, 1.62, 1.05, '#a3202c')
+    for (const y of [2.86, 3.0]) tube(0.025, 4.4, x * 0.98, y, 0.9, chrome, Math.PI / 2, 0, 6)
+    for (let z = -1.2; z < 3.2; z += 0.72) tube(0.022, 0.3, x * 0.98, 2.86, z, chrome, 0, 0, 6)
+    /* fenders, running boards, lamps, mirrors, a chrome horse on the hood */
+    box(0.52, 0.12, 1.25, x * 0.84, 1.13, -2.28, dark)
+    box(0.52, 0.5, 0.1, x * 0.84, 0.92, -2.9, dark, 0.3)
+    box(0.36, 0.08, 1.5, x * 1.02, 0.6, -0.95, chrome)
+    tube(0.17, 0.16, x * 0.62, 1.32, -3.0, chrome, Math.PI / 2)
+    tube(0.13, 0.03, x * 0.62, 1.32, -3.09, '#fff6d0', Math.PI / 2)
+    tube(0.07, 0.06, x * 0.84, 1.24, -2.86, '#ff8a1f', Math.PI / 2)
+    box(0.05, 0.3, 0.2, x * 1.24, 1.98, -1.5, chrome)
+    tube(0.018, 0.34, x * 1.1, 1.84, -1.45, chrome, 0, Math.PI / 2, 5)
+    for (const z of [-2.18, 2.1]) {
+      plain.push([new THREE.TorusGeometry(0.33, 0.135, 10, 20).rotateY(Math.PI / 2), '#17181b', x * 0.86, 0.46, z, 0, 0, 0])
+      tube(0.25, 0.16, x * 0.9, 0.46, z, chrome, 0, Math.PI / 2)
+      tube(0.09, 0.2, x * 0.93, 0.46, z, trim, 0, Math.PI / 2)
+    }
+  }
+  /* the long nose: hood, grille with bars, bumper */
+  box(1.12, 0.6, 1.45, 0, 1.24, -2.2, body)
+  box(1.04, 0.1, 1.42, 0, 1.58, -2.2, trim)
+  box(0.98, 0.62, 0.08, 0, 1.2, -2.95, chrome)
+  for (let i = 0; i < 7; i++) box(0.05, 0.52, 0.05, -0.36 + i * 0.12, 1.2, -3.0, '#30343c')
+  box(2.0, 0.2, 0.16, 0, 0.66, -3.16, chrome)
+  box(2.0, 0.2, 0.16, 0, 0.66, 3.3, chrome)
+  box(2.0, 0.55, 0.1, 0, 1.55, -1.42, body)
+  box(1.88, 0.62, 0.04, 0, 2.16, -1.4, '#9fc4d8', -0.12)
+  box(0.06, 0.66, 0.08, 0, 2.16, -1.42, chrome, -0.12)
+  for (const x of [-0.3, 0, 0.3]) {
+    plain.push([new THREE.ConeGeometry(0.05, 0.2, 7), chrome, x, 1.73, -2.72, 0, 0, 0])
+    plain.push([new THREE.SphereGeometry(0.055, 8, 6), x ? '#ff2e88' : '#ffd21a', x, 1.86, -2.72, 0, 0, 0])
+  }
+  for (const [x, y, z, w, h, d, k] of [[-0.5, 3.0, 0.3, 0.8, 0.5, 0.9, '#c49a5a'], [0.42, 2.96, 1.3, 0.9, 0.42, 0.7, '#4d7da8'], [-0.3, 2.94, 2.1, 0.7, 0.4, 0.7, '#8fae3a']]) box(w, h, d, x, y, z, k)
+  /* the hand-painted sides */
+  const art = canvasTexture(1024, 256, (c, w, h) => {
+    c.fillStyle = body
+    c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 5; i++) poly(c, [[0, h - 14 - i * 15], [w * 0.62, h - 40 - i * 24], [w, h - 10 - i * 8], [w, h - 1 - i * 8], [w * 0.62, h - 29 - i * 24], [0, h - 5 - i * 15]], [trim, dark, '#ffffff', '#19b8f0', '#ff8a1f'][i])
+    sunburst(c, 110, 118, 92, trim)
+    for (let i = 0; i < 7; i++) star(c, 250 + i * 118, 30, 17, i % 2 ? '#ffffff' : trim)
+    sign(c, name, w * 0.6, h * 0.46, 92, '#ffffff', '#1a0f2e', 700)
+    c.fillStyle = '#dfe6ec'
+    c.fillRect(0, 0, w, 9)
+    c.fillRect(0, h - 9, w, 9)
+  })
+  const plates = canvasTexture(512, 256, (c, w) => {
+    c.fillStyle = dark
+    c.fillRect(0, 0, w, 128)
+    sign(c, name, w / 2, 68, 64, trim, '#140a24', 470)
+    c.fillStyle = '#fff7d6'
+    c.fillRect(0, 128, w, 128)
+    sign(c, route, w / 2, 194, 56, FLAG.red, '#ffffff', 470)
+  })
+  const flat = (w, h, x, y, z, ry, [u0, v0, u1, v1], rx = 0) => {
+    const g = new THREE.PlaneGeometry(w, h).rotateX(rx).rotateY(ry).translate(x, y, z)
+    const uv = g.attributes.uv
+    for (let i = 0; i < 4; i++) uv.setXY(i, lerp(u0, u1, uv.getX(i)), lerp(v0, v1, uv.getY(i)))
+    return g
+  }
+  return {
+    plain,
+    art: [mergeGeometries([-1, 1].map((x) => flat(4.65, 0.98, x * 1.075, 1.36, 0.92, x * Math.PI / 2, [0, 0, 1, 1]))), art],
+    plates: [mergeGeometries([flat(2.0, 0.42, 0, 2.86, -1.55, Math.PI, [0, 0.5, 1, 1]), flat(1.5, 0.3, 0, 1.78, -1.5, Math.PI, [0, 0, 1, 0.5]), flat(1.96, 0.9, 0, 1.36, 3.24, 0, [0, 0.5, 1, 1])]), plates],
+  }
+}
+
+/* A water buffalo, head towards -z. */
+function carabao() {
+  const hide = '#4b4441'
+  const legs = [[-0.36, -0.78], [0.36, -0.7], [-0.36, 0.86], [0.36, 0.78]]
+  return sculpt({
+    prims: [
+      ball(0, 1.12, 0.1, 0.56, 0.55, 1.12), ball(0, 1.24, -0.72, 0.46, 0.5, 0.5), ball(0, 1.18, 0.95, 0.48, 0.46, 0.46), limb([0, 1.26, -1.0], [0, 1.3, -1.5], 0.32, 0.23),
+      ball(0, 1.32, -1.62, 0.2, 0.24, 0.26), limb([0, 1.26, -1.7], [0, 1.04, -2.08], 0.17, 0.13), ...both(limb([0.18, 1.42, -1.55], [0.46, 1.36, -1.46], 0.05, 0.1)),
+      ...legs.flatMap(([x, z]) => [limb([x, 0.95, z], [x, 0.5, z + 0.05], 0.2, 0.11), limb([x, 0.5, z + 0.05], [x, 0.05, z], 0.1, 0.12)]), limb([0, 1.38, 1.36], [0.08, 0.6, 1.5], 0.05, 0.035), ball(0.08, 0.5, 1.5, 0.06, 0.13, 0.06),
+      ...both(...chain([[0.13, 1.5, -1.6], [0.5, 1.56, -1.52], [0.8, 1.66, -1.22], [0.78, 1.78, -0.88]], [0.09, 0.085, 0.06, 0.02])),
+    ],
+    cell: 0.055, color: hide, disp: (x, y, z) => fuzz(x, y, z, 5) * 0.04,
+    paint: (x, y, z, s) => {
+      mix(s, '#7b6a58', smooth(0.62, 0.3, y) * 0.8)
+      mix(s, '#8a7565', smooth(0.12, -0.1, Math.abs(z + 2.05) - 0.06) * smooth(1.2, 1.0, y) * 0.6)
+      mix(s, '#24201f', smooth(1.45, 1.6, y) * smooth(0.12, 0.2, Math.abs(x)) * smooth(-0.8, -0.9, z))
+      if (Math.hypot(Math.abs(x) - 0.165, y - 1.38, z + 1.76) < 0.05) mix(s, '#0b0909', 1)
+      s.col.multiplyScalar(1 + fuzz(x, y, z, 22) * 0.4)
+    },
+  })
+}
+
+function growBarrios(track, g) {
+  const thatch = canvasTexture(256, 256, (c, w) => {
+    const r = seeded(33)
+    c.fillStyle = '#a07c48'
+    c.fillRect(0, 0, w, w)
+    for (let row = 0; row < 7; row++) {
+      for (let i = 0; i < 190; i++) {
+        const x = r() * w
+        const y = row * 37
+        c.strokeStyle = ['#c9a566', '#8a6634', '#b08c50', '#6f5029', '#d8b878'][i % 5]
+        c.lineWidth = 1 + r() * 1.8
+        c.beginPath()
+        c.moveTo(x, y)
+        c.lineTo(x + (r() - 0.5) * 7, y + 34 + r() * 14)
+        c.stroke()
+      }
+      c.fillStyle = 'rgba(52,32,12,.4)'
+      c.fillRect(0, row * 37 + 33, w, 4)
+    }
+  })
+  /* split bamboo woven in a herringbone */
+  const sawali = canvasTexture(256, 256, (c, w) => {
+    const r = seeded(34)
+    c.fillStyle = '#b88f52'
+    c.fillRect(0, 0, w, w)
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const up = (x + y) % 4 < 2
+      const tone = 0.82 + r() * 0.34
+      c.fillStyle = up ? `rgb(${214 * tone | 0},${172 * tone | 0},${104 * tone | 0})` : `rgb(${172 * tone | 0},${128 * tone | 0},${70 * tone | 0})`
+      c.fillRect(x * 16 + 1, y * 16 + 1, 14, 14)
+      c.fillStyle = 'rgba(60,36,12,.3)'
+      for (let k = 4; k < 14; k += 4) up ? c.fillRect(x * 16 + k, y * 16 + 1, 1, 14) : c.fillRect(x * 16 + 1, y * 16 + k, 14, 1)
+    }
+  })
+  for (const t of [thatch, sawali]) t.wrapS = t.wrapT = THREE.RepeatWrapping
+  const roofMat = new THREE.MeshLambertMaterial({ map: thatch, side: THREE.DoubleSide })
+  const wallMat = new THREE.MeshLambertMaterial({ map: sawali, side: THREE.DoubleSide })
+  const shop = new THREE.MeshLambertMaterial({ map: canvasTexture(512, 256, (c, w) => {
+    c.fillStyle = FLAG.red
+    c.fillRect(0, 0, w, 128)
+    c.fillStyle = FLAG.sun
+    c.fillRect(0, 0, w, 10)
+    c.fillRect(0, 118, w, 10)
+    sign(c, 'SARI-SARI STORE', w / 2, 66, 74, '#ffffff', '#5a0712', 480)
+    /* rows of sachets and jars on the shelves */
+    const r = seeded(6)
+    c.fillStyle = '#3a2413'
+    c.fillRect(0, 128, w, 128)
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 26; i++) {
+      c.fillStyle = ['#ff3b5c', '#19b8f0', '#ffd21a', '#2fbf5a', '#ffffff', '#ff8a1f', '#8a4dff'][Math.floor(r() * 7)]
+      c.fillRect(6 + i * 19.5, 134 + row * 40, 15, 25 + r() * 8)
+      c.fillStyle = 'rgba(255,255,255,.6)'
+      c.fillRect(8 + i * 19.5, 140 + row * 40, 11, 5)
+    }
+  }), side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 })
+  const cloth = new THREE.MeshLambertMaterial({ map: canvasTexture(256, 128, pinoyFlag), side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 })
+  const craft = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+  const buffalo = carabao()
+  const jeeps = JEEPS.map((j) => {
+    const { plain, art, plates } = jeepney(j)
+    const m = bakeMeshes(plain.map(([geo, color, x, y, z, rx, ry, rz]) => { const p = new THREE.Mesh(geo, solid(color)); p.position.set(x, y, z); p.rotation.set(rx, ry, rz); return p }), false)
+    return [[m.geometry, craft], ...[art, plates].map(([geo, map]) => [geo, new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.16 })])]
+  })
+  const put = (parent, geo, material) => {
+    const m = new THREE.Mesh(geo, material)
+    m.castShadow = m.receiveShadow = true
+    m.userData.live = true
+    parent.add(m)
+    return m
+  }
+  /* houses stand upright however steep the trail; carts and jeepneys lie with the ground */
+  const upright = (s, x, turn) => {
+    const o = grp(g)
+    track.point(s, x, profile(s, x), o.position)
+    const { F } = track.frame(s, TMP_FRAME)
+    o.rotation.y = Math.atan2(-F.x, -F.z) + turn
+    return o
+  }
+  const lying = (s, x, turn) => {
+    const o = grp(g)
+    track.point(s, x, profile(s, x), o.position)
+    track.quat(s, o.quaternion).multiply(Q[0].setFromAxisAngle(UP_Y, turn))
+    return o
+  }
+  const rod = (o, material, p, [a, long, b], r) => add(o, GEO.tube, material, p, [a * 0.55, long, b * 0.55], r)
+  const cane = solid('#c9a955')
+  const old = solid('#8a6a3a')
+  const green = solid('#8fae3a')
+  /* a hipped roof with deep eaves */
+  const roof = (w, d, y, high, ridge) => {
+    const [a, b] = [w / 2, d / 2]
+    const faces = [
+      [[-a, y, b], [a, y, b], [ridge, y + high, 0], [-ridge, y + high, 0]], [[a, y, -b], [-a, y, -b], [-ridge, y + high, 0], [ridge, y + high, 0]],
+      [[a, y, b], [a, y, -b], [ridge, y + high, 0], [ridge, y + high, 0]], [[-a, y, -b], [-a, y, b], [-ridge, y + high, 0], [-ridge, y + high, 0]],
+    ]
+    const pos = []
+    const uv = []
+    for (const f of faces) for (const i of [0, 1, 2, 0, 2, 3]) {
+      pos.push(...f[i])
+      uv.push((f === faces[0] || f === faces[1] ? f[i][0] : f[i][2]) * 0.34, f[i][1] * 0.42)
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    geo.computeVertexNormals()
+    return geo
+  }
+  const board = (w, h, x, y, z, ry = 0, rx = 0, k = 0.5) => {
+    const geo = new THREE.PlaneGeometry(w, h).rotateX(rx).rotateY(ry).translate(x, y, z)
+    const uv = geo.attributes.uv
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w * k, uv.getY(i) * h * k)
+    return geo
+  }
+  const hut = (s, x, turn, store) => {
+    const o = upright(s, x, turn)
+    const [w, d, floor, h] = store ? [4, 3, 0.75, 2.3] : [4.8, 3.8, 1.55, 2.1]
+    for (const px of [-1, 0, 1]) for (const pz of [-1, 1]) rod(o, px ? cane : old, [px * (w / 2 - 0.1), (floor + h) / 2 - 1, pz * (d / 2 - 0.1)], [0.17, floor + h + 2, 0.17])
+    add(o, GEO.box, old, [0, floor - 0.06, 0], [w + 0.35, 0.14, d + 0.35])
+    for (const pz of [-1, 1]) rod(o, cane, [0, floor + h, pz * d / 2], [0.14, w + 0.6, 0.14], [0, 0, Math.PI / 2])
+    const walls = []
+    const front = d / 2
+    if (store) {
+      walls.push(board(w, 0.95, 0, floor + 0.48, front), board(0.7, h, -w / 2 + 0.35, floor + h / 2, front), board(0.7, h, w / 2 - 0.35, floor + h / 2, front))
+      add(o, GEO.box, cane, [0, floor + 0.98, front + 0.2], [w - 0.9, 0.08, 0.5])
+      const uvOf = (geo, v0, v1) => { const uv = geo.attributes.uv; for (let i = 0; i < 4; i++) uv.setY(i, lerp(v0, v1, uv.getY(i))); return geo }
+      put(o, mergeGeometries([uvOf(new THREE.PlaneGeometry(w - 0.1, 0.82).translate(0, floor + h + 0.12, front + 0.72), 0.5, 1), uvOf(new THREE.PlaneGeometry(w - 1.2, 1.3).translate(0, floor + 1.68, front - 0.5), 0, 0.5)]), shop)
+    } else {
+      /* two windows propped open and a doorway with a ladder */
+      walls.push(board(w, 0.8, 0, floor + 0.4, front), board(w, 0.35, 0, floor + h - 0.17, front), ...[-w / 2 + 0.3, w / 2 - 0.3, 0.25].map((px) => board(px === 0.25 ? 0.5 : 0.6, h, px, floor + h / 2, front)))
+      for (const px of [-0.95, 1.2]) {
+        walls.push(board(1.25, 0.95, px, floor + h - 0.52, front + 0.46, 0, -1.05))
+        rod(o, cane, [px, floor + 1.12, front + 0.42], [0.04, 0.95, 0.04], [0.95, 0, 0])
+      }
+      add(o, GEO.box, solid('#2a190c'), [0, floor + h / 2, 0], [w - 0.4, h - 0.2, 0.1])
+      for (const k of [-0.32, 0.32]) rod(o, cane, [w / 2 + 0.55, floor / 2 - 0.1, k], [0.08, floor + 0.7, 0.08], [0, 0, 0.42])
+      for (let i = 0; i < 4; i++) rod(o, old, [w / 2 + 0.92 - i * 0.2, 0.2 + i * 0.42, 0], [0.06, 0.7, 0.06], [Math.PI / 2, 0, 0])
+      for (let i = 0; i < 4; i++) add(o, GEO.bit, solid(['#ff3b7a', '#ffffff', '#ff8a1f', '#ffd21a'][i]), [-w / 2 + 0.5 + i * 0.5, floor + 0.86, front + 0.16], 0.17)
+    }
+    walls.push(board(w, h, 0, floor + h / 2, -d / 2), board(d, h, -w / 2, floor + h / 2, 0, Math.PI / 2), board(d, h, w / 2, floor + h / 2, 0, Math.PI / 2))
+    put(o, mergeGeometries(walls), wallMat)
+    put(o, roof(w + (store ? 1.5 : 1.9), d + (store ? 1.7 : 1.9), floor + h - 0.25, store ? 1.5 : 2.3, store ? 1.4 : 0.9), roofMat)
+    rod(o, old, [0, floor + h + (store ? 1.24 : 2.03), 0], [0.2, store ? 2.9 : 1.9, 0.2], [0, 0, Math.PI / 2])
+  }
+  const jeep = (s, x, turn, k) => {
+    const o = lying(s, x, turn)
+    for (const [geo, material] of jeeps[k % 3]) put(o, geo, material)
+  }
+  const hoop = (s, x, turn) => {
+    const o = upright(s, x, turn)
+    rod(o, cane, [0, 1.8, 0], [0.2, 4.6, 0.2])
+    add(o, GEO.box, solid('#f4ead2'), [0, 3.7, 0.16], [1.8, 1.15, 0.08])
+    add(o, GEO.box, solid(FLAG.blue), [0, 3.5, 0.21], [0.7, 0.5, 0.03])
+    add(o, GEO.box, solid('#f4ead2'), [0, 3.5, 0.23], [0.56, 0.36, 0.03])
+    const ring = add(o, new THREE.TorusGeometry(0.27, 0.03, 6, 18), solid('#ff5a1f'), [0, 3.26, 0.52])
+    ring.rotation.x = Math.PI / 2
+    add(o, new THREE.CylinderGeometry(0.26, 0.17, 0.42, 10, 1, true), solid('#ffffff', { side: THREE.DoubleSide }), [0, 3.04, 0.52])
+  }
+  const flag = (s, x) => {
+    const o = upright(s, x, 0)
+    rod(o, solid('#e9edf0'), [0, 4.2, 0], [0.11, 9, 0.11])
+    add(o, GEO.bit, solid('#ffd21a'), [0, 8.75, 0], 0.17)
+    const sheet = new THREE.PlaneGeometry(3, 1.5, 14, 1).translate(1.55, 7.8, 0)
+    const p = sheet.attributes.position
+    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 2.6) * 0.17 * Math.min(1, p.getX(i)))
+    sheet.computeVertexNormals()
+    put(o, sheet, cloth)
+  }
+  const fence = (s, x, long) => {
+    const o = lying(s, x, 0)
+    for (let i = 0; i <= long / 0.55; i++) rod(o, i % 3 ? cane : green, [0, 0.42, i * 0.55 - long / 2], [0.09, 1.25 + (i % 4) * 0.08, 0.09])
+    for (const y of [0.4, 0.8]) rod(o, old, [0.05, y, 0], [0.07, long + 0.3, 0.07], [Math.PI / 2, 0, 0])
+  }
+  /* what stands where: metres along the trail, metres from its middle, turn */
+  for (const { s, side, i } of BARRIOS) {
+    const inward = -side * Math.PI / 2
+    hut(s - 14, side * 30, inward + 0.2 * side)
+    hut(s + 1, side * 27.4, inward, true)
+    hut(s + 15, side * 31, inward - 0.25 * side)
+    jeep(s - 5.5 + (i % 3) * 14, side * 21.7, i % 2 ? 0.06 : Math.PI - 0.05, i)
+    if (i % 2) hoop(s + 9, side * 26.6, inward)
+    else {
+      const o = lying(s + 9.5, side * 25.6, side * 0.9)
+      put(o, buffalo, new THREE.MeshLambertMaterial({ vertexColors: true }))
+    }
+    flag(s - 7.5, side * 25)
+    fence(s - 17, side * 23.6, 9)
+    fence(s + 20, side * 23.6, 8)
+    /* a pair of drums, a pile of coconuts and potted plants by the shop */
+    const o = lying(s + 1, side * 23.6, 0)
+    add(o, new THREE.CylinderGeometry(0.34, 0.34, 0.95, 14), solid('#1c62b8'), [side * 1.2, 0.47, 2.6])
+    add(o, new THREE.CylinderGeometry(0.34, 0.34, 0.95, 14), solid('#c23a22'), [side * 1.5, 0.47, 3.4])
+    for (let k = 0; k < 9; k++) add(o, GEO.bit, solid(k % 3 ? '#8fae3a' : '#a87a35'), [side * 0.8 + (k % 3) * 0.34, k > 5 ? 0.5 : 0.19, -2.6 - Math.floor((k % 6) / 3) * 0.36], 0.23)
+  }
+  /* bunting over the trail, five strings to a barangay: little flags sagging between bamboo poles */
+  const pos = []
+  const col = []
+  const tints = [FLAG.red, FLAG.blue, FLAG.sun, FLAG.white, '#19b85a', '#ff5aa0'].map((k) => new THREE.Color(k).toArray())
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const lines = [...[...new Set(BARRIOS.map(({ s }) => s))].flatMap((s) => [-18, -9, 0, 9, 18].map((d) => s + d)), 14, 24, FINISH - 44, FINISH - 32, FINISH - 20, FINISH + 16, FINISH + 28]
+  lines.forEach((s, n) => {
+    for (const x of [-1, 1]) {
+      const pole = upright(s, x * 19.4, 0)
+      rod(pole, green, [0, 7.6, 0], [0.2, 17, 0.2])
+    }
+    const skew = n % 2 ? 2.4 : -2.4
+    const hang = (u, out) => track.point(s + skew * u, u * 19.4, lerp(15.6, 12.7, 1 - u * u), out)
+    for (let i = 0; i < 46; i++) {
+      hang((i / 46) * 2 - 1, a)
+      hang(((i + 0.86) / 46) * 2 - 1, b)
+      const drop = 0.95 + (i % 2) * 0.12
+      const sway = Math.sin(i * 1.9 + n) * 0.22
+      pos.push(a.x, a.y, a.z, b.x, b.y, b.z, (a.x + b.x) / 2 + sway * 0.4, (a.y + b.y) / 2 - drop, (a.z + b.z) / 2 + sway)
+      const tint = tints[(i + n) % 6]
+      col.push(...tint, ...tint, ...tint)
+      hang(((i + 1) / 46) * 2 - 1, b)
+      pos.push(a.x, a.y, a.z, b.x, b.y, b.z, b.x, b.y - 0.05, b.z)
+      col.push(0.8, 0.75, 0.6, 0.8, 0.75, 0.6, 0.8, 0.75, 0.6)
+    }
+  })
+  const per = 46 * 6 * 3
+  for (let i = 0; i < lines.length; i += 5) {
+    const strip = new THREE.BufferGeometry()
+    strip.setAttribute('position', new THREE.Float32BufferAttribute(pos.slice(i * per, (i + 5) * per), 3))
+    strip.setAttribute('color', new THREE.Float32BufferAttribute(col.slice(i * per, (i + 5) * per), 3))
+    strip.computeVertexNormals()
+    /* sunlight glows through the plastic from either side */
+    const m = new THREE.Mesh(strip, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }))
+    m.userData.live = true
+    g.add(m)
+  }
+  return { jeeps, buffalo }
+}
+
+/* bamboo bridges on tall legs, with a green river and outrigger boats below */
+function buildBridges(track, g) {
+  const slats = canvasTexture(512, 512, (c, w, h) => {
+    const r = seeded(58)
+    c.fillStyle = '#3a2710'
+    c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 16; i++) {
+      const y = i * 32
+      const tone = 0.8 + r() * 0.35
+      const cane = c.createLinearGradient(0, y, 0, y + 30)
+      for (const [at, k] of [[0, 0.5], [0.3, 1.1], [0.55, 0.95], [1, 0.42]]) cane.addColorStop(at, `rgb(${206 * k * tone | 0},${168 * k * tone | 0},${88 * k * tone | 0})`)
+      c.fillStyle = cane
+      c.fillRect(0, y, w, 30)
+      /* joints of the cane, and wear */
+      for (let x = r() * 90; x < w; x += 78 + r() * 40) {
+        c.fillStyle = 'rgba(70,44,14,.75)'
+        c.fillRect(x, y + 1, 3, 28)
+        c.fillStyle = 'rgba(255,236,180,.35)'
+        c.fillRect(x + 3, y + 2, 2, 26)
+      }
+      for (let k = 0; k < 26; k++) {
+        c.fillStyle = `rgba(${r() > 0.5 ? '96,62,24' : '240,214,150'},${0.08 + r() * 0.2})`
+        c.fillRect(r() * w, y + r() * 28, 14 + r() * 60, 1 + r() * 2)
+      }
+    }
+    /* lashings along the beams underneath */
+    for (const x of [40, 168, 296, 424]) for (let y = 0; y < h; y += 32) { c.fillStyle = 'rgba(48,30,12,.7)'; c.fillRect(x, y + 4, 9, 24); c.fillStyle = 'rgba(226,196,130,.5)'; c.fillRect(x + 2, y + 6, 2, 20) }
+  })
+  slats.wrapS = slats.wrapT = THREE.RepeatWrapping
+  const deck = new THREE.MeshLambertMaterial({ map: slats, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+  const ripples = canvasTexture(512, 512, (c, w) => {
+    const r = seeded(91)
+    c.fillStyle = '#2f7f7a'
+    c.fillRect(0, 0, w, w)
+    for (let i = 0; i < 900; i++) {
+      const [x, y, k] = [r() * w, r() * w, 12 + r() * 56]
+      const light = r()
+      c.strokeStyle = light > 0.86 ? 'rgba(240,252,250,.5)' : light > 0.45 ? 'rgba(120,196,190,.22)' : 'rgba(12,62,66,.24)'
+      c.lineWidth = light > 0.86 ? 1.2 : 2 + r() * 4
+      for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]]) {
+        c.beginPath()
+        c.moveTo(x + dx - k / 2, y + dy)
+        c.quadraticCurveTo(x + dx, y + dy + (light - 0.5) * 9, x + dx + k / 2, y + dy)
+        c.stroke()
+      }
+    }
+  })
+  ripples.wrapS = ripples.wrapT = THREE.RepeatWrapping
+  const water = new THREE.MeshPhongMaterial({ map: ripples, specular: '#9fc6c4', shininess: 70 })
+  const v = new THREE.Vector3()
+  const cane = solid('#c7a64e')
+  const old = solid('#8d6d38')
+  const sheet = (ss, xs, at, uvOf, material) => {
+    const pos = []
+    const uv = []
+    const idx = []
+    ss.forEach((s, i) => xs.forEach((x, j) => {
+      at(s, x)
+      pos.push(v.x, v.y, v.z)
+      uv.push(...uvOf(s, x))
+      const a = i * xs.length + j
+      if (i && j) idx.push(a - xs.length - 1, a - xs.length, a - 1, a - xs.length, a, a - 1)
+    }))
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+    geo.setIndex(idx)
+    geo.computeVertexNormals()
+    const m = new THREE.Mesh(geo, material)
+    m.receiveShadow = true
+    m.userData.live = true
+    g.add(m)
+  }
+  const steps = (a, b, d) => Array.from({ length: Math.round((b - a) / d) + 1 }, (_, i, l = Math.round((b - a) / d)) => lerp(a, b, i / l))
+  const stick = (a, b, k, material) => {
+    const m = add(g, GEO.tube, material, [0, 0, 0], [k, a.distanceTo(b), k])
+    m.position.copy(a).lerp(b, 0.5)
+    m.quaternion.setFromUnitVectors(UP_Y, b.clone().sub(a).normalize())
+  }
+  for (const { a, b } of BRIDGES) {
+    let level = Infinity
+    for (let s = a; s <= b; s += 4) for (const x of [-18, 0, 18]) level = Math.min(level, track.point(s, x, 0, v).y)
+    level -= 5
+    sheet(steps(a + 1.5, b - 1.5, 6), [-84, -60, -40, -24, 0, 24, 40, 60, 84], (s, x) => { track.point(s, x, 0, v).y = level }, (s, x) => [spread(s, x) / 22, s / 22], water)
+    sheet(steps(a + 3, b - 3, 3), [-18.3, -16, -8, 0, 8, 16, 18.3], (s, x) => track.point(s, x, profile(s, x) + 0.07, v), (s, x) => [spread(s, x) / 9, s / 5], deck)
+    for (const side of [-1, 1]) {
+      const rail = (s, h) => track.point(s, side * 18.15, profile(s, side * 18.15) + h)
+      const posts = steps(a + 4, b - 4, 5.4)
+      posts.forEach((s, i) => {
+        stick(rail(s, -0.6), rail(s, 1.75), 0.12, i % 2 ? old : cane)
+        if (!i) return
+        for (const h of [0.75, 1.45]) stick(rail(posts[i - 1], h), rail(s, h), 0.075, cane)
+        /* legs standing in the river, braced crosswise */
+        const [p, q] = [track.point(posts[i - 1], side * 19.2, -0.4), track.point(s, side * 19.2, -0.4)]
+        const [pd, qd] = [p.clone().setY(level - 2), q.clone().setY(level - 2)]
+        stick(q, qd, 0.2, i % 2 ? cane : old)
+        stick(p, qd, 0.1, old)
+        stick(q, pd, 0.1, old)
+      })
+    }
+    /* bangka: a slim hull with an outrigger on either side */
+    for (const [n, x, turn] of [[0.3, 42, 0.5], [0.62, -36, -0.3], [0.5, 58, 1.2]]) {
+      const o = grp(g)
+      track.point(lerp(a, b, n), x, 0, o.position).y = level + 0.1
+      o.rotation.y = Math.PI / 2 + turn
+      const paint = solid(['#f4f0e4', '#1a62e0', '#e8b21a'][Math.round(Math.abs(x)) % 3])
+      const hull = new THREE.SphereGeometry(1, 16, 10, 0, TAU, Math.PI / 2, Math.PI / 2)
+      add(o, hull, solid('#ffffff', { side: THREE.DoubleSide }), [0, 0.62, 0], [0.62, 0.78, 4.6])
+      add(o, new THREE.TorusGeometry(1, 0.06, 5, 24).rotateX(Math.PI / 2), paint, [0, 0.62, 0], [0.62, 1, 4.6])
+      for (const z of [-1.5, 1.5]) add(o, GEO.tube, cane, [0, 0.86, z], [0.05, 5.4, 0.05], [0, 0, Math.PI / 2])
+      for (const sx of [-1, 1]) add(o, GEO.tube, cane, [sx * 2.6, 0.18, 0], [0.09, 5.6, 0.09], [Math.PI / 2, 0, 0])
+      add(o, GEO.box, paint, [0, 1.95, 0.4], [1.3, 0.06, 2.4])
+      for (const [px, pz] of [[-0.5, -0.7], [0.5, -0.7], [-0.5, 1.5], [0.5, 1.5]]) add(o, GEO.tube, cane, [px, 1.3, pz], [0.035, 1.3, 0.035])
+    }
+  }
+  return ripples
+}
+
+/* a tunnel through a shoulder of rock, lit by ribs of amber and cyan */
+const CAVE = STONE.clone()
+CAVE.side = THREE.DoubleSide
+CAVE.onBeforeCompile = (sh) => {
+  STONE.onBeforeCompile(sh)
+  sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', 'diffuseColor.rgb *= vTop < -.05 ? .42 : .8;\n#include <normal_fragment_maps>')
+}
+function buildTunnel(track, g, { a, b }) {
+  const rows = 26
+  const around = 30
+  const wall = (s, t, out) => {
+    const c = Math.cos(t)
+    const up = Math.pow(Math.sin(t), 0.72)
+    const rough = noise3(s * 0.19, c * 3.1 + 8, up * 3 + out) - 0.5
+    const end = Math.min(s - a, b - s)
+    const k = out ? 3.4 + 6 * noise3(s * 0.07 + 9, c * 1.7 + 4, 3) + rough * 3 - 2.2 * smooth(8, 0, end) : rough * 1.7
+    return track.point(s, c * (20.6 + k), up * (15.2 + k * 0.9) - 1.6)
+  }
+  const pos = []
+  const quad = (p, q, r, s) => [p, q, r, q, s, r].forEach((v) => pos.push(v.x, v.y, v.z))
+  const at = (i) => lerp(a, b, i / rows)
+  const turn = (j) => (j / around) * Math.PI
+  for (let i = 0; i < rows; i++) for (let j = 0; j < around; j++) {
+    quad(wall(at(i), turn(j), 0), wall(at(i), turn(j + 1), 0), wall(at(i + 1), turn(j), 0), wall(at(i + 1), turn(j + 1), 0))
+    quad(wall(at(i), turn(j + 1), 1), wall(at(i), turn(j), 1), wall(at(i + 1), turn(j + 1), 1), wall(at(i + 1), turn(j), 1))
+  }
+  for (let j = 0; j < around; j++) {
+    quad(wall(a, turn(j), 1), wall(a, turn(j + 1), 1), wall(a, turn(j), 0), wall(a, turn(j + 1), 0))
+    quad(wall(b, turn(j), 0), wall(b, turn(j + 1), 0), wall(b, turn(j), 1), wall(b, turn(j + 1), 1))
+  }
+  const loose = new THREE.BufferGeometry()
+  loose.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  const geo = mergeVertices(loose, 0.01)
+  geo.computeVertexNormals()
+  const rock = new THREE.Mesh(geo, CAVE)
+  rock.castShadow = rock.receiveShadow = rock.userData.live = true
+  g.add(rock)
+  for (let s = a + 5, i = 0; s < b; s += 11, i++) {
+    const pts = Array.from({ length: 19 }, (_, j) => {
+      const t = lerp(0.12, Math.PI - 0.12, j / 18)
+      return track.point(s, Math.cos(t) * 19.4, Math.pow(Math.sin(t), 0.72) * 14.1 - 1.6)
+    })
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 36, 0.17, 5), neon(i % 2 ? '#19d3ff' : '#ffb020', 1.5)))
+  }
+}
+
+/* warning boards on both sides well ahead of each surprise, and hazard stripes where it will strike */
+function buildSigns(track, g, patch) {
+  const kinds = ['slide', 'fell', 'geyser', 'swing']
+  const board = canvasTexture(1024, 256, (c) => {
+    kinds.forEach((kind, i) => {
+      c.save()
+      c.translate(i * 256 + 128, 128)
+      c.fillStyle = '#14100c'
+      c.beginPath(); c.moveTo(0, -126); c.lineTo(126, 0); c.lineTo(0, 126); c.lineTo(-126, 0); c.fill()
+      c.fillStyle = '#ffb61a'
+      c.beginPath(); c.moveTo(0, -112); c.lineTo(112, 0); c.lineTo(0, 112); c.lineTo(-112, 0); c.fill()
+      c.fillStyle = c.strokeStyle = '#14100c'
+      c.lineWidth = 11
+      c.lineCap = 'round'
+      const disc = (x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill() }
+      const line = (...p) => { c.beginPath(); p.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.stroke() }
+      if (kind === 'slide') { c.beginPath(); c.moveTo(-66, 44); c.lineTo(-66, -34); c.lineTo(-36, -20); c.lineTo(-14, 44); c.fill(); disc(4, -36, 17); disc(34, 2, 15); disc(14, 36, 12); line([-66, 48], [66, 48]) }
+      if (kind === 'fell') { line([-58, 48], [58, 48]); c.lineWidth = 17; line([-46, 42], [38, -12]); c.lineWidth = 9; line([2, 10], [-2, -20]); line([22, -2], [22, -34]); line([22, -4], [50, 8]); line([4, 10], [32, 24]) }
+      if (kind === 'geyser') { line([-52, 48], [52, 48]); line([0, 40], [0, -44]); line([-26, -18], [0, -48], [26, -18]); line([-26, 34], [-40, -4]); line([26, 34], [40, -4]) }
+      if (kind === 'swing') { line([-60, -46], [60, -46]); c.lineWidth = 7; line([-10, -44], [-34, 18]); line([22, -44], [-2, 28]); c.lineWidth = 24; line([-46, 14], [12, 38]) }
+      c.restore()
+    })
+  })
+  const faces = []
+  const seen = new Set()
+  const post = solid('#7a5230')
+  const stripes = []
+  for (const [s, x, kind] of SURPRISES) {
+    const cell = kinds.indexOf(kind)
+    if (cell < 0) continue
+    if (kind === 'slide') patch(s - 2, 0, 27, 4, () => 0.07, null, 3, stripes)
+    if (kind === 'fell') patch(s - 1.6, x * (FELL.from - FELL.long / 2 - 1.2), FELL.long - 3.4, 3.2, () => 0.07, null, 3, stripes)
+    if (kind === 'swing') patch(s - 1.8, 0, 17, 3.6, () => 0.07, null, 3, stripes)
+    const key = kind + Math.round(s / 60)
+    if (seen.has(key)) continue
+    seen.add(key)
+    for (const side of [-1, 1]) {
+      const at = s - 92
+      const h = profile(at, side * 19.4)
+      const face = new THREE.PlaneGeometry(3.3, 3.3)
+      const uv = face.attributes.uv
+      for (let i = 0; i < 4; i++) uv.setX(i, (uv.getX(i) + cell) / 4)
+      const q = track.quat(at)
+      face.applyQuaternion(q)
+      const p = track.point(at, side * 19.4, h + 3.9)
+      faces.push(face.translate(p.x, p.y, p.z))
+      const leg = add(g, GEO.tube, post, [0, 0, 0], [0.1, 4, 0.1])
+      track.point(at - 0.1, side * 19.4, h + 1.8, leg.position)
+      leg.quaternion.copy(q)
+    }
+  }
+  g.add(new THREE.Mesh(mergeGeometries(faces), new THREE.MeshBasicMaterial({ map: board, alphaTest: 0.5 })))
+  const zebra = canvasTexture(512, 64, (c, w, h) => {
+    for (let i = -1; i < 16; i++) {
+      c.fillStyle = i % 2 ? 'rgba(20,14,10,.55)' : 'rgba(255,176,26,.8)'
+      c.beginPath(); c.moveTo(i * 36, h); c.lineTo(i * 36 + 36, h); c.lineTo(i * 36 + 72, 0); c.lineTo(i * 36 + 36, 0); c.fill()
+    }
+  })
+  g.add(new THREE.Mesh(mergeGeometries(stripes), new THREE.MeshLambertMaterial({ map: zebra, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })))
+}
+
 function buildCourse(track, nature) {
   const g = new THREE.Group()
   const v = new THREE.Vector3()
   const rnd = seeded(4242)
 
-  /* one continuous snow surface: groomed run in the middle, wind-shaped powder on both sides */
-  const half = [0, 3, 6, 9, 11.5, 13.5, 15, 16.5, 18, 19.5, 21, 23, 25.5, 28.5, 32, 36, 40.5, 45.5, 51, 57, 63.5, 70, 77, 84]
+  /* one continuous surface: the ridden trail in the middle, turf and canyon walls on both sides */
+  const half = [0, 3, 6, 9, 11.5, 13.5, 14.8, 16, 17.8, 19.5, 21, 23, 25, 26.8, 28.4, 30, 31.6, 33.2, 34.8, 36.4, 38, 39.6, 41.4, 43.5, 47, 51.5, 57, 63.5, 70, 77, 84]
   const xs = [...half.slice(1).reverse().map((x) => -x), ...half]
   const rows = Math.floor((S1 - S0) / 3)
   const across = xs.length
@@ -4614,22 +7116,31 @@ function buildCourse(track, nature) {
   const uv = []
   const col = []
   const side = []
-  const groom = []
+  const cover = []
   const idx = []
-  const white = new THREE.Color('#f4f6ff')
-  const blue = new THREE.Color('#dbe2ff')
+  const earth = new THREE.Color('#85583f')
+  const clay = new THREE.Color('#78350f')
+  const grass = new THREE.Color('#4a8a12')
+  const meadow = new THREE.Color('#74ab20')
   for (let i = 0; i <= rows; i++) {
     const s = Math.min(S1 - 0.1, S0 + i * 3)
     const { R } = track.frame(s, TMP_FRAME)
     const [rx, ry, rz] = [R.x, R.y, R.z]
+    /* the walls of the half-pipe are dug out of bare earth */
+    const dug = pipeAt(s) * 4.5
     xs.forEach((x, j) => {
-      track.point(s, x, profile(s, x), v)
+      const h = profile(s, x)
+      track.point(s, x, h, v)
       pos.push(v.x, v.y, v.z)
-      uv.push(x / SNOW_TILE, s / SNOW_TILE)
+      uv.push(spread(s, x) / SOIL_TILE, s / SOIL_TILE)
       side.push(rx, ry, rz)
       const a = Math.abs(x)
-      groom.push(1 - smooth(16, 19.5, a))
-      TMP_C.copy(white).lerp(blue, clamp(noise3(s * 0.05, x * 0.07, 3) * 1.1 - 0.2 + smooth(14, 18, a) * (1 - smooth(18, 26, a)) * 0.5, 0, 1))
+      const ridden = Math.max(1 - smooth(14.2 + dug, 20.5 + dug, a), a > 14 ? barrioAt(s, x) * (1 - smooth(27, 35, a)) * 0.92 : 0)
+      const steep = Math.abs(profile(s, x + 0.9) - profile(s, x - 0.9)) / 1.8
+      cover.push(ridden, a > 21 ? smooth(1.15, 2.1, steep) : 0)
+      const tone = clamp(noise3(s * 0.05, x * 0.07, 3) * 1.5 - 0.3, 0, 1)
+      TMP_C.copy(earth).lerp(clay, tone * 0.4)
+      if (ridden < 0.75) TMP_C.lerp(grass.clone().lerp(meadow, tone), smooth(0.75, 0.25, ridden))
       col.push(TMP_C.r, TMP_C.g, TMP_C.b)
       if (i < rows && j < across - 1) {
         const k = i * across + j
@@ -4638,7 +7149,7 @@ function buildCourse(track, nature) {
     })
   }
   const land = new THREE.BufferGeometry()
-  for (const [name, list, n] of [['position', pos, 3], ['uv', uv, 2], ['color', col, 3], ['aSide', side, 3], ['aGroom', groom, 1]]) land.setAttribute(name, new THREE.Float32BufferAttribute(list, n))
+  for (const [name, list, n] of [['position', pos, 3], ['uv', uv, 2], ['color', col, 3], ['aSide', side, 3], ['aCover', cover, 2]]) land.setAttribute(name, new THREE.Float32BufferAttribute(list, n))
   land.setIndex(idx)
   land.computeVertexNormals()
   const stretch = 50
@@ -4650,7 +7161,7 @@ function buildCourse(track, nature) {
     const c = track.point(S0 + ((from + to) / 2) * 3, 0, 20)
     piece.boundingSphere = new THREE.Sphere(c, 0)
     for (let i = from * across; i < (to + 1) * across; i++) piece.boundingSphere.radius = Math.max(piece.boundingSphere.radius, c.distanceTo(v.fromBufferAttribute(land.attributes.position, i)))
-    const mesh = new THREE.Mesh(piece, nature.snow)
+    const mesh = new THREE.Mesh(piece, nature.ground)
     mesh.receiveShadow = true
     g.add(mesh)
   }
@@ -4661,15 +7172,25 @@ function buildCourse(track, nature) {
   const e = new THREE.Euler()
   const sc = new THREE.Vector3()
   const trees = []
-  for (let tries = 0; trees.length < 2690 && tries < 12800; tries++) {
+  for (let tries = 0; trees.length < 5000 && tries < 23800; tries++) {
     const s = S0 + 10 + rnd() * (S1 - S0 - 40)
     const x = (rnd() > 0.5 ? 1 : -1) * (25.5 + Math.pow(rnd(), 1.25) * 56)
     if (noise3(s * 0.03 + 5, x * 0.045, 9) < 0.3 + rnd() * 0.2) continue
+    if (Math.abs(profile(s, x + 1.4) - profile(s, x - 1.4)) > 3.4) continue
+    if ((inTunnel(s, 5) && Math.abs(x) < 40) || bridgeAt(s) > 0.01) continue
+    if ((barrioAt(s, x) > 0.1 && Math.abs(x) < 38) || (paddyAt(s, x) > 0 && Math.abs(x) < STEP.from + STEP.run * STEP.levels + 2)) continue
     const p = track.point(s, x, profile(s, x) - 0.12)
-    trees.push({ p, s, k: 0.8 + rnd() * rnd() * 1.25, tall: 0.95 + rnd() * 0.4, turn: rnd() * TAU, kind: rnd() > 0.55 ? 1 : 0, leanX: (rnd() - 0.5) * 0.07, leanZ: (rnd() - 0.5) * 0.07 })
+    trees.push({ p, s, k: 0.75 + rnd() * rnd() * 1.35, tall: 0.95 + rnd() * 0.45, turn: rnd() * TAU, kind: species(s, x, rnd()), leanX: (rnd() - 0.5) * 0.07, leanZ: (rnd() - 0.5) * 0.07 })
+  }
+  for (let s = S0 + 30, k = 0; s < FINISH + 90; s += 7 + rnd() * 13, k++) {
+    const side = k % 2 ? 1 : -1
+    const x = side * (21.2 + rnd() * 3.4)
+    if ((s > -30 && s < 46) || Math.abs(s - FINISH) < 86 || inTunnel(s, 12) || bridgeAt(s - 5) > 0 || bridgeAt(s + 5) > 0 || barrioAt(s, x) > 0 || pipeAt(s) > 0.05) continue
+    if (paddyAt(s, x) > 0 && rnd() < 0.62) continue
+    trees.push({ p: track.point(s, x, profile(s, x) - 0.12), s, k: 1.25 + rnd() * 0.6, tall: 1 + rnd() * 0.32, turn: rnd() * TAU, kind: rnd() < 0.86 ? (rnd() > 0.5 ? 0 : 1) : 3, leanX: (rnd() - 0.5) * 0.16, leanZ: (rnd() - 0.5) * 0.16 })
   }
   /* in riding order, so near trees are drawn first and hide the ones behind them cheaply */
-  trees.sort((a, b) => a.s - b.s).forEach((t, i) => { t.look = t.kind + (i % 2) * 2 })
+  trees.sort((a, b) => a.s - b.s).forEach((t, i) => { t.look = t.kind + (i % 2) * TREE_KINDS })
   const forest = plantForest(g, nature.trees, trees, 42, 54, 420)
   for (let from = S0 + 10, n = 0; from < S1 - 30; from += 200, n++) {
     const rocks = new THREE.InstancedMesh(nature.boulders[n % 3], STONE, 14)
@@ -4677,7 +7198,7 @@ function buildCourse(track, nature) {
       const s = from + rnd() * 196
       const out = rnd()
       const x = (rnd() > 0.5 ? 1 : -1) * (23.5 + out * 44)
-      const k = 0.45 + rnd() * (0.9 + out * 2.1)
+      const k = barrioAt(s, x) > 0 || (paddyAt(s, x) > 0 && Math.abs(x) > 24) ? 0 : 0.45 + rnd() * (0.9 + out * 2.1)
       track.point(s, x, profile(s, x) - 0.75 * k, v)
       mat4.compose(v, q.setFromEuler(e.set((rnd() - 0.5) * 0.5, rnd() * TAU, (rnd() - 0.5) * 0.5)), sc.set(k * (0.85 + rnd() * 0.4), k * (0.8 + rnd() * 0.5), k))
       rocks.setMatrixAt(i, mat4)
@@ -4687,10 +7208,42 @@ function buildCourse(track, nature) {
     g.add(rocks)
   }
 
-  /* neon edge markers */
+  /* tufts of grass, thickest right at the edge of the trail */
+  for (let from = S0 + 40, n = 0; from < FINISH + 90; from += 26, n++) {
+    for (const side of [-1, 1]) growTufts(g, (r) => {
+      const s = from + r() * 26
+      const x = side * (17.2 + pipeAt(s) * 4.4 + Math.pow(r(), 2.1) * 16)
+      if (noise3(s * 0.21, x * 0.24, 6) < 0.4 || Math.abs(profile(s, x + 0.7) - profile(s, x - 0.7)) > 1.9) return null
+      if (inTunnel(s, 3) || bridgeAt(s) > 0.02) return null
+      if (barrioAt(s, x) > 0.35 && Math.abs(x) > 18.6) return null
+      return track.point(s, x, profile(s, x) - 0.05)
+    }, 560, n * 2 + (side > 0 ? 1 : 0))
+  }
+
+  growRice(track, g)
+  const town = growBarrios(track, g)
+  const river = buildBridges(track, g)
+
+  /* rocks strewn along both edges of the trail */
+  for (let from = S0 + 20, n = 0; from < FINISH - 60; from += 130, n++) {
+    const small = new THREE.InstancedMesh(nature.boulders[(n + 1) % 3], STONE, 22)
+    for (let i = 0; i < 22; i++) {
+      const s = from + rnd() * 128
+      const x = (rnd() > 0.5 ? 1 : -1) * (19.3 + rnd() * 4.5)
+      const k = barrioAt(s, x) > 0.2 ? 0 : 0.1 + rnd() * rnd() * 0.42
+      track.point(s, x, profile(s, x) - 0.35 * k, v)
+      mat4.compose(v, q.setFromEuler(e.set((rnd() - 0.5) * 0.7, rnd() * TAU, (rnd() - 0.5) * 0.7)), sc.set(k * (0.8 + rnd() * 0.5), k * (0.7 + rnd() * 0.5), k))
+      small.setMatrixAt(i, mat4)
+    }
+    small.receiveShadow = true
+    small.computeBoundingSphere()
+    g.add(small)
+  }
+
+  /* wooden stakes with a reflector mark the edges */
   const count = Math.floor((FINISH + 40) / 16)
-  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09, 0.12, 2, 6).translate(0, 1, 0), solid('#2b2160'), count * 2)
-  const bulb = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.27, 1).translate(0, 2.1, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), count * 2)
+  const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.13, 1.9, 7).translate(0, 0.95, 0), solid('#7a5230'), count * 2)
+  const bulb = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.135, 0.135, 0.34, 7).translate(0, 1.55, 0), new THREE.MeshBasicMaterial({ color: '#ffffff' }), count * 2)
   for (let i = 0; i < count; i++) {
     for (const side of [0, 1]) {
       const s = i * 16 + 4
@@ -4699,7 +7252,7 @@ function buildCourse(track, nature) {
       const k = i * 2 + side
       post.setMatrixAt(k, mat4)
       bulb.setMatrixAt(k, mat4)
-      bulb.setColorAt(k, TMP_C.set(side ? '#19d3ff' : '#ff2e88'))
+      bulb.setColorAt(k, TMP_C.set(side ? '#19d3ff' : '#ffb020'))
     }
   }
   post.frustumCulled = bulb.frustumCulled = false
@@ -4750,15 +7303,64 @@ function buildCourse(track, nature) {
     }
   })
 
-  /* ramps */
-  const deckOf = (bg, fg) => {
-    const map = chevrons(bg, fg, 2)
+  /* ramps: planks nailed across, with worn painted arrows, on a timber frame packed with dirt */
+  const planks = (paint, seed) => canvasTexture(512, 512, (c, w, h) => {
+    const r = seeded(seed)
+    const n = 11
+    for (let i = 0; i < n; i++) {
+      const y = (i * h) / n
+      const tone = 0.78 + r() * 0.42
+      c.fillStyle = `rgb(${178 * tone | 0},${122 * tone | 0},${70 * tone | 0})`
+      c.fillRect(0, y, w, h / n)
+      for (let k = 0; k < 26; k++) {
+        c.strokeStyle = `rgba(${r() > 0.4 ? '70,38,14' : '255,220,170'},${0.08 + r() * 0.18})`
+        c.lineWidth = 0.8 + r() * 1.8
+        const at = y + r() * (h / n)
+        c.beginPath()
+        c.moveTo(0, at)
+        c.bezierCurveTo(w * 0.3, at + (r() - 0.5) * 9, w * 0.7, at + (r() - 0.5) * 9, w, at)
+        c.stroke()
+      }
+    }
+    if (paint) {
+      c.globalAlpha = 0.86
+      c.strokeStyle = paint
+      sunburst(c, w / 2, h * 0.86, 62, paint)
+      c.lineWidth = 46
+      for (let i = -1; i <= 2; i++) {
+        const y = (i * h) / 2
+        c.beginPath()
+        c.moveTo(w * 0.14, y + 168)
+        c.lineTo(w * 0.5, y + 36)
+        c.lineTo(w * 0.86, y + 168)
+        c.stroke()
+      }
+      c.globalAlpha = 1
+    }
+    for (let i = 0; i < n; i++) {
+      const y = (i * h) / n
+      c.fillStyle = 'rgba(38,20,8,0.85)'
+      c.fillRect(0, y, w, 3.5)
+      for (const x of [0.04, 0.35, 0.65, 0.96]) {
+        c.beginPath()
+        c.arc(x * w, y + h / n / 2, 4, 0, TAU)
+        c.fill()
+      }
+      for (let k = 0; k < 40; k++) {
+        c.fillStyle = `rgba(${120 + r() * 30 | 0},${78 + r() * 20 | 0},${46 + r() * 14 | 0},${0.12 + r() * 0.3})`
+        c.fillRect(r() * w, y + r() * (h / n), 4 + r() * 26, 1 + r() * 3)
+      }
+    }
+  })
+  const deckOf = (paint, seed) => {
+    const map = planks(paint, seed)
     map.wrapT = THREE.RepeatWrapping
-    return new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.28, side: THREE.DoubleSide })
+    return new THREE.MeshLambertMaterial({ map, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.1, side: THREE.DoubleSide })
   }
-  const decks = { kicker: deckOf('#4a63e8', '#ffe11a'), table: deckOf('#7a3cff', '#19d3ff'), hip: deckOf('#1f9e5a', '#f4ff8a') }
-  const wallMat = solid('#2f2a8c', { side: THREE.DoubleSide })
-  const lipMat = neon('#ffe11a', 0.8)
+  const decks = { kicker: deckOf('#ffb020', 5), table: deckOf('#19d3ff', 9), hip: deckOf('#d6f04a', 13) }
+  const wallMat = solid('#7a4e2b', { side: THREE.DoubleSide })
+  const beamMat = solid('#a8713f')
+  const lipMat = neon('#ffb020', 0.55)
   for (const r of RAMPS) {
     const top = patch(r.s, r.x, r.w, r.len, (t) => rampHeight(r, r.s + t * r.len) + 0.05, decks[r.kind || 'kicker'], r.up ? 36 : 14)
     if (r.up) for (let i = 0, a = top.geometry.attributes.uv; i < a.count; i++) a.setY(i, a.getY(i) * 3)
@@ -4769,6 +7371,15 @@ function buildCourse(track, nature) {
     for (const sx of [-1, 1]) {
       const x = r.x + (sx * r.w) / 2
       const cuts = r.up ? 36 : 14
+      /* uprights and a top rail, proud of the side wall */
+      for (let d = 2.5; d < r.len; d += 2.5) {
+        const h = rampHeight(r, r.s + d)
+        if (h < 0.5) continue
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(0.2, h, 0.24), beamMat)
+        track.point(r.s + d, x + sx * 0.06, profile(r.s + d, x) + h / 2 - 0.06, beam.position)
+        track.quat(r.s + d, beam.quaternion)
+        g.add(beam)
+      }
       for (let i = 0; i < cuts; i++) {
         const a = r.s + (r.len * i) / cuts
         const b = r.s + (r.len * (i + 1)) / cuts
@@ -4787,7 +7398,7 @@ function buildCourse(track, nature) {
     const wall = new THREE.Mesh(wg, wallMat)
     wall.castShadow = true
     g.add(wall)
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(r.w, 0.22, 0.3), lipMat)
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(r.w * WIDER, 0.22, 0.3), lipMat)
     track.point(lipOf(r), r.x, r.h + 0.1 + profile(end, r.x), lip.position)
     track.quat(lipOf(r), lip.quaternion)
     g.add(lip)
@@ -4796,16 +7407,16 @@ function buildCourse(track, nature) {
       const fx = r.x + sx * (r.w / 2 + 0.6)
       track.point(lipOf(r), fx, profile(r.s, fx), flag.position)
       track.quat(r.s, flag.quaternion)
-      add(flag, GEO.tube, solid('#edf4ff'), [0, r.h * 0.5 + 1.4, 0], [0.08, r.h + 2.8, 0.08])
-      add(flag, GEO.box, neon(sx < 0 ? '#ff2e88' : '#19d3ff', 0.7), [sx * 0.75, r.h + 2.1, 0], [1.4, 1.1, 0.06])
+      add(flag, GEO.tube, solid('#8a5c36'), [0, r.h * 0.5 + 1.4, 0], [0.08, r.h + 2.8, 0.08])
+      add(flag, GEO.box, neon(sx < 0 ? '#ff8a1f' : '#19d3ff', 0.6), [sx * 0.75, r.h + 2.1, 0], [1.4, 1.1, 0.06])
     }
   }
 
-  /* speed pads */
-  const padTex = chevrons('#ff2e88', '#fff3a8', 2)
+  /* turbo strips: glowing amber with cyan arrows racing along them */
+  const padTex = chevrons('#ff9d0a', '#3df0ff', 2)
   padTex.wrapT = THREE.RepeatWrapping
   const padMat = new THREE.MeshBasicMaterial({ map: padTex, polygonOffset: true, polygonOffsetFactor: -4 })
-  const padHalo = glow('#ff2e88', 0.3)
+  const padHalo = glow('#ffa21a', 0.42)
   const padGeos = []
   const haloGeos = []
   for (const p of PADS) {
@@ -4828,8 +7439,37 @@ function buildCourse(track, nature) {
   })
 
   /* rails */
-  const railMat = neon('#5fe4ff', 0.6)
-  const legMat = solid('#2b2160')
+  const rust = [solid('#a4552a'), solid('#8a4322'), solid('#6d3319')]
+  const legMat = solid('#5b4030')
+  const bark = new THREE.MeshLambertMaterial({ map: canvasTexture(256, 256, (c, w, h) => {
+    const r = seeded(77)
+    c.fillStyle = '#93836c'
+    c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 700; i++) {
+      c.fillStyle = ['rgba(70,54,40,.34)', 'rgba(206,194,170,.3)', 'rgba(108,116,74,.24)', 'rgba(120,96,70,.4)'][i % 4]
+      c.fillRect(r() * w, r() * h, 3 + r() * 9, 4 + r() * 26)
+    }
+    /* scars where the fronds fell off */
+    for (let x = 0; x < w; x += 21.33) {
+      c.fillStyle = 'rgba(58,44,32,.5)'
+      for (let y = 0; y < h; y += 4) c.fillRect(x + Math.sin(y * 0.0982) * 0.9 + r() * 0.8, y, 3.2, 4)
+      c.fillStyle = 'rgba(214,202,178,.26)'
+      for (let y = 0; y < h; y += 4) c.fillRect(x + 4 + Math.sin(y * 0.0982) * 0.9 + r() * 0.8, y, 3, 4)
+    }
+  }) })
+  bark.map.wrapS = bark.map.wrapT = THREE.RepeatWrapping
+  bark.map.repeat.set(9, 2)
+  const ringed = new THREE.MeshLambertMaterial({ map: canvasTexture(256, 256, (c, w) => {
+    const r = seeded(12)
+    c.fillStyle = '#5a2c17'
+    c.fillRect(0, 0, w, w)
+    for (let k = 118; k > 3; k -= 3 + r() * 4) {
+      c.fillStyle = ['#d99a63', '#c5814c', '#e2ab76', '#b87443'][Math.floor(r() * 4)]
+      c.beginPath()
+      c.ellipse(128, 128, k, k * (0.96 + r() * 0.05), r(), 0, TAU)
+      c.fill()
+    }
+  }) })
   const tube = (r, from, to, radius, material, lift = 0, sides = 6) => {
     const pts = []
     for (let i = 0; i <= 12; i++) {
@@ -4841,56 +7481,54 @@ function buildCourse(track, nature) {
     g.add(m)
     return m
   }
-  const bow = ['#ff2e88', '#ff6a1a', '#ffe11a', '#9dff2e', '#19d3ff', '#c58bff'].map((c) => neon(c, 0.65))
-  const bark = solid('#6b4a34')
-  const wood = solid('#d9b483')
-  const drift = solid('#f1f5ff')
+  const wood = solid('#c98f58')
   for (const r of RAILS) {
-    if (r.kind === 'log') {
-      tube(r, r.a, r.b, 0.62, bark, -0.62, 9)
-      tube(r, r.a + 2, r.b - 2, 0.4, drift, -0.36, 7)
+    if (r.kind === 'log' || r.kind === 'giant') {
+      /* a fallen coconut palm; the giant one is wider and sawn flat for riding */
+      const giant = r.kind === 'giant'
+      const thick = giant ? 1.42 : 0.86
+      const mid = giant ? r.h - 1.06 : r.h - thick
+      const trunk = tube(r, r.a, r.b, thick, bark, mid - r.h, 16)
+      trunk.receiveShadow = true
       for (const [s, turn] of [[r.a, 0], [r.b, Math.PI]]) {
-        const cap = new THREE.Mesh(new THREE.CircleGeometry(0.62, 12), wood)
-        track.point(s, railX(r, s), r.h - 0.62, cap.position)
+        const cap = new THREE.Mesh(new THREE.CircleGeometry(thick, 22), ringed)
+        track.point(s, railX(r, s), mid, cap.position)
         track.quat(s, cap.quaternion).multiply(q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn))
         g.add(cap)
       }
-      /* broken branches */
+      if (giant) {
+        const len = r.b - r.a
+        for (let i = 0; i < 12; i++) {
+          const s = r.a + (len * (i + 0.5)) / 12
+          const top = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.14, len / 12 + 0.12), i % 2 ? wood : beamMat)
+          track.point(s, r.x0, r.h - 0.07, top.position)
+          track.quat(s, top.quaternion)
+          g.add(top)
+        }
+        patch(r.a - 2.6, r.x0, 2.5, 2.7, (t) => t * r.h, decks.kicker, 3)
+      }
+      /* stubs of broken branches */
       for (let s = r.a + 6; s < r.b - 4; s += 7.5) {
         const k = Math.round(s) % 2 ? 1 : -1
-        const twig = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.13, 1.3, 5).translate(0, 0.65, 0), bark)
-        track.point(s, railX(r, s) + k * 0.45, r.h - 0.75, twig.position)
-        track.quat(s, twig.quaternion).multiply(q.setFromEuler(e.set(0.4, 0, -k * 1.15)))
-        g.add(twig)
+        const stub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.16, 1.2, 6).translate(0, 0.6, 0), rust[2])
+        track.point(s, railX(r, s) + k * thick * 0.8, mid + 0.1, stub.position)
+        track.quat(s, stub.quaternion).multiply(q.setFromEuler(e.set(0.4, 0, -k * 1.2)))
+        g.add(stub)
       }
       continue
     }
-    if (r.kind === 'box') {
-      const len = r.b - r.a
-      const mid = (r.a + r.b) / 2
-      for (let i = 0; i < 8; i++) {
-        const s = r.a + (len * (i + 0.5)) / 8
-        for (const [w, h, y, x, m] of [[2.5, r.h - 0.12, (r.h - 0.12) / 2, 0, i % 2 ? legMat : solid('#3a2790')], [2.7, 0.12, r.h - 0.06, 0, drift], [0.14, 0.16, r.h - 0.05, 1.36, railMat], [0.14, 0.16, r.h - 0.05, -1.36, railMat]]) {
-          const part = new THREE.Mesh(new THREE.BoxGeometry(w, h, len / 8 + 0.25), m)
-          track.point(s, r.x0 + x, y, part.position)
-          track.quat(s, part.quaternion)
-          g.add(part)
-        }
-      }
-      patch(mid - len / 2 - 2.6, r.x0, 2.5, 2.7, (t) => t * r.h, decks.kicker, 3)
-      continue
-    }
-    if (r.kind === 'rainbow') {
-      for (let i = 0; i < 6; i++) tube(r, lerp(r.a, r.b, i / 6), lerp(r.a, r.b, (i + 1) / 6), 0.2, bow[i], -0.14)
-    } else tube(r, r.a, r.b, 0.17, railMat, -0.14)
-    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.2, 2.2), r.kind === 'rainbow' ? bow[0] : railMat)
+    /* a canyon guardrail on its posts: a round top edge to grind on, over two folded steel ribs */
+    tube(r, r.a, r.b, 0.13, rust[0], -0.12, 7)
+    tube(r, r.a, r.b, 0.16, rust[1], -0.46, 5)
+    tube(r, r.a, r.b, 0.15, rust[0], -0.78, 5)
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 2.2), rust[1])
     track.point(r.a - 0.8, r.x0, r.h * 0.5, foot.position)
     track.quat(r.a, foot.quaternion).multiply(q.setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.75))
     g.add(foot)
-    for (let s = r.a + 1; s < r.b; s += 9) {
+    for (let s = r.a + 1; s < r.b; s += 5) {
       const h = railH(r, s)
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, h, 0.18), legMat)
-      track.point(s, railX(r, s), h / 2 - 0.2, leg.position)
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, h - 0.1, 0.2), legMat)
+      track.point(s, railX(r, s), (h - 0.1) / 2 - 0.2, leg.position)
       track.quat(s, leg.quaternion)
       g.add(leg)
     }
@@ -4901,13 +7539,13 @@ function buildCourse(track, nature) {
     for (const side of [-1, 1]) {
       const pts = []
       for (let s = p.a; s <= p.b; s += 6) pts.push(track.point(s, side * 16.4, profile(s, side * 16.4) + 0.1))
-      const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.13, 5), neon(side < 0 ? '#ff2e88' : '#19d3ff', 0.8))
+      const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, 0.13, 5), neon(side < 0 ? '#ffb020' : '#19d3ff', 0.7))
       g.add(line)
     }
   }
 
-  /* rollers are white on white, so the crew sprays a dye line over every crest */
-  const dye = ['#ff2e88', '#19d3ff'].map((color) => new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -3 }))
+  /* the crew chalks a line over the crest of every roller */
+  const dye = ['#ffe2b0', '#ffb020'].map((color) => new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -3 }))
   for (const r of ROLLERS) {
     for (let i = 0; i < r.n; i++) {
       const crest = r.s + (i + 0.5) * r.gap
@@ -4932,87 +7570,106 @@ function buildCourse(track, nature) {
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d)
   const make = {
     rock: (o) => new THREE.Mesh(nature.boulders[Math.round(o.s) % 3], STONE),
-    tree: () => new THREE.Mesh(nature.trees.shapes[0], nature.trees.near),
-    fence: () => single([
-      ...[-4, -1.35, 1.35, 4].map((x) => [box(0.24, 1.75, 0.24), '#5a3d28', x, 0.75, -0.14]),
-      ...[0.4, 0.85, 1.3].flatMap((y, i) => [-2.7, 0, 2.7].map((x, k) => [box(2.66, 0.32, 0.1), (i + k) % 2 ? '#f4f6ff' : '#e2321f', x, y, 0.02, 0, 0, (k - 1) * 0.012 * (i - 1)])),
-      ...[-4, -1.35, 1.35, 4].map((x) => [orb(0.2, 0.55), '#ffffff', x, 1.66, -0.14]),
-    ]),
-    snowman: (o) => single([
-      [orb(0.78, 0.9), '#f3f6ff', 0, 0.62, 0], [orb(0.56, 0.93), '#f7f9ff', 0, 1.62, 0], [orb(0.39), '#ffffff', 0, 2.38, 0],
-      [new THREE.ConeGeometry(0.075, 0.46, 9), '#ff7a1f', 0, 2.36, 0.56, Math.PI / 2],
-      ...[-0.14, 0.14].map((x) => [orb(0.05), '#15161d', x, 2.5, 0.35]), ...[1.4, 1.62, 1.84].map((y) => [orb(0.055), '#15161d', 0, y, 0.53]),
-      [new THREE.TorusGeometry(0.4, 0.1, 8, 18), ['#ff2e88', '#19d3ff', '#9dff2e'][Math.round(o.s) % 3], 0, 2.06, 0, Math.PI / 2],
-      [new THREE.CylinderGeometry(0.3, 0.32, 0.42, 14), '#1d1f2b', 0, 2.88, -0.03, -0.08], [new THREE.CylinderGeometry(0.5, 0.5, 0.05, 16), '#1d1f2b', 0, 2.68, -0.01, -0.08],
-      [new THREE.CylinderGeometry(0.025, 0.045, 1.1, 5), '#5a3d28', 0.92, 1.9, 0, 0, 0, -1.1], [new THREE.CylinderGeometry(0.025, 0.045, 1.1, 5), '#5a3d28', -0.92, 1.9, 0, 0, 0, 1.1],
-    ]),
+    tree: () => new THREE.Mesh(nature.trees.shapes[3], nature.trees.near),
+    fence: () => {
+      /* a bamboo fence, lashed at every crossing */
+      const cane = (r, l) => new THREE.CylinderGeometry(r, r, l, 8)
+      return single([
+        ...[-4, -2, 0, 2, 4].map((x, i) => [cane(0.11, 1.95), i % 2 ? '#a9b04a' : '#c7a64e', x, 0.72, -0.14]),
+        ...[0.38, 0.84, 1.3].map((y, i) => [cane(0.095, 8.7), ['#d8b95c', '#b7b04c', '#cfa94a'][i], 0, y, 0.03, 0, 0, Math.PI / 2 + (i - 1) * 0.012]),
+        ...[-3, -1, 1, 3].map((x) => [cane(0.07, 1.5), '#8f9a3c', x, 0.82, 0.14, 0, 0, x > 0 ? 0.5 : -0.5]),
+        ...[-4, -2, 0, 2, 4].flatMap((x) => [0.38, 0.84, 1.3].map((y) => [box(0.2, 0.24, 0.32), '#5e4424', x, y, -0.04, 0, 0, 0.7])),
+        ...[-3.4, -2, -0.6, 0.8, 2.2, 3.5].map((y, i) => [cane(0.104, 0.05), '#8c7434', y, 1.3 - (i % 3) * 0.46, 0.03, 0, 0, Math.PI / 2]),
+      ])
+    },
+    hay: () => {
+      /* sacks of rice stacked like bricks, each with a printed band */
+      const sack = new THREE.SphereGeometry(1, 16, 12)
+      const p = sack.attributes.position
+      const puff = (v, k) => Math.sign(v) * Math.pow(Math.abs(v), k)
+      for (let i = 0; i < p.count; i++) p.setXYZ(i, puff(p.getX(i), 0.42) * 0.62, puff(p.getY(i), 0.6) * 0.27, puff(p.getZ(i), 0.45) * 0.4)
+      sack.computeVertexNormals()
+      const band = sack.clone().scale(0.34, 1.03, 1.03)
+      const mouth = new THREE.BoxGeometry(0.07, 0.14, 0.62)
+      return single([[-0.64, 0.26, -0.42], [0.64, 0.26, -0.42], [-0.62, 0.26, 0.44], [0.66, 0.26, 0.44], [-0.6, 0.76, 0.02], [0.62, 0.76, -0.02], [0, 1.26, 0], [-0.03, 1.75, 0.02]].flatMap(([x, y, z], i) => {
+        const turn = [0.05, -0.06, 0.1, -0.04, 0.12, -0.1, 0.2, 1.5][i]
+        const [c, s] = [Math.cos(turn), Math.sin(turn)]
+        return [[sack, i % 3 === 1 ? '#e6d6b0' : '#f4eee0', x, y, z, 0, turn, 0], [band, ['#d3142a', '#0a3fa8', '#1a9a4a', '#d3142a'][i % 4], x, y, z, 0, turn, 0], ...[-0.63, 0.63].map((d) => [mouth, '#d8c69a', x + c * d, y, z - s * d, 0, turn, 0])]
+      }))
+    },
     ball: () => {
-      const geo = new THREE.IcosahedronGeometry(2, 9)
-      const p = geo.attributes.position
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i)
-        v.multiplyScalar(1 + (noise3(v.x * 1.3 + 9, v.y * 1.3 + 9, v.z * 1.3 + 9) - 0.5) * 0.16 + (noise3(v.x * 4 + 9, v.y * 4 + 9, v.z * 4 + 9) - 0.5) * 0.07)
-        p.setXYZ(i, v.x, v.y, v.z)
-      }
-      const round = mergeVertices(geo.deleteAttribute('normal').deleteAttribute('uv'), 0.001)
-      round.computeVertexNormals()
-      const m = single([[round, '#ffffff', 0, 0, 0]])
-      const c = m.geometry.attributes.color
-      const at = m.geometry.attributes.position
-      for (let i = 0; i < c.count; i++) {
-        const k = 0.8 + noise3(at.getX(i) * 2.2 + 9, at.getY(i) * 2.2 + 9, at.getZ(i) * 2.2 + 9) * 0.22
-        c.setXYZ(i, k * 0.97, k * 0.985, 1.02 * Math.sqrt(k))
-      }
+      /* a runaway boulder */
+      const m = new THREE.Mesh(nature.boulders[1].clone().translate(0, -0.72, 0).scale(1, 1.12, 1.08), STONE)
       return m
     },
     gate: (o) => single([-1, 1].flatMap((side) => {
-      const c = o.s % 36 < 18 ? '#ff2e88' : '#19d3ff'
+      const c = o.s % 36 < 18 ? '#e8203a' : '#1a62e0'
       return [
-        [new THREE.CylinderGeometry(0.07, 0.07, 3.1, 7), '#f1f3f6', side * 3.2, 1.4, 0],
-        [box(1.1, 1.25, 0.05), c, side * 3.8, 2.1, 0], [box(1.1, 0.16, 0.06), '#ffffff', side * 3.8, 2.1, 0], [orb(0.13), c, side * 3.2, 3, 0],
+        [new THREE.CylinderGeometry(0.07, 0.07, 3.1, 7), '#8a5c36', side * 3.2, 1.4, 0],
+        [box(1.1, 1.25, 0.05), c, side * 3.8, 2.1, 0], [box(1.1, 0.3, 0.06), '#ffffff', side * 3.8, 2.1, 0], [box(0.3, 0.3, 0.08), '#ffd21a', side * 3.8, 2.1, 0, 0, 0, Math.PI / 4], [orb(0.13), c, side * 3.2, 3, 0],
       ]
     })),
   }
+  make.jeep = (o) => {
+    const m = new THREE.Group()
+    for (const [geo, material] of town.jeeps[Math.abs(Math.round(o.x / 4.8)) % 3]) {
+      const part = new THREE.Mesh(geo, material)
+      part.castShadow = part.receiveShadow = true
+      m.add(part)
+    }
+    return m
+  }
+  make.carabao = () => new THREE.Mesh(town.buffalo, craft)
+  Object.assign(make, surprises(track, g, { single, orb, box, bark, ringed, nature }))
   const hazards = OBSTACLES.map((o) => {
     const m = make[o.kind](o)
-    if (o.kind === 'fence' || o.kind === 'snowman' || o.kind === 'gate') track.quat(o.s, m.quaternion)
+    if (o.kind === 'fence' || o.kind === 'hay' || o.kind === 'gate' || o.kind === 'jeep' || o.kind === 'carabao' || o.wakes) track.quat(o.s, m.quaternion)
     else m.rotation.y = o.s
     track.point(o.s, o.x, profile(o.s, o.x) + ({ ball: 1.85, rock: -0.2, tree: -0.2 }[o.kind] || 0), m.position)
     if (o.kind === 'tree') m.scale.setScalar(0.72)
     m.castShadow = m.receiveShadow = m.userData.live = true
     g.add(m)
-    return { ...o, mesh: m, spin: new THREE.Quaternion(), passed: false }
+    m.traverse((k) => { k.userData.live = true })
+    return { ...o, mesh: m, base: m.quaternion.clone(), spin: new THREE.Quaternion(), passed: false, t: -1, off: false, h: 0, vh: 0 }
   })
 
   /* arches and banners */
   const banner = (text, bg, fg, checker) => new THREE.MeshBasicMaterial({
-    map: canvasTexture(1024, 160, (c, w, h) => {
+    map: canvasTexture(1380, 160, (c, w, h) => {
       c.fillStyle = bg
       c.fillRect(0, 0, w, h)
       if (checker) {
-        for (let x = 0; x < 32; x++) for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 44; x++) for (let y = 0; y < 5; y++) {
           c.fillStyle = (x + y) % 2 ? '#ffffff' : '#170f3d'
           c.fillRect(x * 32, y * 32, 32, 32)
         }
         c.fillStyle = bg
-        c.fillRect(250, 0, 524, h)
+        c.fillRect(w / 2 - 270, 0, 540, h)
+      }
+      if (!checker) {
+        for (const [y, color] of [[0, '#0a3fa8'], [9, '#ffffff'], [142, '#ffffff'], [151, '#d3142a']]) { c.fillStyle = color; c.fillRect(0, y, w, 9) }
+        for (const x of [86, w - 86]) sunburst(c, x, h / 2, 62, fg)
       }
       c.fillStyle = fg
-      c.font = 'italic 124px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif'
+      c.font = 'italic 116px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif'
       c.textAlign = 'center'
       c.textBaseline = 'middle'
-      c.fillText(text, w / 2, h / 2 + 8, checker ? 480 : 960)
+      c.fillText(text, w / 2, h / 2 + 6, checker ? 480 : 1090)
     }),
   })
+  const lanterns = []
   const arch = (s, material, color) => {
+    for (const x of [-14.6, -8, 8, 14.6]) lanterns.push([s, x])
     const a = grp(g)
     track.point(s, 0, 0, a.position)
     track.quat(s, a.quaternion)
     for (const sx of [-1, 1]) {
-      add(a, GEO.box, solid('#2b2160'), [sx * 18.5, 9, 0], [1.6, 23, 1.6])
-      add(a, GEO.box, neon(color, 0.9), [sx * 18.5, 9, 0.75], [0.5, 22, 0.3])
+      for (const [dx, dz, k] of [[0, 0.3, '#a9b04a'], [-0.42, -0.2, '#8f9a3c'], [0.42, -0.2, '#c2ae52']]) add(a, GEO.tube, solid(k), [sx * 18.5 + dx, 9, dz], [0.4, 23, 0.4])
+      for (let y = 1; y < 18; y += 4) add(a, GEO.tube, neon(color, 0.35), [sx * 18.5, y, 0], [1.02, 0.5, 1.02])
+      add(a, GEO.tube, solid('#b5a84c'), [sx * 15.4, 14.4, 0], [0.32, 6.4, 0.32], [0, 0, sx * -0.75])
     }
-    add(a, GEO.box, solid('#2b2160'), [0, 18.5, 0], [38.6, 5.2, 1])
+    add(a, GEO.box, solid('#5a371d'), [0, 18.5, 0], [38.6, 5.2, 1])
+    for (const y of [15.8, 21.2]) add(a, GEO.tube, solid('#c2ae52'), [0, y, 0], [0.42, 41, 0.42], [0, 0, Math.PI / 2])
     const face = new THREE.Mesh(new THREE.PlaneGeometry(36, 4.6), material)
     face.position.set(0, 18.5, 0.56)
     a.add(face)
@@ -5020,16 +7677,49 @@ function buildCourse(track, nature) {
     rear.rotation.y = Math.PI
     rear.position.z = -0.56
     a.add(rear)
+    a.scale.x = spread(s, 18.5) / 18.5
     return a
   }
-  arch(6, banner('WILDBEAST TRICKY', '#ff2e88', '#ffe11a'), '#ffe11a')
+  arch(6, banner('WILDBEAST TRICKY', '#d9480f', '#ffe11a'), '#ffe11a')
   arch(650, banner('GO BIG', '#19d3ff', '#170f3d'), '#19d3ff')
   arch(1050, banner('GET WILD', '#9dff2e', '#170f3d'), '#9dff2e')
-  arch(1432, banner('HALFWAY', '#ffe11a', '#170f3d'), '#ffe11a')
-  arch(1980, banner('HALF-PIPE', '#c58bff', '#170f3d'), '#c58bff')
+  arch(1432, banner('HOLD ON', '#ffe11a', '#170f3d'), '#ffe11a')
+  arch(2274, banner('FULL SPEED', '#ffe11a', '#170f3d'), '#ffe11a')
+  arch(1980, banner('HALF-PIPE', '#ffb020', '#170f3d'), '#ffb020')
   arch(2378, banner('GO BIG', '#19d3ff', '#170f3d'), '#19d3ff')
-  arch(2838, banner('LAST JUMP', '#ff2e88', '#ffe11a'), '#ff2e88')
-  arch(FINISH, banner('FINISH', '#ff6a1a', '#ffffff', true), '#ff6a1a')
+  arch(2838, banner('BIG AIR', '#d9480f', '#ffe11a'), '#ff6a1a')
+  arch(3030, banner('SURPRISE CANYON', '#7a2bf0', '#ffe11a'), '#ffb020')
+  arch(3730, banner('HALF-PIPE', '#ffb020', '#170f3d'), '#ffb020')
+  arch(2988, banner('HALFWAY', '#ffe11a', '#170f3d'), '#ffe11a')
+  arch(4038, banner('BIG AIR', '#d9480f', '#ffe11a'), '#ff6a1a')
+  arch(4256, banner('BAMBOO BRIDGE', '#0f9a4c', '#ffe11a'), '#9dff2e')
+  arch(4444, banner('FIESTA TOWN', '#d3142a', '#ffe11a'), '#ffb020')
+  arch(4686, banner('RICE TERRACES', '#9dff2e', '#170f3d'), '#9dff2e')
+  arch(5108, banner('HALF-PIPE', '#ffb020', '#170f3d'), '#ffb020')
+  arch(5574, banner('RIVER RUN', '#19d3ff', '#170f3d'), '#19d3ff')
+  arch(5838, banner('LAST JUMP', '#d9480f', '#ffe11a'), '#ff6a1a')
+  for (const t of TUNNELS) buildTunnel(track, g, t)
+  buildSigns(track, g, patch)
+  arch(FINISH, banner('FINISH', '#d3142a', '#ffffff', true), '#ffd21a')
+  /* parol: a glowing five-pointed star in a ring, with two paper tails */
+  const paper = []
+  const shade = []
+  const tri = (a, b, c, color) => { paper.push(...a, ...b, ...c); const k = new THREE.Color(color); for (let i = 0; i < 3; i++) shade.push(k.r, k.g, k.b) }
+  const tip = (i, r) => [Math.cos(Math.PI / 2 + (i * Math.PI) / 5) * r, Math.sin(Math.PI / 2 + (i * Math.PI) / 5) * r, 0]
+  for (const z of [0.34, -0.34]) for (let i = 0; i < 10; i++) tri([0, 0, z], tip(i, i % 2 ? 0.44 : 1.12), tip(i + 1, i % 2 ? 1.12 : 0.44), i % 2 ? '#ffd21a' : '#ff4a2a')
+  for (let i = 0; i < 24; i++) {
+    const [p0, p1, q0, q1] = [[i, 1.14], [i + 1, 1.14], [i, 1.27], [i + 1, 1.27]].map(([k, r]) => [Math.cos((k / 24) * TAU) * r, Math.sin((k / 24) * TAU) * r, 0])
+    tri(p0, q0, p1, i % 4 < 2 ? '#ffffff' : '#19c85a')
+    tri(q0, q1, p1, i % 4 < 2 ? '#ffffff' : '#19c85a')
+  }
+  for (const x of [-0.72, 0.72]) for (let i = 0; i < 5; i++) tri([x - 0.2 + i * 0.1, -0.95, 0], [x - 0.12 + i * 0.1, -0.95, 0], [x * 1.12 - 0.2 + i * 0.1, -2.3 + (i % 2) * 0.24, 0.1], ['#ff4a2a', '#ffd21a', '#2a7bff', '#ff5aa0', '#19c85a'][i])
+  const parol = new THREE.BufferGeometry()
+  parol.setAttribute('position', new THREE.Float32BufferAttribute(paper, 3))
+  parol.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3))
+  const hung = new THREE.InstancedMesh(parol, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), lanterns.length)
+  lanterns.forEach(([s, x], i) => hung.setMatrixAt(i, mat4.compose(track.point(s, x, 13.9, v), track.quat(s, q), sc.set(1, 1, 1))))
+  hung.computeBoundingSphere()
+  g.add(hung)
   const check = canvasTexture(256, 64, (c) => {
     for (let x = 0; x < 16; x++) for (let y = 0; y < 4; y++) {
       c.fillStyle = (x + y) % 2 ? '#ffffff' : '#170f3d'
@@ -5042,6 +7732,7 @@ function buildCourse(track, nature) {
   const gate = grp(g)
   track.point(2.6, 0, 0, gate.position)
   track.quat(2.6, gate.quaternion)
+  gate.scale.x = WIDER
   for (const x of [-7.5, -2.5, 2.5, 7.5]) add(gate, GEO.box, neon('#ff6a1a', 0.7), [x, 0.7, 0], [3.6, 0.35, 0.2])
 
   /* crowd: rows of people facing the course at the start and the finish */
@@ -5056,19 +7747,35 @@ function buildCourse(track, nature) {
           const face = Math.atan2(-side * f.x, -side * f.z)
           const child = rnd() < 0.1
           spots.push({
-            position: track.point(s + rnd() * 0.5, x, profile(s, x) - 0.05), turn: face + (rnd() - 0.5) * 0.7, kind: (Math.floor(rnd() * 3) * 2 + Math.floor(s / 24) + (side > 0 ? 7 : 5) + 100) % FOLK_KINDS,
+            look: 'race',
+            position: track.point(s + rnd() * 0.5, x, profile(s, x) - 0.05), turn: face + (rnd() - 0.5) * 0.7, kind: [2, 3, 4][(Math.floor(rnd() * 2) + Math.floor(s / 24) + (side > 0 ? 1 : 0) + 99) % 3],
             group: `${side}:${Math.floor(s / 24)}`, size: (child ? 0.78 : 1.06) + rnd() * 0.14, girth: 0.95 + rnd() * 0.17,
           })
         }
       }
     }
   }
+  /* neighbours outside their houses, farmers resting by the terraces */
+  const local = (s, x, look, kind, group, child) => {
+    const { R } = track.frame(s, TMP_FRAME)
+    const side = Math.sign(x)
+    spots.push({ look, kind, group, position: track.point(s, x, profile(s, x) - 0.04), turn: Math.atan2(-side * R.x, -side * R.z) + (rnd() - 0.5) * 0.9, size: (child ? 0.7 : 1.04) + rnd() * 0.12, girth: 0.95 + rnd() * 0.17 })
+  }
+  for (const { s, side, i } of BARRIOS) {
+    const from = [-1, -7, -7][i % 3]
+    for (let k = 0; k < 11; k++) local(s + from + k * 1.0 + rnd() * 0.5, side * (19.9 + (k % 2) * 1.1 + rnd() * 0.4), 'barrio', k % 3 === 1 ? 1 : i % 2 ? 3 : 4, `town${i}`, k % 4 === 3)
+  }
+  PADDIES.forEach((p, n) => {
+    const side = p.side > 0 ? 1 : -1
+    const middle = (p.a + p.b) / 2
+    for (let k = 0; k < 6; k++) local(middle - 7 + k * 2.6 + rnd(), side * (k < 3 ? 19.8 + rnd() * 0.8 : 24 + rnd() * 5), 'farm', k % 2, `farm${n}`, false)
+  })
   /* and around the podium */
   const watch = (toward, x, y, group) => {
     const position = track.point(PODIUM_S + toward, x, Math.max(y, y > 0 ? 0 : profile(PODIUM_S + toward, x)) - 0.05)
     track.point(PODIUM_S + 1, x * 0.12, 1, v)
     spots.push({
-      position, turn: Math.atan2(v.x - position.x, v.z - position.z) + (rnd() - 0.5) * 0.5, kind: Math.floor(rnd() * FOLK_KINDS),
+      look: 'stage', position, turn: Math.atan2(v.x - position.x, v.z - position.z) + (rnd() - 0.5) * 0.5, kind: Math.floor(rnd() * FOLK_KINDS),
       group, size: 1.04 + rnd() * 0.16, girth: 0.95 + rnd() * 0.17,
     })
   }
@@ -5106,15 +7813,15 @@ function buildCourse(track, nature) {
   g.updateMatrixWorld(true)
   g.traverse((o) => {
     if (!o.isMesh || o.frustumCulled === false || o.material === PEOPLE) return
-    if (o.isInstancedMesh) cull.push({ o, c: o.boundingSphere.center.clone(), r: o.boundingSphere.radius })
+    if (o.isInstancedMesh) cull.push({ o, c: o.boundingSphere.center.clone(), r: o.boundingSphere.radius, far: o.material === BLADES ? TUFT_REACH : 400 })
     else {
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
       const b = o.geometry.boundingSphere
-      if (b.radius < 400) cull.push({ o, c: b.center.clone().applyMatrix4(o.matrixWorld), r: b.radius })
+      if (b.radius < 400) cull.push({ o, c: b.center.clone().applyMatrix4(o.matrixWorld), r: b.radius, far: 400 })
     }
   })
-  const layerCull = (eye) => { for (const k of cull) k.o.layers.set(k.c.distanceTo(eye) - k.r > 400 ? 1 : 0) }
-  return { group: g, rings, hazards, gate, stage, padTex, cheer, layerCull, forest }
+  const layerCull = (eye) => { for (const k of cull) k.o.layers.set(k.c.distanceTo(eye) - k.r > k.far ? 1 : 0) }
+  return { group: g, rings, hazards, gate, stage, padTex, river, cheer, layerCull, forest }
 }
 
 function nameTag(def) {
@@ -5123,7 +7830,7 @@ function nameTag(def) {
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.lineWidth = 9
-    c.strokeStyle = '#170f3d'
+    c.strokeStyle = '#2a1508'
     c.lineJoin = 'round'
     c.strokeText(def.name.toUpperCase(), w / 2, h / 2)
     c.fillStyle = def.color
@@ -5139,19 +7846,26 @@ function nameTag(def) {
    GAME ENGINE
 ============================================================================ */
 
-const NO_INPUT = { steer: 0, tuck: false, brake: false, jump: false, boost: false, wild: false, spin: 0, flip: 0, jumpHit: false, boostHit: false }
+const NO_INPUT = { steer: 0, tuck: false, brake: false, jump: false, boost: false, wild: false, spin: 0, flip: 0, jumpHit: false, aim: -1, sign: -1 }
 
 /* Tricks are always filmed from behind, so the run ahead stays in view. The camera steps in and a little
-   to one side (radians from straight behind), looking past the rider down the hill.
-   face turns the body out of its sideways stance towards the camera during a signature trick. */
+   to one side (radians from straight behind), looking past the rider down the hill. */
 const LOOK_AHEAD = 6
 const FLAIR = { from: 0.2, to: 0.42, dist: 6.2, rise: 2.9, look: 0.3 }
 const SHOTS = {
-  pip: { from: 0.3, to: 0.5, dist: 5.8, rise: 2.9, look: 0.3, face: 0 },
-  rusty: { from: 0.25, to: 0.45, dist: 6, rise: 2.9, look: 0.4, face: -0.9 },
-  blaze: { from: 0.25, to: 0.45, dist: 6.8, rise: 3.2, look: 0.9, face: -0.9 },
-  tank: { from: 0.25, to: 0.45, dist: 6.6, rise: 3.1, look: 0.8, face: -0.9 },
+  dash: { from: 0.3, to: 0.5, dist: 6.6, rise: 3, look: 0.5 },
+  rusty: { from: 0.25, to: 0.45, dist: 6.3, rise: 3, look: 0.5 },
+  blaze: { from: 0.25, to: 0.45, dist: 6.8, rise: 3.2, look: 0.9 },
+  coby: { from: 0.25, to: 0.45, dist: 6.7, rise: 3.1, look: 0.8 },
+  tank: { from: 0.25, to: 0.45, dist: 7, rise: 3.2, look: 0.9 },
 }
+
+/* seconds between two tricks shown on the menu */
+const DEMO = 4.6
+const DEMO_MOVES = [[0], [1], [2], [3]]
+
+/* The four tricks used so far this round, as W-I-L-D letters. */
+const count = (used) => used.filter(Boolean).length
 
 class Game {
   constructor(host, cb) {
@@ -5165,6 +7879,7 @@ class Game {
     this.hits = {}
     this.stick = { x: 0, y: 0 }
     this.cruise = false
+    this.aimed = -1
     this.selected = 0
     this.selectT = 0
     this.riders = []
@@ -5204,7 +7919,7 @@ class Game {
   /* the sky, blurred into an environment map, lights eyes, goggles, boards and fabric */
   buildReflections() {
     const sc = new THREE.Scene()
-    sc.add(buildSky(this.nature.peaks))
+    sc.add(buildSky(this.nature))
     const pm = new THREE.PMREMGenerator(this.renderer)
     this.env = pm.fromScene(sc, 0.015, 1, 2000)
     pm.dispose()
@@ -5213,8 +7928,9 @@ class Game {
   }
 
   lights(scene) {
-    scene.add(new THREE.HemisphereLight('#e2e4ff', '#bda6ea', 2.1))
-    const sun = new THREE.DirectionalLight('#ffe2bf', 2.3)
+    const soft = new THREE.HemisphereLight('#d6e8ff', '#b08a5e', 1.95)
+    scene.add(soft)
+    const sun = new THREE.DirectionalLight('#ffeccb', 2.7)
     sun.castShadow = true
     sun.shadow.mapSize.set(2048, 2048)
     const c = sun.shadow.camera
@@ -5225,6 +7941,7 @@ class Game {
     sun.shadow.bias = -0.0006
     sun.shadow.normalBias = 0.06
     scene.add(sun, sun.target)
+    sun.userData.soft = soft
     return sun
   }
 
@@ -5232,48 +7949,72 @@ class Game {
     const sc = new THREE.Scene()
     this.scene = sc
     sc.fog = new THREE.Fog(FOG, 90, 430)
-    this.sky = buildSky(this.nature.peaks)
-    this.snowfall = buildSnowfall()
+    this.sky = buildSky(this.nature, false)
+    this.bolt = buildBolt()
+    this.sky.add(this.bolt.mesh)
+    this.rain = buildRain()
+    this.motes = buildMotes()
     this.sun = this.lights(sc)
     this.course = buildCourse(this.track, this.nature)
-    this.snow = new Particles(1500, false)
+    this.dirt = new Particles(2000, false)
     this.spark = new Particles(2200, true)
-    sc.add(this.sky, this.snowfall, this.course.group, this.snow.points, this.spark.points)
+    sc.add(this.sky, this.motes, this.rain, this.course.group, this.dirt.points, this.spark.points)
 
     this.waves = [0, 1, 2].map(() => {
-      const m = new THREE.Mesh(new THREE.RingGeometry(0.72, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffb300', transparent: true, depthWrite: false, side: THREE.DoubleSide }))
+      const m = new THREE.Mesh(softRing(), new THREE.MeshBasicMaterial({ color: '#f1dcb4', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
       m.visible = false
       m.userData.t = 1
       sc.add(m)
       return m
     })
 
+    this.cracks = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 14, 14), new THREE.MeshBasicMaterial({ map: crackArt(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 }))
+    this.cracks.frustumCulled = false
+    this.cracks.visible = false
+    sc.add(this.cracks)
+
     const blobGeo = new THREE.CircleGeometry(1.1, 18).rotateX(-Math.PI / 2)
-    this.riders = ANIMALS.map((def, id) => {
+    this.stable = ANIMALS.map((def, id) => {
       const rig = buildAnimal(def)
       sc.add(rig.root)
       const tag = nameTag(def)
       rig.root.add(tag)
-      const blob = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ color: '#2a1f6a', transparent: true, opacity: 0.4, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }))
+      const blob = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ color: '#1c0f06', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }))
       const trail = new Trail()
       sc.add(blob, trail.mesh)
-      return { id, def, rig, tag, blob, trail, fx: def.fx.map((c) => new THREE.Color(c)), frame: newFrame() }
+      return { id, def, rig, tag, blob, trail, fx: def.fx.map((c) => new THREE.Color(c)), bits: def.bits.map((c) => new THREE.Color(c)), frame: newFrame() }
     })
+    this.enter(this.stable.slice(0, 4))
     this.goldSpark = new THREE.Color('#ffc63a')
     this.white = new THREE.Color('#ffffff')
+    this.soil = ['#c79b70', '#dcb78c', '#a97a50', '#e8cba4'].map((c) => new THREE.Color(c))
+    this.dirt.earth = this.soil
+    this.dirt.water = new THREE.Color('#cfd6d6')
+    this.clod = ['#5a3218', '#6f4222', '#442411', '#4d6b16'].map((c) => new THREE.Color(c))
+    this.steam = new THREE.Color('#f4efe6')
+    this.smoke = new THREE.Color('#6a5f57')
+    this.straw = ['#e2bd5c', '#c79a3c', '#f3d98a', '#a87b2c'].map((c) => new THREE.Color(c))
     this.fire = ['#ffe11a', '#ff8a1f', '#ff4a1a'].map((c) => new THREE.Color(c))
-    this.cyan = ['#19d3ff', '#9df3ff', '#ffffff'].map((c) => new THREE.Color(c))
+  }
+
+  /* four race at a time; the others wait out of sight */
+  enter(four) {
+    this.riders = four
+    for (const r of this.stable) {
+      const on = four.includes(r)
+      r.rig.root.visible = r.blob.visible = r.trail.mesh.visible = on
+    }
   }
 
   buildMenuScene() {
     const sc = new THREE.Scene()
     this.menuScene = sc
     sc.fog = new THREE.Fog(FOG, 40, 230)
-    this.menuSky = buildSky(this.nature.peaks)
+    this.menuSky = buildSky(this.nature)
     sc.add(this.menuSky)
     const sun = this.lights(sc)
     sun.position.set(-26, 46, 40)
-    /* a snowy clearing with forested hills behind it */
+    /* a clearing of packed dirt with meadows and forested hills behind it */
     const rise = (x, z) => {
       const back = smooth(9, 70, Math.hypot(x * 0.45, Math.min(0, z + 2)))
       return back * (3 + 11 * noise3(x * 0.021 + 3, z * 0.021, 2)) + (noise3(x * 0.16, z * 0.16, 5) - 0.5) * 0.7 * smooth(5, 14, -z)
@@ -5281,27 +8022,35 @@ class Game {
     const ground = new THREE.PlaneGeometry(300, 250, 110, 92).rotateX(-Math.PI / 2).translate(0, 0, -65)
     const gp = ground.attributes.position
     const tone = new Float32Array(gp.count * 3)
-    const shade = new THREE.Color('#dbe2ff')
+    const cover = new Float32Array(gp.count * 2)
+    const [grass, meadow, earth] = ['#4d7c0f', '#6f9a1c', '#85583f'].map((c) => new THREE.Color(c))
     for (let i = 0; i < gp.count; i++) {
       const [x, z] = [gp.getX(i), gp.getZ(i)]
       gp.setY(i, rise(x, z))
-      ground.attributes.uv.setXY(i, x / SNOW_TILE, z / SNOW_TILE)
-      TMP_C.set('#f4f6ff').lerp(shade, noise3(x * 0.06, z * 0.06, 4)).toArray(tone, i * 3)
+      ground.attributes.uv.setXY(i, x / SOIL_TILE, z / SOIL_TILE)
+      const worn = 1 - smooth(-7, -11.5, z + 2.4 * noise3(x * 0.12, 3, 8))
+      cover[i * 2] = worn
+      TMP_C.copy(grass).lerp(meadow, noise3(x * 0.06, z * 0.06, 4)).lerp(earth, smooth(0.25, 0.75, worn)).toArray(tone, i * 3)
     }
     ground.setAttribute('color', new THREE.BufferAttribute(tone, 3))
     ground.setAttribute('aSide', new THREE.BufferAttribute(new Float32Array(gp.count * 3).map((_, i) => (i % 3 ? 0 : 1)), 3))
-    ground.setAttribute('aGroom', new THREE.BufferAttribute(new Float32Array(gp.count), 1))
+    ground.setAttribute('aCover', new THREE.BufferAttribute(cover, 2))
     ground.computeVertexNormals()
-    const snow = new THREE.Mesh(ground, this.nature.snow)
-    snow.receiveShadow = true
-    sc.add(snow)
+    const floor = new THREE.Mesh(ground, this.nature.ground)
+    floor.receiveShadow = true
+    sc.add(floor)
+    growTufts(sc, (r) => {
+      const x = (r() - 0.5) * 52
+      const z = -8.5 - Math.pow(r(), 1.6) * 24
+      return noise3(x * 0.2, z * 0.24, 6) < 0.36 ? null : new THREE.Vector3(x, rise(x, z) - 0.04, z)
+    }, 1500, 4).frustumCulled = false
     const rnd = seeded(31)
     const trees = []
     for (let i = 0; i < 170; i++) {
       const x = (rnd() - 0.5) * 170
       const z = -13 - Math.pow(rnd(), 1.4) * 100 - Math.abs(x) * 0.05
-      const kind = rnd() > 0.55 ? 1 : 0
-      trees.push({ p: new THREE.Vector3(x, rise(x, z) - 0.1, z), k: 0.85 + rnd() * 0.85, tall: 1 + rnd() * 0.35, turn: rnd() * TAU, kind, look: kind + (i % 2) * 2 })
+      const kind = species(x * 2, z * 2, rnd())
+      trees.push({ p: new THREE.Vector3(x, rise(x, z) - 0.1, z), k: 0.85 + rnd() * 0.85, tall: 1 + rnd() * 0.35, turn: rnd() * TAU, kind, look: kind + (i % 2) * TREE_KINDS })
     }
     trees.sort((a, b) => b.p.z - a.p.z)
     this.menuForest = plantForest(sc, this.nature.trees, trees, 33, 39, 260)
@@ -5314,17 +8063,18 @@ class Game {
       sc.add(b)
     })
     this.menuSpark = new Particles(700, true)
-    sc.add(this.menuSpark.points)
+    this.menuDust = new Particles(260, false)
+    sc.add(this.menuSpark.points, this.menuDust.points)
     this.menuRigs = ANIMALS.map((def, i) => {
       const rig = buildAnimal(def)
-      const x = (i - 1.5) * 4.1
-      const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.9, 0.4, 10), solid('#2f2478'))
+      const x = (i - 2) * 3.55
+      const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.4, 14), solid('#7a4e2b'))
       stage.position.set(x, 0.2, 0)
       stage.receiveShadow = true
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.74, 1.74, 0.1, 10), neon(def.color, 0.8))
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.79, 1.79, 0.1, 14), neon(def.color, 0.8))
       rim.position.set(x, 0.42, 0)
       sc.add(rig.root, stage, rim)
-      return { rig, x, z: 0, stage, rim, sel: 0, fx: def.fx.map((c) => new THREE.Color(c)) }
+      return { rig, x, z: 0, stage, rim, sel: 0, fx: def.fx.map((c) => new THREE.Color(c)), bits: def.bits.map((c) => new THREE.Color(c)) }
     })
   }
 
@@ -5335,11 +8085,17 @@ class Game {
     this.selectT = 0
   }
 
+  /* show one signature trick on the menu */
+  preview(m) {
+    this.selectT = m * DEMO + 1.5
+  }
+
   toMenu() {
     this.mode = this.phase = 'menu'
     this.paused = false
     sound.stopRace()
     sound.ride({})
+    sound.weather(0, 0)
   }
 
   startRace(i) {
@@ -5356,39 +8112,136 @@ class Game {
     this.shake = 0
     this.results = null
     this.course.stage.show(null)
-    this.riders.forEach((r) => r.rig.root.scale.setScalar(1))
-    this.snow.clear()
+    this.stable.forEach((r) => r.rig.root.scale.setScalar(1))
+    this.dirt.clear()
     this.spark.clear()
-    const others = [0, 1, 2, 3].filter((k) => k !== i)
+    const others = this.stable.map((r) => r.id).filter((k) => k !== i)
     for (let k = others.length - 1; k > 0; k--) {
       const j = Math.floor(Math.random() * (k + 1))
       ;[others[k], others[j]] = [others[j], others[k]]
     }
+    others.length = 3
+    this.enter([i, ...others].map((k) => this.stable[k]))
     const lanes = { [i]: -2.5, [others[0]]: -7.5, [others[1]]: 2.5, [others[2]]: 7.5 }
     const pace = { [i]: 0, [others[0]]: 4, [others[1]]: 2.6, [others[2]]: 1.2 }
     this.riders.forEach((r) => {
       Object.assign(r, {
         isPlayer: r.id === i, s: 0, x: lanes[r.id], v: 0, vx: 0, h: 0, vy: 0, state: 'ground', charge: 0, charging: false,
-        spin: 0, flip: 0, spinRate: 0, flipRate: 0, grabT: 0, grabN: 0, uberT: -1, uberOut: -1, uberSet: 0, slam: false, tricks: [], rail: null, railD: 0, ramp: null,
+        spin: 0, flip: 0, spinRate: 0, flipRate: 0, grabT: 0, grabN: 0, uberT: -1, uberOut: -1, uberSet: 0, moves: [], used: [false, false, false, false], landed: 0, slam: 0, tricks: [], rail: null, railD: 0, ramp: null,
         letters: 0, wildT: 0, boost: 40, boosting: false, padT: 0, score: 0, bestTrick: 0, crashT: 0, safeT: 0, slowT: 0, pushV: 0, wobT: 0,
         shoveCd: 0, chain: 0, chainT: 0, finished: false, finishTime: 0, lean: 0, steer: 0, pitch: 0, tuckV: 0, visH: 0,
-        chargeV: 0, squash: 0, squashV: 0, pop: 0, spinV: 0, flipV: 0, lastSpin: 0, lastFlip: 0, grabKind: -1, grabAge: 9, grabV: 0, slide: 0, hitT: 0, hitDir: 1, frost: 0, revert: 0, tumble: 0, airV: 0, uberV: -1, uberC: -1, uberO: 0, uberHeld: false, uberFade: 0,
-        pace: pace[r.id], lane: lanes[r.id], bank: 0, lastS: 0, mood: Math.random() * 10, railWish: null, airT: 0, sprayT: 0,
+        chargeV: 0, squash: 0, squashV: 0, pop: 0, faceV: 0, spinV: 0, flipV: 0, lastSpin: 0, lastFlip: 0, grabKind: -1, grabAge: 9, grabV: 0, slide: 0, hitT: 0, hitDir: 1, dust: 0, revert: 0, tumble: 0, airV: 0, uberV: -1, uberC: -1, uberO: 0, uberHeld: false, uberFade: 0,
+        pace: pace[r.id], lane: lanes[r.id], bank: 0, lastS: 0, mood: Math.random() * 10, railWish: null, airT: 0, peak: 0, sprayT: 0,
       })
       r.tag.visible = false
       r.rig.aura.visible = false
+      r.soul = 0
+      showSpirit(r.rig, 0)
       this.place(r, 0)
       r.trail.reset(r.rig.root.position)
     })
-    this.player = this.riders[i]
+    this.player = this.stable[i]
     this.course.rings.forEach((g) => { g.taken = 0; g.mesh.visible = true; g.mesh.scale.setScalar(1) })
-    this.course.hazards.forEach((h) => { h.mesh.visible = true; h.passed = false })
+    this.luck = Math.floor(Math.random() * 4)
+    this.course.hazards.forEach((h) => {
+      h.mesh.visible = true
+      h.passed = false
+      if (h.wakes) this.settle(h)
+    })
     this.gates = 0
     this.waves.forEach((w) => { w.visible = false; w.userData.t = 1 })
+    this.cracks.visible = false
     this.course.gate.visible = true
     Object.assign(this.cam, { x: this.player.x, h: 0, dist: 9, fov: 62, look: this.player.x, show: 0, star: 0, flair: 0, orbit: 0, side: 1 })
+    /* never the same day twice in a row */
+    this.setWeather(this.weather === undefined ? Math.floor(Math.random() * 3) : (this.weather + 1 + Math.floor(Math.random() * 2)) % 3)
     sound.startRace()
     this.cb.onPhase('countdown')
+  }
+
+  /* sun, drizzle or typhoon */
+  setWeather(k) {
+    const w = WEATHERS[k]
+    this.weather = k
+    const soft = this.sun.userData.soft
+    soft.color.set(w.sky)
+    soft.groundColor.set(w.ground)
+    this.sun.color.set(w.sun)
+    this.sun.intensity = w.hard
+    this.sun.shadow.intensity = w.shadow
+    this.fogTone ??= new THREE.Color()
+    this.fogTone.set(w.fog)
+    Object.assign(this.scene.fog, { near: w.near, far: w.far })
+    for (const key of ['cover', 'wet', 'rain', 'gust', 'day']) SKY[key].value = w[key]
+    /* the painted mountains stand in the same air */
+    const { range, plume } = this.sky.userData
+    const air = new THREE.Color(FOG)
+    range.material.color.setRGB(this.fogTone.r / air.r, this.fogTone.g / air.g, this.fogTone.b / air.b)
+    plume.material.color.copy(range.material.color)
+    range.material.opacity = w.peaks
+    plume.material.opacity = w.peaks > 0.9 ? 1 : w.peaks * 0.4
+    this.motes.visible = !w.rain
+    if (!this.shiny) {
+      const all = new Set([PEOPLE])
+      for (const r of this.stable) r.rig.root.traverse((o) => { if (o.material?.envMapIntensity !== undefined) all.add(o.material) })
+      this.shiny = [...all].map((m) => [m, m.envMapIntensity])
+    }
+    for (const [m, full] of this.shiny) m.envMapIntensity = full * w.shine
+    this.shelter = 1
+    this.strikeT = rand(2.5, 5)
+    this.flashT = 9
+    this.updateWeather(0)
+  }
+
+  updateWeather(dt) {
+    const w = WEATHERS[this.weather]
+    const { x, y, z } = this.camera.position
+    const p = this.player
+    const podium = this.phase === 'podium'
+    /* no rain falls inside a tunnel */
+    this.shelter = damp(this.shelter, !podium && inTunnel(p.s - 4, -3) ? 0 : 1, 9, dt)
+    const falling = w.rain * this.shelter * (podium ? 0.55 : 1)
+    const u = this.rain.material.uniforms
+    u.uSpeed.value.set(w.gust * 9, -17 - w.gust * 7, w.gust * 4)
+    u.uFall.value.addScaledVector(u.uSpeed.value, dt)
+    u.uCam.value.set(x, y, z)
+    u.uPx.value = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / Math.max(1, this.h * this.pixelRatio)
+    u.uA.value = falling > 0.01 ? 0.34 + w.rain * 0.34 : 0
+    this.rain.geometry.setDrawRange(0, Math.floor(RAIN_MAX * falling) * 6)
+    SKY.drift.value += dt * (0.004 + w.gust * 0.016)
+
+    /* drops bursting on the trail */
+    if (falling > 0.05 && !podium) for (let i = Math.floor(falling * 620 * dt + Math.random()); i > 0; i--) {
+      const s = p.s + rand(-3, 26)
+      const sx = rand(-16, 16)
+      if (inTunnel(s, 0)) continue
+      const at = this.track.point(s, sx, ground(s, sx) + 0.03, TMP_V)
+      this.dirt.emit(at.x, at.y, at.z, rand(-0.7, 0.7), rand(1.2, 2.6), rand(-0.7, 0.7), this.dirt.water, rand(0.02, 0.045), rand(0.1, 0.2), 14, 0.6, DROP)
+    }
+
+    /* lightning: a strike, one softer echo, then the thunder rolls in */
+    this.flashT += dt
+    if (w.gust >= 1) {
+      this.strikeT -= dt
+      if (this.strikeT <= 0) {
+        this.strikeT = rand(6.5, 13)
+        this.flashT = 0
+        const far = Math.random()
+        this.flashK = 1 - far * 0.45
+        this.camera.getWorldDirection(TMP_V)
+        this.bolt.strike(Math.atan2(TMP_V.z, TMP_V.x) + (Math.random() < 0.5 ? -1 : 1) * rand(0.06, 0.42))
+        sound.thunder(0.35 + far * 1.7, 1 - far * 0.5)
+      }
+    }
+    const f = this.flashT
+    const flash = f > 0.9 ? 0 : (this.flashK || 1) * (Math.exp(-f * 9) + (f > 0.17 ? 0.6 * Math.exp(-(f - 0.17) * 7) : 0)) * smooth(0.9, 0.6, f)
+    SKY.flash.value = Math.min(1, flash)
+    this.bolt.mesh.visible = f < 0.5 || this.time < 1
+    this.bolt.mesh.material.opacity = f < 0.5 ? Math.min(1, flash * 1.4) : 0
+    this.sun.userData.soft.intensity = w.soft * (1 + SKY.flash.value * 0.85)
+    SKY.tone.value.copy(this.fogTone)
+    this.scene.fog.color.copy(this.fogTone).lerp(this.white, SKY.flash.value * 0.22)
+    sound.weather(falling, w.gust * this.shelter)
   }
 
   setPaused(p) {
@@ -5400,7 +8253,10 @@ class Game {
   }
 
   press(name, down) {
-    if (down && !this.held[name]) this.hits[name] = true
+    if (down && !this.held[name]) {
+      this.hits[name] = true
+      if (DIRS.includes(name)) this.lastKey = name
+    }
     if (name === 'boost' && down !== !!this.held.boost) {
       /* one tap keeps the boost running, a long press lasts as long as it is held */
       const now = performance.now()
@@ -5518,8 +8374,8 @@ class Game {
   render() {
     const menu = this.mode === 'menu'
     const px = this.h * this.pixelRatio * 0.5 / Math.tan((this.camera.fov * Math.PI) / 360)
-    this.snow.uniforms.uScale.value = this.spark.uniforms.uScale.value = this.menuSpark.uniforms.uScale.value = px
-    this.snowfall.material.uniforms.uScale.value = px
+    this.dirt.uniforms.uScale.value = this.spark.uniforms.uScale.value = this.menuSpark.uniforms.uScale.value = this.menuDust.uniforms.uScale.value = px
+    this.motes.material.uniforms.uScale.value = px
     ;(menu ? this.menuSky : this.sky).position.copy(this.camera.position)
     ;(menu ? this.menuForest : this.course.forest)(this.camera)
     this.renderer.render(menu ? this.menuScene : this.scene, this.camera)
@@ -5555,6 +8411,7 @@ class Game {
     }
     this.raceTime += dt
     this.rollBalls()
+    this.stir(dt)
     for (const r of this.riders) this.stepRider(r, r.isPlayer ? this.readPlayer() : this.think(r), dt)
     this.hits = {}
     this.contacts(dt)
@@ -5582,16 +8439,160 @@ class Game {
     }
   }
 
-  /* the great snowballs trundle back and forth across the run */
+  /* the great boulders trundle back and forth across the run */
   rollBalls() {
     for (const o of this.course.hazards) {
       if (!o.roam || Math.abs(o.s - this.player.s) > 460) continue
-      const a = this.raceTime * 0.9 + o.s
+      const calm = o.kind === 'carabao'
+      const a = this.raceTime * (calm ? 0.3 : 0.9) + o.s
       const x = o.home + o.roam * Math.sin(a)
       const f = this.track.frame(o.s, TMP_FRAME)
-      o.mesh.quaternion.premultiply(o.spin.setFromAxisAngle(TMP_V.copy(f.F), (x - o.x) / 1.9))
+      if (calm) {
+        /* it walks across, head first, and turns round at the edge */
+        const way = Math.cos(a) * o.roam
+        o.x = x
+        o.face = o.face === undefined ? -Math.sign(way) : damp(o.face, -Math.sign(way), 2.2, 1 / 60)
+        o.mesh.position.copy(f.P).addScaledVector(f.R, spread(o.s, x)).addScaledVector(f.N, profile(o.s, x) + Math.abs(Math.sin(this.raceTime * 3.4)) * 0.05)
+        o.mesh.quaternion.copy(o.base).multiply(o.spin.setFromAxisAngle(UP_Y, (o.face * Math.PI) / 2)).multiply(Q[0].setFromAxisAngle(V[0].set(0, 0, 1), Math.sin(this.raceTime * 3.4) * 0.03))
+        continue
+      }
+      o.mesh.quaternion.premultiply(o.spin.setFromAxisAngle(TMP_V.copy(f.F), ((x - o.x) * WIDER) / 1.9))
       o.x = x
-      o.mesh.position.copy(f.P).addScaledVector(f.R, x).addScaledVector(f.N, profile(o.s, x) + 1.85)
+      o.mesh.position.copy(f.P).addScaledVector(f.R, spread(o.s, x)).addScaledVector(f.N, profile(o.s, x) + 1.85)
+    }
+  }
+
+  /* put a surprise back where it waits */
+  settle(o) {
+    o.t = -1
+    o.vh = 0
+    o.off = o.kind === 'fell' || o.kind === 'geyser'
+    o.passed = false
+    if (o.kind === 'slide') {
+      o.x = o.home * 31
+      o.h = profile(o.s, o.x) + 1.3
+      this.track.point(o.s, o.x, o.h, o.mesh.position)
+    } else if (o.kind === 'fell') {
+      o.x = o.home * (FELL.from - FELL.long / 2)
+      this.track.point(o.s, o.home * FELL.from, profile(o.s, FELL.from) + 0.1, o.mesh.position)
+      o.mesh.quaternion.copy(o.base)
+    } else if (o.kind === 'swing') this.track.point(o.s, 0, SWING.top, o.mesh.position)
+  }
+
+  /* everything that moves by itself; what waits for the player starts while there is still time to react */
+  stir(dt) {
+    const me = this.player
+    const say = (text, sub) => { if (me.uberT < 0 && !me.finished) this.pop(text, sub, 'warn') }
+    for (const o of this.course.hazards) {
+      if (!o.wakes || !o.mesh.visible) continue
+      const ahead = o.s - me.s
+      if (ahead > 430 || ahead < -70) continue
+      const f = this.track.frame(o.s, TMP_FRAME)
+      const at = o.mesh.position
+      const put = (x, h) => at.copy(f.P).addScaledVector(f.R, spread(o.s, x)).addScaledVector(f.N, h)
+      if (o.kind === 'crate') {
+        put(o.x, profile(o.s, o.x) + 1.65 + Math.sin(this.raceTime * 2.6 + o.x) * 0.16)
+        o.mesh.quaternion.copy(o.base).multiply(o.spin.setFromAxisAngle(UP_Y, this.raceTime * 1.5 + o.x))
+      } else if (o.kind === 'weed') {
+        const way = this.raceTime * o.arg + o.s * 1.7
+        const x = ((way % 48) + 48) % 48 - 24
+        put((o.x = x), profile(o.s, x) + 0.85 + Math.abs(Math.sin(this.raceTime * 3.1 + o.s)) * 0.9)
+        o.mesh.quaternion.premultiply(o.spin.setFromAxisAngle(TMP_V.copy(f.F), (o.arg * dt) / 0.8))
+      } else if (o.kind === 'swing') {
+        const a = SWING.arc * Math.sin(this.raceTime * 1.45 + o.s * 0.045)
+        o.x = (SWING.rope * Math.sin(a)) / WIDER
+        o.alt = SWING.top - SWING.rope * Math.cos(a)
+        o.mesh.quaternion.copy(o.base).multiply(o.spin.setFromAxisAngle(TMP_V.set(0, 0, 1), a))
+      } else if (o.kind === 'slide') {
+        if (o.t < 0) {
+          if (ahead > 150 || ahead < 0) continue
+          o.t = 0
+          if (!o.arg) {
+            sound.rumble()
+            say('Rockslide!', 'Steer between the boulders')
+          }
+        }
+        o.t += dt
+        if (o.t < o.arg || Math.abs(o.x) > 33) continue
+        const x = o.x - o.home * 10.5 * dt
+        const floor = profile(o.s, x) + 1.75
+        o.vh -= 24 * dt
+        o.h += o.vh * dt
+        if (o.h < floor) {
+          if (o.vh < -7) {
+            for (let i = 0; i < 9; i++) this.dirt.emit(at.x + rand(-1, 1), at.y - 1.4, at.z + rand(-1, 1), rand(-4, 4), rand(1, 5), rand(-4, 4), this.soil[i % 4], rand(1, 2), rand(0.5, 1), 3, 0.34)
+            if (ahead < 70) this.shake = Math.max(this.shake, 0.22)
+          }
+          o.h = floor
+          o.vh = o.vh < -4 ? -o.vh * 0.32 : 0
+        }
+        o.mesh.quaternion.premultiply(o.spin.setFromAxisAngle(TMP_V.copy(f.F), ((x - o.x) * WIDER) / 1.75))
+        o.x = Math.abs(x) > 30 && x * o.home < 0 ? -o.home * 40 : x
+        put(clamp(o.x, -31, 31), o.h)
+        if (Math.random() < 0.4) this.dirt.emit(at.x, at.y - 1.3, at.z, rand(-1, 1), rand(0.5, 2), rand(-1, 1), this.soil[1], rand(1, 1.9), 0.8, 1, 0.3)
+      } else if (o.kind === 'fell') {
+        if (o.t < 0) {
+          if (ahead > 142 || ahead < 0) continue
+          o.t = 0
+          sound.creak()
+          say('Timber!', o.home > 0 ? 'Jump it, or keep left' : 'Jump it, or keep right')
+        }
+        o.t += dt
+        const drop = 1.75
+        const a = (Math.PI / 2 + 0.05) * Math.min(1, Math.pow(o.t / drop, 2.5)) - (o.t > drop ? 0.045 * Math.abs(Math.sin((o.t - drop) * 9)) * Math.exp((drop - o.t) * 4) : 0)
+        o.mesh.quaternion.copy(o.base).multiply(o.spin.setFromAxisAngle(TMP_V.set(0, 0, 1), o.home * a))
+        if (o.off && o.t >= drop) {
+          o.off = false
+          sound.timber()
+          if (ahead < 110) this.shake = Math.max(this.shake, 0.42)
+          for (let i = 0; i < 46; i++) {
+            const p = this.track.point(o.s + rand(-1, 1), o.home * (FELL.from - rand(1, FELL.long)), 0.4, V[11])
+            this.dirt.emit(p.x, p.y, p.z, rand(-4, 4), rand(1, 5), rand(-4, 4), this.soil[i % 4], rand(1.2, 2.4), rand(0.6, 1.2), 2, 0.34)
+          }
+        }
+      } else if (o.kind === 'geyser') {
+        o.off = ahead > 150 || ahead < -25
+        if (o.off) continue
+        if (o.t < 0) {
+          o.t = 0
+          if (o.x <= 0) {
+            sound.steam(0.5)
+            say('Geyser!', 'Ride over it to fly')
+          }
+        }
+        for (let i = 0; i < 3; i++) this.dirt.emit(at.x + rand(-0.3, 0.3), at.y + 0.6, at.z + rand(-0.3, 0.3), rand(-1.6, 1.6), rand(9, 21), rand(-1.6, 1.6), this.steam, rand(0.7, 1.9), rand(0.6, 1.1), 11, 0.42)
+      }
+    }
+  }
+
+  /* what is inside the mystery box: four gifts, dealt anew every race */
+  unbox(r, o) {
+    o.mesh.visible = false
+    this.puff(o.mesh.position)
+    sound.ring()
+    sound.shove()
+    let gift = (Math.round(o.s + o.x / 6) + this.luck) % 4
+    if (gift === 1 && (r.uberT >= 0 || r.state === 'rail')) gift = 0
+    if (gift === 0) {
+      r.boost = 100
+      r.padT = 2.2
+      r.v = Math.max(r.v, 43)
+      sound.pad()
+      this.pop('Turbo!', 'Full boost', 'gift')
+    } else if (gift === 1) {
+      if (r.state === 'ground') this.launch(r, 21)
+      else r.vy = Math.max(r.vy, 19)
+      this.pop('Super jump!', 'Time for a signature trick', 'gift')
+    } else if (gift === 2) {
+      r.score += 1500
+      sound.bell(100, 0.12, 0.1)
+      this.pop('Jackpot +1500', '', 'gift')
+    } else {
+      for (const k of this.riders) if (k !== r && !k.finished) {
+        k.slowT = 1.8
+        k.wobT = 1
+      }
+      this.pop('Dust storm!', 'All rivals slowed', 'gift')
     }
   }
 
@@ -5604,7 +8605,8 @@ class Game {
     const { x, y } = this.stick
     const keyX = (h.right ? 1 : 0) - (h.left ? 1 : 0)
     const keyY = (h.up ? 1 : 0) - (h.down ? 1 : 0)
-    /* a thumb still carving, or a key still boosting, when the board leaves the snow must come back first,
+    const aim = this.aim()
+    /* a thumb still carving, or a key still boosting, when the board leaves the ground must come back first,
        so nothing spins or flips by accident */
     if (!air) this.armX = this.armY = false
     else {
@@ -5612,9 +8614,6 @@ class Game {
       if (Math.abs(y) < 0.45 && !keyY) this.armY = true
     }
     if (p.boost < 1 && !wild) this.cruise = false
-    /* pressed just before touchdown, a button is meant for the next jump */
-    const time = !air || p.ttl > 0.5
-    const big = air && wild
     return {
       steer: keyX || clamp(x + this.guide(p, x), -1, 1),
       spin: keyX || (this.armX && Math.abs(x) > 0.6 ? Math.sign(x) : 0),
@@ -5624,8 +8623,37 @@ class Game {
       jump: !!h.jump,
       boost: !!h.boost || (!air && (!!h.up || wild || this.cruise)),
       wild: !!h.boost || !!h.jump,
-      jumpHit: !!this.hits.jump && !big && (!air || p.ttl > 0.25), boostHit: time && (!!this.hits.boost || (big && !!this.hits.jump)),
+      jumpHit: !!this.hits.jump && (!air || p.ttl > 0.25), aim, sign: this.signature(p, aim, air),
     }
+  }
+
+  /* the direction held right now, on the keys or with the thumb: an index into DIRS, or -1 */
+  aim() {
+    const key = this.held[this.lastKey] ? this.lastKey : DIRS.find((d) => this.held[d])
+    if (key) return DIRS.indexOf(key)
+    const { x, y } = this.stick
+    if (Math.max(Math.abs(x), Math.abs(y)) < 0.55) return -1
+    return Math.abs(y) > Math.abs(x) ? (y < 0 ? 0 : 1) : x < 0 ? 2 : 3
+  }
+
+  /* Which signature trick is being asked for: an index into DIRS, 4 for "any new one", or -1 for none.
+     Shift + a direction, pressed in either order. The Jump button works too: with the thumb pushed one way
+     it starts at once, and held down on its own it picks a trick that is not on the list yet. */
+  signature(p, aim, air) {
+    const { held: h, hits } = this
+    const fresh = aim !== this.aimed
+    this.aimed = aim
+    if (!air) {
+      this.pressedAt = -1
+      return -1
+    }
+    if (hits.jump) this.pressedAt = p.airT
+    if (p.uberT >= 0 || p.ttl < 0.62) return -1
+    /* both still held from the ride up to the ramp: only on a jump with plenty of time */
+    if (h.boost && aim >= 0 && (hits.boost || fresh || (p.airT > 0.28 && p.ttl > 1))) return aim
+    if (!h.jump || this.pressedAt < 0) return -1
+    const thumb = aim >= 0 && !DIRS.some((d) => h[d])
+    return thumb || p.airT - this.pressedAt > 0.2 ? (aim >= 0 ? aim : 4) : -1
   }
 
   /* not steering, but aimed almost right: the rider is eased onto the ramp or rail ahead */
@@ -5673,10 +8701,10 @@ class Game {
     if (pipe > 0.4) target = 17 * Math.sign(Math.sin(r.s / 21 + r.mood))
     for (const o of this.course.hazards) {
       const d = o.s - r.s
-      if (d <= 0 || d > 40 || o.kind === 'snowman') continue
+      if (d <= 0 || d > 40 || o.off || o.kind === 'hay' || o.kind === 'crate' || o.kind === 'weed' || o.kind === 'geyser') continue
       if (o.kind === 'gate') {
         if (d < 26 && Math.abs(o.x - r.x) < 9 && best > 40) target = o.x
-      } else if (o.kind === 'fence') {
+      } else if (o.kind === 'fence' || o.kind === 'fell') {
         if (d < 11 && Math.abs(o.x - r.x) < o.hx + 0.8 && r.state === 'ground' && r.crashT <= 0) this.launch(r, 11)
       } else if (d < 34 && Math.abs(o.x - target) < 4 && Math.abs(o.x - r.x) < 5) target = o.x + (r.x >= o.x ? 4.6 : -4.6)
     }
@@ -5699,6 +8727,7 @@ class Game {
       if (r.wildT <= 0) {
         r.wildT = 0
         r.letters = 0
+        r.used.fill(false)
         if (r.isPlayer) sound.wild = false
       }
     }
@@ -5729,14 +8758,14 @@ class Game {
     const rate = up ? (r.boosting || r.padT > 0 ? 2.4 : 0.95) : r.finished ? 3 : r.slowT > 0 || down || inp.brake ? 2.4 : 0.6
     if (r.state !== 'air' || up) r.v = damp(r.v, top, rate, dt)
     r.lastS = r.s
-    r.s = Math.min(S1 - 40, r.s + (r.v * dt) / (1 - f.k * r.x))
+    r.s = Math.min(S1 - 40, r.s + (r.v * dt) / (1 - f.k * spread(r.s, r.x)))
 
     /* lateral */
     const steer = down ? 0 : inp.steer
     r.steer = damp(r.steer, steer, 9, dt)
     r.pushV = damp(r.pushV, 0, 3, dt)
     if (r.state === 'ground') {
-      r.vx = damp(r.vx, steer * (12 + r.v * 0.12), 6.5, dt) - f.k * r.v * r.v * 0.35 * dt
+      r.vx = damp(r.vx, steer * (10.8 + r.v * 0.106), 6.5, dt) - f.k * r.v * r.v * 0.26 * dt
       /* the walls of a half-pipe always pull you back to the middle */
       if (Math.abs(r.x) > 4 && pipeAt(r.s) > 0.3) r.vx -= (profile(r.s, r.x + 0.4) - profile(r.s, r.x - 0.4)) * 20 * dt
     } else if (r.state === 'air') {
@@ -5822,7 +8851,7 @@ class Game {
       }
     }
     for (const k of RAILS) {
-      if (r.s >= k.a - 1 && r.s < k.a + 5 && Math.abs(r.x - k.x0) < (k.kind === 'box' ? 2 : 1.2)) {
+      if (r.s >= k.a - 1 && r.s < k.a + 5 && Math.abs(r.x - k.x0) < (k.kind === 'giant' ? 2 : 1.2)) {
         this.mount(r, k)
         return
       }
@@ -5833,6 +8862,7 @@ class Game {
     r.state = 'air'
     r.vy = vy + (vy > 0 ? r.def.air * 0.55 : 0)
     r.airT = 0
+    r.peak = r.h
     r.charging = false
     r.charge = 0
     r.ramp = null
@@ -5847,9 +8877,8 @@ class Game {
     if (!r.isPlayer) {
       const g = 26 - r.def.air * 1.2
       const T = (r.vy + Math.sqrt(r.vy * r.vy + 2 * g * Math.max(0, r.h))) / g
-      if (r.letters >= 4 && T > 1.1) {
-        this.startUber(r)
-        r.letters = 0
+      if (T > 1.3 && Math.random() < 0.6) {
+        this.startUber(r, 4)
       } else if (T > 0.95) {
         const n = Math.max(1, Math.floor((T - 0.15) / 0.64))
         const dir = Math.random() > 0.5 ? 1 : -1
@@ -5867,24 +8896,41 @@ class Game {
     r.tricks.push({ n: GRABS[r.grabKind], p: 250 })
   }
 
-  startUber(r) {
+  /* m: which trick, or 4 to pick one that has not been used yet */
+  startUber(r, m) {
     this.bankRotation(r)
     r.uberT = 0
     r.uberOut = -1
     r.uberSet = 0
+    r.moves = [this.pick(r, m, [])]
     r.grabT = 0
+    r.grabKind = -1
     r.spinRate = r.flipRate = 0
     this.callSet(r)
   }
 
-  callSet(r) {
-    if (!r.isPlayer) return
-    sound.uber(r.def.id, r.uberSet)
-    this.pop(r.def.sets[r.uberSet].toUpperCase(), `SET ${r.uberSet + 1} OF 3`, 'uber')
+  pick(r, m, done) {
+    if (m >= 0 && m < 4) return m
+    const fresh = [0, 1, 2, 3].filter((k) => !r.used[k] && !done.includes(k))
+    if (fresh.length) return fresh[r.isPlayer ? 0 : Math.floor(Math.random() * fresh.length)]
+    return done.length ? (done.at(-1) + 1) % 4 : Math.floor(Math.random() * 4)
   }
 
-  /* uberT counts in sets. Held: on to the next one. Let go, or all three done: back onto the board. */
+  callSet(r) {
+    if (!r.isPlayer) return
+    const m = r.moves[r.uberSet]
+    const before = r.moves.slice(0, r.uberSet)
+    const next = r.letters + before.filter((k, i) => !r.used[k] && before.indexOf(k) === i).length
+    const isNew = !r.used[m] && !before.includes(m)
+    sound.uber(r.def.id, m)
+    this.pop(r.def.tricks[m].name.toUpperCase(), r.wildT > 0 ? 'Wild: double points' : isNew ? `New trick! Land it to light ${LETTERS[next].ch}` : 'Used already: points and boost only', 'uber')
+  }
+
+  /* uberT counts in sets. Held: on to the next one, in whatever direction is held by then.
+     Let go, or all three done: back onto the board. */
   runUber(r, inp, dt) {
+    r.spin = damp(r.spin, 0, 7, dt)
+    r.flip = damp(r.flip, 0, 7, dt)
     if (r.uberOut >= 0) {
       r.uberOut += dt / OUT_TIME
       if (r.uberOut >= 1) this.endUber(r)
@@ -5893,10 +8939,11 @@ class Game {
     const fall = 26 - r.def.air * 1.2
     const left = (r.vy + Math.sqrt(r.vy * r.vy + 2 * fall * Math.max(0, r.h - ground(r.s, r.x)))) / fall
     r.uberHeld = r.isPlayer ? inp.wild : left > OUT_TIME + 0.14
-    r.uberT = Math.min(3, r.uberT + dt / SET_TIME)
-    if (r.uberT >= 3 || (!r.uberHeld && r.uberT >= 0.5)) r.uberOut = 0
+    r.uberT = Math.min(MAX_SETS, r.uberT + dt / r.def.tricks[r.moves[r.uberSet]].time)
+    if (r.uberT >= MAX_SETS || (!r.uberHeld && r.uberT >= 0.5)) r.uberOut = 0
     else if (Math.floor(r.uberT) > r.uberSet) {
       r.uberSet++
+      r.moves.push(this.pick(r, inp.aim, r.moves))
       this.callSet(r)
     }
   }
@@ -5906,14 +8953,17 @@ class Game {
     const inUber = r.uberT >= 0
     r.vy -= (26 - r.def.air * 1.2) * dt
     r.h += r.vy * dt
+    r.peak = Math.max(r.peak, r.h)
     const g = ground(r.s, r.x)
 
     if (inUber) {
       this.runUber(r, inp, dt)
     } else if (r.isPlayer) {
       const agile = 1 + (r.def.air - 3) * 0.08
-      if (inp.boostHit && r.wildT > 0) {
-        this.startUber(r)
+      if (inp.sign >= 0) {
+        /* the grab that began with this same press makes way */
+        if (this.held.jump && r.grabAge < 0.3 && GRABS.includes(r.tricks.at(-1)?.n)) r.tricks.pop()
+        this.startUber(r, inp.sign)
       } else {
         const spinMax = (TAU / 0.6) * agile
         const flipMax = (TAU / 0.72) * agile
@@ -5955,11 +9005,13 @@ class Game {
 
   /* a set counts once it is more than half done; one still running at touchdown does not */
   endUber(r, late = false) {
-    const sets = Math.min(3, Math.floor(r.uberT + (late ? 0 : 0.5)))
+    const sets = Math.min(MAX_SETS, Math.floor(r.uberT + (late ? 0 : 0.5)))
     r.uberT = -1
-    if (!sets) return
-    r.tricks.push({ n: `${r.def.uber.toUpperCase()} ${sets === 3 ? 'FULL COMBO' : `${sets} ${sets > 1 ? 'SETS' : 'SET'}`}`, p: SET_POINTS[sets] })
-    if (r.def.id === 'tank') r.slam = true
+    r.moves.slice(0, sets).forEach((m) => {
+      const isNew = !r.used[m] && !r.tricks.some((t) => t.m === m)
+      r.tricks.push({ n: r.def.tricks[m].name.toUpperCase(), p: (isNew ? NEW_POINTS : REPEAT_POINTS) * (r.wildT > 0 ? 2 : 1), m })
+      if (r.def.id === 'tank' && m === 0) r.slam = Math.max(r.slam, isNew || r.wildT > 0 ? 1 : 0.45)
+    })
   }
 
   bankRotation(r) {
@@ -5988,7 +9040,7 @@ class Game {
     r.vy = r.vx = r.pushV = 0
     r.charging = false
     r.charge = 0
-    if (r.isPlayer) sound.rail()
+    if (r.isPlayer) sound.rail(rail.kind === 'log' || rail.kind === 'giant')
   }
 
   onRail(r, inp, dt) {
@@ -6001,7 +9053,7 @@ class Game {
     if (r.v < 31 && !r.finished) r.v = damp(r.v, 31, 2, dt)
     const hop = r.isPlayer && inp.jumpHit
     if (r.s < k.b && !hop) return
-    if (r.railD > 6) r.tricks.push({ n: (r.railD > 55 ? 'EPIC ' : '') + ({ rainbow: 'RAINBOW RAIL', box: 'BOX SLIDE', log: 'LOG SLIDE' }[k.kind] || (r.slide ? 'BOARDSLIDE' : '50-50 GRIND')), p: Math.round(r.railD * 11) })
+    if (r.railD > 6) r.tricks.push({ n: (r.railD > 55 ? 'EPIC ' : '') + ({ arch: 'RAINBOW RAIL', giant: 'GIANT PALM', log: 'PALM GRIND' }[k.kind] || (r.slide ? 'BOARDSLIDE' : '50-50 GRIND')), p: Math.round(r.railD * 11) })
     r.rail = null
     this.launch(r, hop ? 14 : 9)
   }
@@ -6034,13 +9086,15 @@ class Game {
     if (hard) this.burst(r, 26)
     if (r.isPlayer) {
       if (r.airT > 0.25) sound.land(clamp(r.airT / 2, 0, 1))
-      if (hard) this.shake = Math.max(this.shake, 0.3)
+      /* the further the fall, the harder the camera shakes: nothing for a hop, a real jolt from the top of a big jump */
+      const drop = r.peak - g
+      if (drop > 2) this.shake = Math.max(this.shake, 0.22 + 0.56 * smooth(2, 13, drop))
     }
     this.bankRotation(r)
     this.bank(r)
     if (r.slam) {
-      r.slam = false
-      this.kong(r)
+      this.kong(r, r.slam)
+      r.slam = 0
     }
   }
 
@@ -6057,28 +9111,36 @@ class Game {
     r.score += r.isPlayer ? total : Math.round(total * 0.08) * 10
     r.bestTrick = Math.max(r.bestTrick, total)
     r.boost = Math.min(100, r.boost + clamp(total / 40, 10, 55))
-    const gain = total >= 4000 ? 2 : total >= 240 ? 1 : 0
+    /* W-I-L-D: only a signature trick that is not on the list yet lights the next letter */
+    const before = r.letters
+    if (r.wildT <= 0) {
+      for (const t of list) if (t.m >= 0) r.used[t.m] = true
+      r.letters = count(r.used)
+    }
+    const full = r.letters === 4 && before < 4
     if (r.isPlayer) {
+      if (list.some((t) => t.m >= 0)) r.landed++
       this.pop(`+${total.toLocaleString('en-US')}`, list.map((t) => t.n).join(' + ') + (mult > 1 ? `  x${mult}` : ''), 'trick')
       sound.trick(Math.floor(Math.log2(total / 120 + 1)))
-      if (r.wildT <= 0 && gain) {
-        const before = r.letters
-        r.letters = Math.min(4, r.letters + gain)
-        for (let i = before; i < r.letters; i++) sound.letter(i)
-        if (r.letters === 4 && this.phase === 'race') {
-          r.wildT = WILD_TIME
-          r.boost = 100
-          sound.wild = true
-          sound.wildStart()
-          this.shake = 0.5
-          this.pop('MAX WILD BOOST', 'Hold Jump in the air for a 3-set combo', 'wild')
-        }
+      for (let i = before; i < r.letters; i++) sound.letter(i)
+      if (full && this.phase === 'race') {
+        r.wildT = WILD_TIME
+        r.boost = 100
+        sound.wild = true
+        sound.wildStart()
+        this.shake = 0.5
+        this.pop('MAX WILD BOOST', 'All 4 tricks landed! Smash through anything', 'wild')
       }
-    } else r.letters = Math.min(4, r.letters + (gain ? 1 : 0))
+    } else if (full) {
+      r.used.fill(false)
+      r.letters = 0
+      r.padT = 1.5
+    }
   }
 
   crash(r, text) {
-    r.frost = 1
+    r.slam = 0
+    r.dust = 1
     r.grabKind = -1
     r.crashT = 0.95
     r.safeT = 2.4
@@ -6095,7 +9157,8 @@ class Game {
     }
   }
 
-  kong(r) {
+  /* the landing of a King Kong Slam: k is 1 for a fresh one, less for a repeat */
+  kong(r, k) {
     this.waves.forEach((w, i) => {
       w.visible = true
       w.userData.t = -i * 0.16
@@ -6106,10 +9169,33 @@ class Game {
       sound.slam()
       this.shake = 1
     }
+    this.burst(r, 40)
+    /* the wall of dust runs outwards, stones jump straight up */
+    const { F, R, N } = r.frame
+    const o = this.track.point(r.s, r.x, ground(r.s, r.x) + 0.3, TMP_V.clone())
+    for (let i = 0; i < 84; i++) {
+      const a = (i / 84) * TAU + rand(-0.05, 0.05)
+      const [x, z] = [Math.cos(a), Math.sin(a)]
+      const v = rand(12, 19) * (0.6 + k * 0.4)
+      this.dirt.emit(o.x + (R.x * x + F.x * z) * 1.2, o.y + (R.y * x + F.y * z) * 1.2, o.z + (R.z * x + F.z * z) * 1.2, (R.x * x + F.x * z) * v + F.x * r.v * 0.45, (R.y * x + F.y * z) * v + F.y * r.v * 0.45 + rand(0.4, 2.4), (R.z * x + F.z * z) * v + F.z * r.v * 0.45, r.fx[i % 3], rand(1.5, 2.7), rand(0.7, 1.25), 0.4, 0.5)
+      if (i % 2) this.dirt.emit(o.x + (R.x * x + F.x * z) * rand(0.4, 2.6), o.y, o.z + (R.z * x + F.z * z) * rand(0.4, 2.6), F.x * r.v * 0.6 + rand(-3, 3), rand(4, 11), F.z * r.v * 0.6 + rand(-3, 3), r.bits[i % 4], rand(0.14, 0.42), rand(0.7, 1.2), 17, 1, CLOD)
+    }
+    /* the ground splits, following every bump in it */
+    const at = this.cracks.geometry.attributes.position
+    const wide = 9 + k * 4
+    for (let j = 0, n = 0; j < 15; j++) for (let i = 0; i < 15; i++, n++) {
+      const s = r.s + (0.5 - j / 14) * wide
+      const x = r.x + ((i / 14 - 0.5) * wide) / WIDER
+      this.track.point(s, x, ground(s, x) + 0.07, TMP_V)
+      at.setXYZ(n, TMP_V.x, TMP_V.y, TMP_V.z)
+    }
+    at.needsUpdate = true
+    this.cracks.visible = !rampAt(r.s, r.x)
+    this.cracks.userData.t = 0
     let hit = 0
     for (const o of this.riders) {
-      if (o === r || o.finished || Math.abs(o.s - r.s) > 80) continue
-      o.slowT = o.isPlayer ? 1.1 : 2.6
+      if (o === r || o.finished || Math.abs(o.s - r.s) > 80 * k) continue
+      o.slowT = (o.isPlayer ? 1.1 : 2.6) * k
       o.wobT = 1
       o.pushV = (Math.sign(o.x - r.x) || 1) * 8
       hit++
@@ -6155,8 +9241,33 @@ class Game {
         this.pop(`GATE +${worth}`, '', 'ring')
         continue
       }
-      if (!o.mesh.visible || Math.abs(o.s - r.s) > o.hz || Math.abs(o.x - r.x) > o.hx + 0.35 || r.h - profile(o.s, o.x) > o.top) continue
-      if (o.kind === 'snowman') {
+      if (!o.mesh.visible || o.off || (o.kind === 'swing' && Math.abs(o.alt - (r.h - profile(r.s, r.x)) - 1) > 1.8) || Math.abs(o.s - r.s) > o.hz || Math.abs(o.x - r.x) > o.hx + 0.35 || r.h - profile(o.s, o.x) > o.top) continue
+      if (o.kind === 'crate') {
+        if (r.isPlayer) this.unbox(r, o)
+        continue
+      }
+      if (o.kind === 'geyser') {
+        if (r.state !== 'ground' || r.crashT > 0) continue
+        this.launch(r, 19.5)
+        r.v = Math.max(r.v, 35)
+        if (r.isPlayer) {
+          r.score += 300
+          sound.steam()
+          this.pop('Geyser +300', '', 'gift')
+        }
+        return
+      }
+      if (o.kind === 'weed') {
+        o.mesh.visible = false
+        this.puff(o.mesh.position)
+        if (r.isPlayer) {
+          r.score += 100
+          sound.grab()
+          this.pop('Coconut dodged! +100', '', 'ring')
+        }
+        continue
+      }
+      if (o.kind === 'hay') {
         o.mesh.visible = false
         this.puff(o.mesh.position)
         r.v *= 0.94
@@ -6165,7 +9276,7 @@ class Game {
           r.score += 150
           sound.shove()
           this.shake = Math.max(this.shake, 0.3)
-          this.pop('SNOWMAN! +150', '', 'shove')
+          this.pop('RICE SACKS! +150', '', 'shove')
         }
         continue
       }
@@ -6182,7 +9293,7 @@ class Game {
           r.state = 'ground'
           r.rail = null
           r.uberT = -1
-          r.slam = false
+          r.slam = 0
           r.tumble = wrap(r.flip)
           r.revert = wrap(r.spin + r.revert)
           r.spin = r.flip = 0
@@ -6194,9 +9305,10 @@ class Game {
     }
   }
 
+  /* straw flying from burst bales */
   puff(at) {
-    for (let i = 0; i < 46; i++) {
-      this.snow.emit(at.x + rand(-0.7, 0.7), at.y + rand(0, 2.6), at.z + rand(-0.7, 0.7), rand(-5, 5), rand(1, 8), rand(-9, 3), this.white, rand(0.4, 1.1), rand(0.5, 1), 13)
+    for (let i = 0; i < 60; i++) {
+      this.dirt.emit(at.x + rand(-1, 1), at.y + rand(0, 1.8), at.z + rand(-0.6, 0.6), rand(-5, 5), rand(1, 8), rand(-9, 3), this.straw[i % 4], i % 4 ? rand(0.1, 0.3) : rand(0.6, 1.1), rand(0.6, 1.2), i % 4 ? 9 : 4, i % 4 ? 1 : 0.4)
     }
   }
 
@@ -6206,7 +9318,7 @@ class Game {
         const a = this.riders[i]
         const b = this.riders[j]
         const dx = b.x - a.x
-        if (Math.abs(b.s - a.s) > 2.6 || Math.abs(dx) > 2.1 || Math.abs(b.h - a.h) > 2.2) continue
+        if (Math.abs(b.s - a.s) > 2.6 || Math.abs(dx) > 1.6 || Math.abs(b.h - a.h) > 2.2) continue
         const dir = Math.sign(dx) || 1
         const me = a.isPlayer ? a : b.isPlayer ? b : null
         if (!me || me.finished) {
@@ -6269,7 +9381,7 @@ class Game {
     sound.cheer(1, 2.8)
     sound.stopRace()
     sound.ride({})
-    this.snow.clear()
+    this.dirt.clear()
     this.cb.onPhase('podium')
     this.cb.onResults(list.map((r, i) => ({ place: i + 1, id: r.id, name: r.def.name, species: r.def.species, color: r.def.color, time: r.finishTime, score: r.score, best: r.bestTrick, me: r.isPlayer })))
   }
@@ -6287,22 +9399,29 @@ class Game {
     if (p.state === 'air' && deg >= 180) live.push(`${deg} SPIN`)
     if (p.state === 'air' && Math.abs(p.flip) > Math.PI) live.push(p.flip > 0 ? 'FRONTFLIP' : 'BACKFLIP')
     if (p.state === 'rail') live.push('GRINDING')
-    if (p.uberT >= 0) live.push(p.def.sets[p.uberSet].toUpperCase())
+    if (p.uberT >= 0) live.push(p.def.tricks[p.moves[p.uberSet]].name.toUpperCase())
     return {
       time: p.finished ? p.finishTime : this.raceTime,
+      weather: WEATHERS[this.weather].id,
       count: this.phase === 'countdown' ? Math.min(3, Math.ceil(this.count - 0.1)) : 0,
       letters: p.wildT > 0 ? 4 : p.letters, wildT: p.wildT, score: p.score, live: live.slice(-4),
       kmh: Math.round(p.v * 3.6), boost: p.boost, boosting: p.boosting, charge: p.charging ? p.charge : 0,
-      air: p.state === 'air', star: p.uberT >= 0, cruise: this.cruise || p.wildT > 0, letGo: p.uberT >= 0 && p.uberOut < 0 && p.uberHeld && p.ttl < OUT_TIME + 0.34 && (3 - p.uberT) * SET_TIME > p.ttl - 0.1, ready: p.wildT > 0 && p.uberT < 0 && !p.finished ? p.def.uber : '', pos: this.rank(p),
+      air: p.state === 'air', star: p.uberT >= 0, cruise: this.cruise || p.wildT > 0, pos: this.rank(p),
+      letGo: p.uberT >= 0 && p.uberOut < 0 && p.uberHeld && p.ttl < OUT_TIME + 0.34 && (p.uberSet + 1 - p.uberT) * p.def.tricks[p.moves[p.uberSet]].time > p.ttl - 0.1,
+      used: p.used.map((u) => u || p.wildT > 0), doing: p.uberT >= 0 ? p.moves[p.uberSet] : -1,
+      tip: this.phase === 'race' && p.landed < 3 && p.wildT <= 0 && p.uberT < 0 && p.state === 'air' && p.ttl > 0.55,
       racers: this.riders.map((r) => ({ id: r.id, color: r.def.color, me: r.isPlayer, p: clamp(r.s / FINISH, 0, 1) })),
     }
   }
 
+  /* a cloud of dust with clods of earth in it */
   burst(r, n) {
     const p = this.track.point(r.s, r.x, r.h + 0.2, TMP_V.clone())
     const f = r.frame.F
     for (let i = 0; i < n; i++) {
-      this.snow.emit(p.x + rand(-0.7, 0.7), p.y, p.z + rand(-0.7, 0.7), f.x * r.v * 0.4 + rand(-6, 6), rand(1, 7) + f.y * r.v * 0.4, f.z * r.v * 0.4 + rand(-6, 6), this.white, rand(0.35, 0.95), rand(0.35, 0.8), 13, 0.9)
+      const clod = i % 3 === 0
+      this.dirt.emit(p.x + rand(-0.8, 0.8), p.y, p.z + rand(-0.8, 0.8), f.x * r.v * 0.4 + rand(-6, 6), rand(1, clod ? 8 : 4) + f.y * r.v * 0.4, f.z * r.v * 0.4 + rand(-6, 6),
+        (clod ? this.clod : this.soil)[i % 4], clod ? rand(0.1, 0.26) : rand(0.8, 1.9), rand(0.45, 1), clod ? 16 : 3, clod ? 1 : 0.34)
     }
   }
 
@@ -6354,7 +9473,7 @@ class Game {
       r.visH = Math.abs(jumpy) > 0.02 ? damp(r.visH, r.h, 26, dt) : r.h
       if (r.visH < r.h - 0.3) r.visH = r.h - 0.3
     } else r.visH = r.h
-    root.position.copy(f.P).addScaledVector(f.R, r.x).addScaledVector(f.N, r.visH)
+    root.position.copy(f.P).addScaledVector(f.R, spread(r.s, r.x)).addScaledVector(f.N, r.visH)
     TMP_M.makeBasis(f.R, f.N, TMP_V.copy(f.F).negate())
     root.quaternion.setFromRotationMatrix(TMP_M)
 
@@ -6364,7 +9483,7 @@ class Game {
       const ramp = rampAt(r.s, r.x)
       const slope = ramp ? (s) => rampHeight(ramp, s) : (s) => profile(s, r.x)
       pitch = Math.atan2(slope(r.s + 0.7) - slope(r.s - 0.7), 1.4)
-      bank = Math.atan2(profile(r.s, r.x + 0.5) - profile(r.s, r.x - 0.5), 1) * 0.8
+      bank = Math.atan2(profile(r.s, r.x + 0.5) - profile(r.s, r.x - 0.5), wideAt(r.s)) * 0.8
     } else if (r.rail) pitch = Math.atan2(railH(r.rail, r.s + 1) - railH(r.rail, r.s - 1), 2)
     else if (r.state === 'air') pitch = clamp(r.vy * 0.014, -0.22, 0.3)
     r.pitch = damp(r.pitch, pitch, 12, dt)
@@ -6374,11 +9493,11 @@ class Game {
     const flying = r.state === 'air'
     r.tuckV = damp(r.tuckV, r.state === 'ground' && !r.finished && (player ? !this.held.down : true) ? 1 : 0, 8, dt)
     r.chargeV = damp(r.chargeV, r.charging ? 0.35 + r.charge * 0.65 : 0, 14, dt)
-    r.frost = Math.max(0, r.frost - dt * 0.16)
+    r.dust = Math.max(0, r.dust - dt * 0.16)
     /* knees are a damped spring that every landing kicks */
     r.squashV += (-190 * r.squash - 17 * r.squashV) * dt
     r.squash = clamp(r.squash + r.squashV * dt, -0.2, 1)
-    /* how fast the body is really turning, and how long until the snow arrives */
+    /* how fast the body is really turning, and how long until the ground arrives */
     if (dt > 0) {
       const turning = (now, last) => (flying && r.uberT < 0 ? clamp((now - last) / dt, -13, 13) : 0)
       r.spinV = damp(r.spinV, turning(r.spin, r.lastSpin), 11, dt)
@@ -6388,7 +9507,7 @@ class Game {
       r.revert = damp(r.revert, 0, flying ? 3 : 6.5, dt)
       r.tumble = damp(r.tumble, 0, 9, dt)
       if (r.uberT >= 0) {
-        r.uberV = r.uberT / 3
+        r.uberV = r.uberT / MAX_SETS
         r.uberC = r.uberT
         r.uberO = Math.max(0, r.uberOut)
         r.uberFade = 1
@@ -6403,12 +9522,12 @@ class Game {
     r.ttl = ttl
     const holding = flying && r.uberT < 0 && r.grabKind >= 0 && ttl > 0.16 && (r.grabAge < 0.5 || (r.grabAge < 1.15 && ttl > 0.42))
     r.grabV = clamp(r.grabV + (holding ? 7 : -6) * dt, 0, 1)
-    const toFront = SHOTS[r.def.id].face * smooth(0, 0.35, r.uberC) * (1 - smooth(0, 1, r.uberO)) * r.uberFade
-    r.rig.frost.value = r.frost * 0.52
+    r.faceV = damp(r.faceV, r.uberT >= 0 && r.uberOut < 0 ? r.def.tricks[r.moves[r.uberSet]].face : 0, 8, dt)
+    r.rig.dust.value = r.dust * 0.52
     poseRig(r.rig, {
       time: this.time + r.id, speed: clamp(r.v / 48, 0, 1), lean: r.lean, steer: r.steer, tuck: r.tuckV, charge: r.chargeV, pitch: r.pitch, squash: r.squash,
-      air: flying ? 1 : 0, airT: r.airT, pop: flying ? r.pop : 0, ttl, level: r.airV, spin: r.spin + r.revert - toFront, flip: r.flip + r.tumble, spinV: r.spinV, flipV: r.flipV, rise: flying ? r.vy : 0,
-      grab: r.grabKind, hold: smooth(0, 1, r.grabV), rail: r.state === 'rail' ? 1 : 0, slide: r.slide, uber: r.uberFade > 0 ? r.uberC : -1, out: r.uberO, fade: r.uberFade,
+      air: flying ? 1 : 0, airT: r.airT, pop: flying ? r.pop : 0, ttl, level: r.airV, spin: r.spin + r.revert - r.faceV, flip: r.flip + r.tumble, spinV: r.spinV, flipV: r.flipV, rise: flying ? r.vy : 0,
+      grab: r.grabKind, hold: smooth(0, 1, r.grabV), rail: r.state === 'rail' ? 1 : 0, low: r.rail && r.rail.kind !== 'giant' ? 1 : 0, slide: r.slide, uber: r.uberFade > 0 ? r.uberC : -1, moves: r.moves, out: r.uberO, fade: r.uberFade,
       crash: r.crashT / 0.95, wobble: Math.min(1, r.wobT * 1.4), shove: r.hitT / 0.42, shoveDir: r.hitDir,
     })
     r.rig.tilt.rotation.z += r.bank
@@ -6417,12 +9536,12 @@ class Game {
     const g = ground(r.s, r.x)
     r.blob.visible = r.h - g > 0.8
     if (r.blob.visible) {
-      r.blob.position.copy(f.P).addScaledVector(f.R, r.x).addScaledVector(f.N, g + 0.1)
+      r.blob.position.copy(f.P).addScaledVector(f.R, spread(r.s, r.x)).addScaledVector(f.N, g + 0.1)
       r.blob.quaternion.copy(root.quaternion)
       r.blob.scale.setScalar(clamp(1.35 - (r.h - g) * 0.04, 0.6, 1.3))
     }
-    TMP_V.copy(f.P).addScaledVector(f.R, r.x).addScaledVector(f.N, g)
-    r.trail.push(r.s, TMP_V, f.R, f.N, r.state === 'ground' ? 0.26 + Math.abs(r.lean) * 0.2 : 0)
+    TMP_V.copy(f.P).addScaledVector(f.R, spread(r.s, r.x)).addScaledVector(f.N, g)
+    r.trail.push(r.s, TMP_V, f.R, f.N, r.state === 'ground' ? 0.1 + Math.abs(r.lean) * 0.13 : -0.02)
   }
 
   updateVisuals(dt) {
@@ -6443,14 +9562,18 @@ class Game {
         poseRig(r.rig, { time: t + i * 1.3, stand: 1, rank: i + 1, show, cheer: i < 3 ? 1 : 0, sad: i === 3 ? 1 : 0 })
         r.rig.detail(0, Math.min(this.furCap, Math.round(FUR_LAYERS * 0.5)))
         r.blob.visible = r.rig.aura.visible = r.tag.visible = false
+        showSpirit(r.rig, 0)
       })
       this.course.stage.update(this.podT, this.results[0])
     } else for (const r of this.riders) this.place(r, dt)
 
     if (this.phase !== 'podium') for (const r of this.riders) this.riderFx(r, dt)
-    this.snow.update(dt)
+    if (this.phase === 'podium') CAMERA_MOVE.value.set(0, 0, 0)
+    else CAMERA_MOVE.value.copy(this.player.frame.F).multiplyScalar(this.player.v)
+    this.dirt.update(dt)
     this.spark.update(dt)
     this.course.padTex.offset.y = -((t * 1.6) % 1)
+    this.course.river.offset.set((t * 0.045) % 1, Math.sin(t * 0.5) * 0.012)
     for (const g of this.course.rings) {
       if (g.taken) {
         g.taken += dt
@@ -6466,12 +9589,18 @@ class Game {
       w.userData.t += dt
       const k = clamp(w.userData.t / 0.85, 0, 1)
       w.scale.setScalar(0.5 + k * 42)
-      w.material.opacity = (1 - k) * 0.95
+      w.material.opacity = (1 - k) * 0.6
       if (k >= 1) w.visible = false
     }
+    if (this.cracks.visible) {
+      this.cracks.userData.t += dt
+      this.cracks.material.opacity = clamp((6 - this.cracks.userData.t) / 2, 0, 1)
+      this.cracks.visible = this.cracks.userData.t < 6
+    }
     this.course.cheer(t, this.camera.position)
-    FUR_WIND.value = damp(FUR_WIND.value, this.phase === 'podium' ? 0.08 : clamp(this.player.v / 45, 0, 1), 4, dt)
-    this.snowfall.material.uniforms.uT.value = t
+    FUR_WIND.value = damp(FUR_WIND.value, Math.max(SKY.gust.value * 0.45, this.phase === 'podium' ? 0.08 : clamp(this.player.v / 45, 0, 1)), 4, dt)
+    this.motes.material.uniforms.uT.value = t
+    this.updateWeather(dt)
 
     const p = this.player
     const focus = this.phase === 'podium' ? this.track.point(PODIUM_S, 0, 0) : p.rig.root.position
@@ -6480,9 +9609,10 @@ class Game {
     this.sun.target.position.copy(focus)
 
     if (this.phase === 'race' || this.phase === 'finish') {
+      const wooden = p.rail?.kind === 'log' || p.rail?.kind === 'giant'
       sound.ride({
         speed: clamp(p.v / 48, 0, 1), carve: p.state === 'ground' ? Math.abs(p.lean) * clamp(p.v / 30, 0, 1) : 0,
-        boost: p.boosting ? (p.wildT > 0 ? 1 : 0.75) : 0, grind: p.rail ? (p.rail.kind === 'log' ? 0.25 : 1) : 0, snow: p.state === 'ground' || p.rail?.kind === 'log' ? 1 : 0,
+        boost: p.boosting ? (p.wildT > 0 ? 1 : 0.75) : 0, grind: p.rail && !wooden ? 1 : 0, timber: wooden ? 1 : 0, dirt: p.state === 'ground' ? 1 : 0,
         whirl: p.state === 'air' ? clamp((Math.abs(p.spinV) + Math.abs(p.flipV)) / 9, 0, 1) : 0, air: this.cam.show * (1 - this.cam.star),
       })
     }
@@ -6496,13 +9626,19 @@ class Game {
     aura.visible = r.wildT > 0
     if (aura.visible) {
       aura.material.uniforms.uT.value = this.time
-      aura.material.uniforms.uA.value = Math.min(1, r.wildT) * 1.1 * (r.isPlayer ? (1 - this.cam.star) * (1 - this.cam.flair * 0.8) : 1)
-      aura.scale.setScalar(1 + Math.sin(this.time * 14) * 0.05)
+      aura.material.uniforms.uA.value = Math.min(1, r.wildT) * 0.8 * (r.isPlayer ? (1 - this.cam.star) * (1 - this.cam.flair * 0.8) : 1)
+      aura.scale.set(0.95, 0.95, 1.35)
+    }
+    const soul = r.rig.spirit ? r.rig.def.id : ''
+    if (soul) {
+      const m = r.uberT >= 0 ? r.moves[r.uberSet] : -1
+      r.soul = damp(r.soul || 0, soul === 'dash' ? (m >= 0 ? 0.9 : r.boosting || r.wildT > 0 ? 0.75 : 0) : m >= 0 ? 1 : 0, 6, dt)
+      showSpirit(r.rig, near ? r.soul : 0, this.time, this.camera, false)
     }
     if (!near) return
-    const emit = (pool, back, side, up, spread, rise, color, size, life, grav, carry = 0.55) => pool.emit(
+    const emit = (pool, back, side, up, spread, rise, color, size, life, grav, carry = 0.55, alpha = 1) => pool.emit(
       c.x - F.x * back + R.x * side + N.x * up, c.y - F.y * back + R.y * side + N.y * up, c.z - F.z * back + R.z * side + N.z * up,
-      F.x * r.v * carry + rand(-spread, spread), F.y * r.v * carry + rand(0, rise), F.z * r.v * carry + rand(-spread, spread), color, size, life, grav,
+      F.x * r.v * carry + rand(-spread, spread), F.y * r.v * carry + rand(0, rise), F.z * r.v * carry + rand(-spread, spread), color, size, life, grav, alpha,
     )
     const times = (rate) => {
       const k = rate * dt
@@ -6510,22 +9646,92 @@ class Game {
     }
     if (r.state === 'ground' && r.v > 8) {
       const carve = Math.abs(r.lean)
-      for (let i = times(18 + carve * 110); i > 0; i--) emit(this.snow, rand(0.4, 1.4), -Math.sign(r.lean) * carve * 0.5, 0.15, 1.5 + carve * 3, 2.5 + carve * 5, this.white, rand(0.25, 0.6 + carve * 0.4), rand(0.3, 0.6), 11)
+      const fast = clamp(r.v / 40, 0, 1)
+      /* dust boils up behind the two rear tyres, and a carve digs clods out of the trail */
+      for (let i = times(34 * fast + carve * 70); i > 0; i--) emit(this.dirt, AXLE_Z + rand(0, 0.7), (Math.random() > 0.5 ? 0.62 : -0.62) + rand(-0.12, 0.12), 0.18, 0.7 + carve * 1.8, 1.4 + carve * 1.6, this.soil[Math.floor(Math.random() * 4)], rand(0.7, 1.3 + carve * 0.9), rand(0.45, 1), -0.6, 0.45, 0.42)
+      for (let i = times(12 * fast + carve * 95); i > 0; i--) emit(this.dirt, AXLE_Z + rand(-0.1, 0.3), (Math.random() > 0.5 ? 0.62 : -0.62) - Math.sign(r.lean) * carve * 0.3, 0.12, 1 + carve * 3, 2.6 + carve * 4.5, this.clod[Math.floor(Math.random() * 4)], rand(0.09, 0.2 + carve * 0.12), rand(0.3, 0.65), 15, 0.62)
     }
-    if (r.crashT > 0) for (let i = times(70); i > 0; i--) emit(this.snow, rand(0, 1.6), rand(-1.1, 1.1), rand(0, 0.3), 4, 4, this.white, rand(0.2, 0.6), rand(0.3, 0.6), 12)
-    if (r.state === 'rail') for (let i = times(110); i > 0; i--) emit(this.spark, rand(-0.6, 1.2), 0, 0, 4, 6, this.fire[i % 2], rand(0.15, 0.34), rand(0.2, 0.45), 18)
-    if (r.boosting && r.uberT < 0) for (let i = times(r.wildT > 0 ? 130 : 80); i > 0; i--) emit(this.spark, rand(1, 1.8), rand(-0.3, 0.3), rand(0.1, 0.5), 1, 1.6, (r.wildT > 0 ? this.fire : this.cyan)[i % 3], rand(0.5, 1.1), rand(0.18, 0.4), 0, 0.35)
-    if (r.wildT > 0 && r.uberT < 0) for (let i = times(40); i > 0; i--) emit(this.spark, rand(-0.8, 0.8), rand(-1.1, 1.1), rand(0, 2.6), 1, 4, this.fire[i % 3], rand(0.3, 0.6), rand(0.3, 0.6), -4, 0.9)
+    if (r.crashT > 0) for (let i = times(80); i > 0; i--) emit(this.dirt, rand(0, 1.6), rand(-1.1, 1.1), rand(0, 0.3), 4, 4, (i % 3 ? this.soil : this.clod)[i % 4], i % 3 ? rand(0.7, 1.5) : rand(0.1, 0.25), rand(0.4, 0.8), i % 3 ? 3 : 14, 0.5, i % 3 ? 0.32 : 1)
+    if (r.state === 'rail') for (let i = times(230); i > 0; i--) {
+      /* steel throws long orange sparks, a log only chips and a few embers */
+      const steel = r.rail.kind !== 'log' && r.rail.kind !== 'giant'
+      if (steel || i % 5 === 0) emit(this.spark, rand(-0.8, 1.3), rand(-0.15, 0.15), 0.05, steel ? 5 : 2, steel ? 7 : 3, this.fire[i % 3 ? 1 : i % 2 ? 0 : 2], rand(0.14, 0.42), rand(0.25, 0.65), 17, 0.72)
+      else emit(this.dirt, rand(-0.6, 1.3), rand(-0.4, 0.4), 0, 2.5, 4, this.straw[i % 4], rand(0.14, 0.34), rand(0.3, 0.6), 14, 1, BLADE)
+    }
+    /* p and v: sideways, up, back; carry: the share of the rider's own speed it keeps */
+    const put = (pool, [x, y, z], [vx, vy, vz], carry, ...rest) => {
+      const on = r.v * carry - vz
+      const lift = vy + (r.state === 'air' ? r.vy * carry * 0.6 : 0)
+      pool.emit(c.x + R.x * x + N.x * y - F.x * z, c.y + R.y * x + N.y * y - F.y * z, c.z + R.z * x + N.z * y - F.z * z,
+        F.x * on + R.x * vx + N.x * lift, F.y * on + R.y * vx + N.y * lift, F.z * on + R.z * vx + N.z * lift, ...rest)
+    }
+    const any = (list) => list[Math.floor(Math.random() * list.length)]
+    const { dirt, spark } = this
+    const id = r.def.id
+    if (r.uberT < 0 && (r.boosting || r.wildT > 0)) {
+      const wheel = (back = 0.5) => [(Math.random() > 0.5 ? 0.6 : -0.6) + rand(-0.12, 0.12), rand(0.05, 0.35), AXLE_Z + rand(0, back)]
+      if (id === 'dash') {
+        /* dry savanna: pale dust and torn grass */
+        for (let i = times(46); i > 0; i--) put(dirt, wheel(0.9), [rand(-1.3, 1.3), rand(0.5, 2.2), rand(0, 2)], 0.5, any(r.fx), rand(0.9, 1.8), rand(0.55, 1.05), -0.3, 0.5)
+        for (let i = times(24); i > 0; i--) put(dirt, wheel(), [rand(-3, 3), rand(2, 5.5), rand(0, 2)], 0.6, any(r.bits), rand(0.2, 0.42), rand(0.5, 0.95), 7, 1, BLADE)
+      } else if (id === 'rusty') {
+        /* burning rubber: flames at the wheels, a little smoke, embers and leaves drawn along */
+        for (let i = times(66); i > 0; i--) put(spark, wheel(0.45), [rand(-0.4, 0.4), rand(0.5, 1.8), rand(1, 3.4)], 0.86, r.fx[0], rand(0.42, 0.85), rand(0.18, 0.36), -3, 0.95, FIRE)
+        for (let i = times(15); i > 0; i--) put(dirt, [rand(-0.7, 0.7), rand(0.4, 0.9), rand(1.6, 2.4)], [rand(-0.6, 0.6), rand(0.8, 1.8), rand(1, 2)], 0.6, this.smoke, rand(0.7, 1.3), rand(0.5, 0.9), -1, 0.26)
+        for (let i = times(22); i > 0; i--) put(spark, wheel(), [rand(-1.6, 1.6), rand(1.5, 4), rand(1, 4)], 0.7, any(this.fire), rand(0.045, 0.09), rand(0.4, 0.85), 1.5, 1)
+        for (let i = times(9); i > 0; i--) put(dirt, wheel(), [rand(-2.4, 2.4), rand(1.8, 4), 1], 0.7, any(r.bits), rand(0.24, 0.4), rand(0.7, 1.2), 3, 1, FROND)
+      } else if (id === 'blaze') {
+        /* cold ground mist that parts and closes behind the board */
+        for (let i = times(46); i > 0; i--) put(dirt, [rand(-1, 1), rand(0, 0.35), rand(0.6, 2)], [rand(-1, 1), rand(0, 0.7), rand(0, 1)], 0.62, any(r.fx), rand(1.2, 2.4), rand(0.65, 1.2), -0.1, 0.44)
+        for (let i = times(16); i > 0; i--) put(dirt, wheel(), [rand(-2, 2), rand(1, 3.4), rand(0, 2)], 0.6, any(r.bits), rand(0.03, 0.07), rand(0.35, 0.7), 8, 0.9, DROP)
+      } else if (id === 'tank') {
+        /* sheer weight: earth and stones thrown up, steel scraping over rock */
+        for (let i = times(42); i > 0; i--) put(dirt, wheel(0.8), [rand(-1.6, 1.6), rand(0.6, 2.6), rand(0, 2)], 0.5, any(r.fx), rand(1.1, 2.1), rand(0.55, 1.1), -0.2, 0.55)
+        for (let i = times(42); i > 0; i--) put(dirt, wheel(), [rand(-3.2, 3.2), rand(2.5, 7), rand(0, 2.5)], 0.6, any(r.bits), rand(0.1, 0.3), rand(0.45, 0.85), 15, 1, CLOD)
+        if (r.state !== 'air') for (let i = times(26); i > 0; i--) put(spark, wheel(0.1), [rand(-2, 2), rand(0.6, 3.6), rand(1, 6)], 0.6, any(this.fire), rand(0.04, 0.075), rand(0.2, 0.45), 14, 1)
+      } else {
+        /* fiesta powder, and water shaken from a wet coat */
+        for (let i = times(44); i > 0; i--) put(dirt, wheel(0.9), [rand(-1.2, 1.2), rand(0.5, 2.1), rand(0, 1.6)], 0.52, any(r.fx), rand(0.85, 1.7), rand(0.55, 1.05), -0.3, 0.52)
+        for (let i = times(20); i > 0; i--) put(dirt, [rand(-0.5, 0.5), rand(0.8, 1.9), rand(-0.4, 0.6)], [rand(-3.4, 3.4), rand(0.5, 3), rand(0, 2)], 0.8, any(r.bits), rand(0.05, 0.1), rand(0.35, 0.65), 11, 0.95, DROP)
+      }
+      if (r.wildT > 0) for (let i = times(20); i > 0; i--) {
+        const at = [rand(-1, 1), rand(0.1, 2.5), rand(-0.6, 0.8)]
+        if (id === 'rusty' || id === 'tank') put(spark, at, [rand(-1, 1), rand(0.6, 2.6), 0.6], 0.9, any(this.fire), rand(0.04, 0.09), rand(0.4, 0.8), -1.5, 1)
+        else put(dirt, at, [rand(-1.4, 1.4), rand(0.4, 2), 0.6], 0.9, any(r.bits), id === 'dash' ? rand(0.16, 0.3) : rand(0.03, 0.07), rand(0.4, 0.8), 3, 1, id === 'dash' ? BLADE : DROP)
+      }
+    }
     if (r.uberT >= 0) {
-      const id = r.def.id
-      for (let i = times(260); i > 0; i--) {
-        const a = this.time * (id === 'blaze' ? 7 : 10) + i * 2.1 + Math.random()
-        const col = r.fx[i % 3]
-        const size = rand(0.1, 0.3)
-        if (id === 'pip') emit(this.spark, rand(0.4, 2.6), Math.cos(a) * 1.7, 1.15 + Math.sin(a) * 1.7, 0.5, 0.5, col, size, rand(0.3, 0.6), 1, 0.8)
-        else if (id === 'rusty') emit(this.spark, Math.cos(a) * 1.15, Math.sin(a) * 1.15, rand(1.6, 2.1), 0.8, 0.8, col, size * 0.6, rand(0.15, 0.32), -2, 0.97)
-        else if (id === 'blaze') { const y = Math.random() * 4; emit(this.spark, Math.cos(a) * (1.7 + y * 0.25), Math.sin(a) * (1.7 + y * 0.25), y - 0.3, 0.6, 1, col, size, rand(0.2, 0.45), 0, 0.95) }
-        else emit(this.spark, (i % 2 ? 1 : -1) * rand(1.4, 1.8), rand(-0.4, 0.4), rand(3, 3.5), 0.8, 0.5, col, size, rand(0.25, 0.5), 9, 0.9)
+      /* the turning body drags the air round with it: two arms, thrown off along the turn */
+      const m = r.moves[r.uberSet]
+      const flat = SPINS_FLAT[id].includes(m)
+      const roll = id === 'dash' && !m
+      const slam = id === 'tank' && !m
+      const wide = id === 'blaze' || id === 'coby'
+      const swirl = (rate, speed, fly, loose = 0.6) => {
+        for (let i = times(rate); i > 0; i--) {
+          const a = this.time * (id === 'dash' ? 11 : 8) + (i % 2) * Math.PI + rand(-loose, loose)
+          const [s, k] = [Math.sin(a), Math.cos(a)]
+          const y = Math.random()
+          const v = speed * rand(0.6, 1.2)
+          if (slam) fly([(i % 2 ? 1 : -1) * rand(0.6, 1.5), rand(2.3, 3.4), rand(-0.4, 0.4)], [rand(-1.4, 1.4), rand(-0.5, 2), rand(-1, 1)])
+          else if (roll) fly([k * 1.2, 1.1 + s * 1.2, rand(0.5, 2.7)], [-s * v, k * v, 1])
+          else if (flat) {
+            const far = id === 'rusty' && !m ? 1.15 : 1.35 + (wide ? y * 0.7 : 0.2)
+            fly([s * far, id === 'rusty' && !m ? rand(1.6, 2.1) : wide ? y * 2.8 - 0.1 : rand(0.5, 1.4), k * far], [k * v + s * v * 0.35, rand(-0.2, 0.9), -s * v + k * v * 0.35])
+          } else fly([rand(-0.65, 0.65), 1.3 + s * 1.55, k * 1.55], [rand(-0.5, 0.5), k * v + s * v * 0.3, -s * v + k * v * 0.3])
+        }
+      }
+      if (id === 'rusty') {
+        swirl(120, 2, (p, v) => put(spark, p, v, 0.95, r.fx[0], rand(0.4, 0.7), rand(0.2, 0.4), -1, 0.85, FIRE), 0.3)
+        swirl(30, 4, (p, v) => put(spark, p, v, 0.94, any(this.fire), rand(0.04, 0.085), rand(0.35, 0.7), 2, 1))
+        swirl(26, 3, (p, v) => put(dirt, p, v, 0.94, any(r.bits), rand(0.24, 0.42), rand(0.6, 1.1), 2, 1, FROND))
+      } else {
+        swirl(id === 'tank' ? 44 : 58, 2.2, (p, v) => put(dirt, p, v, 0.92, any(r.fx), rand(0.6, wide ? 1.4 : 1.15), rand(0.4, 0.8), -0.2, id === 'blaze' ? 0.42 : 0.48))
+        if (id === 'dash') swirl(44, 4.5, (p, v) => put(dirt, p, v, 0.94, any(r.bits), rand(0.2, 0.4), rand(0.4, 0.8), 3, 1, BLADE))
+        else if (id === 'tank') {
+          swirl(46, 3.5, (p, v) => put(dirt, p, v, 0.93, any(r.bits), rand(0.1, 0.27), rand(0.4, 0.8), 11, 1, CLOD))
+          swirl(20, 4, (p, v) => put(spark, p, v, 0.95, any(this.fire), rand(0.035, 0.07), rand(0.25, 0.5), 8, 1))
+        } else swirl(id === 'coby' ? 76 : 34, id === 'coby' ? 6 : 4, (p, v) => put(dirt, p, v, 0.94, any(r.bits), rand(0.045, 0.1), rand(0.35, 0.7), 8, 0.95, DROP))
       }
     }
   }
@@ -6607,7 +9813,7 @@ class Game {
     c.fov = damp(c.fov, fov, 5, dt)
     cam.fov = c.fov
     cam.updateProjectionMatrix()
-    this.snowfall.material.uniforms.uCam.value.copy(cam.position)
+    this.motes.material.uniforms.uCam.value.copy(cam.position)
     for (const r of this.riders) r.rig.root.visible = r.isPlayer || this.phase !== 'race' || r.rig.root.position.distanceTo(cam.position) > 4
     this.course.layerCull(cam.position)
   }
@@ -6628,36 +9834,43 @@ class Game {
       m.sel = damp(m.sel, on ? 1 : 0, 7, dt)
       m.rig.detail(0, on ? this.furCap : Math.min(this.furCap, 10))
       m.z = m.sel * 2.2
-      const loop = this.selectT % 5.4
-      const act = Math.floor(this.selectT / 5.4) % 3
-      const long = act ? 1.9 : SET_TIME * 3 + OUT_TIME + 0.1
+      const loop = this.selectT % DEMO
+      const act = Math.floor(this.selectT / DEMO) % 4
+      const { time } = m.rig.def.tricks[act]
+      const long = time + OUT_TIME + 0.1
       const show = on && loop > 1.6 && loop < 1.6 + long
       const u = show ? (loop - 1.6) / long : -1
-      const sets = (loop - 1.65) / SET_TIME
+      const sets = (loop - 1.65) / time
       const hop = show ? Math.sin(u * Math.PI) * 1.5 : 0
       m.rig.root.position.set(m.x, 0.47 + hop, m.z)
       m.stage.position.z = m.rim.position.z = m.z
-      m.rig.root.rotation.y = show ? Math.PI + 0.75 : Math.sin(t * 0.7 + i) * 0.28
+      m.rig.root.rotation.y = show ? 0.75 : Math.sin(t * 0.7 + i) * 0.28
       m.rig.root.scale.setScalar(0.92 + m.sel * 0.16)
       const clock = t + i * 1.7
       if (!show) poseRig(m.rig, { time: clock, stand: 1, cheer: on && loop < 0.7 ? 1 : 0 })
-      else if (act === 0) poseRig(m.rig, { time: clock, uber: clamp(sets, 0, 3), out: clamp(((sets - 3) * SET_TIME) / OUT_TIME, 0, 1), air: 1 })
-      else poseRig(m.rig, {
-        time: clock, air: 1, airT: u * 1.9, ttl: (1 - u) * 1.9, pop: 1, grab: act === 1 ? 2 : i, hold: smooth(0.16, 0.34, u) * smooth(0.82, 0.68, u),
-        spin: act === 2 ? smooth(0.08, 0.9, u) * TAU : 0, spinV: act === 2 ? Math.sin(u * Math.PI) * 6 : 0,
-      })
-      if (show && act === 0 && u > 0.08 && u < 0.92) {
+      else poseRig(m.rig, { time: clock, uber: clamp(sets, 0, 1), moves: DEMO_MOVES[act], out: clamp(((sets - 1) * time) / OUT_TIME, 0, 1), air: 1, speed: 0.5 })
+      m.soul = damp(m.soul || 0, show && u > 0.05 && u < 0.85 ? 1 : 0, 6, dt)
+      showSpirit(m.rig, m.soul, t, cam, true)
+      const id = m.rig.def.id
+      if (show && u > 0.08 && u < 0.92) {
         const p = m.rig.root.position
+        const pick = (list) => list[Math.floor(Math.random() * list.length)]
+        const loose = { dash: BLADE, rusty: FROND, blaze: DROP, tank: CLOD, coby: DROP }[id]
         for (let k = 0; k < 3; k++) {
-          const a = t * 18 + k * 2.1
-          const y = m.rig.def.id === 'blaze' ? Math.random() * 4 : m.rig.def.id === 'rusty' ? 1.9 : m.rig.def.id === 'tank' ? 3.4 : 1.2 + Math.sin(a) * 1.1
-          this.menuSpark.emit(p.x + Math.cos(a) * 1.5, p.y + y, p.z + Math.sin(a) * 1.5, rand(-1, 1), rand(-0.5, 2), rand(-1, 1), m.fx[k], rand(0.2, 0.5), rand(0.3, 0.7), 2)
+          const a = t * 9 + k * 2.1 + rand(-0.4, 0.4)
+          const [s, q] = [Math.sin(a), Math.cos(a)]
+          const at = [p.x + s * 1.4, p.y + rand(0.2, 2.4), p.z + q * 1.4]
+          if (k) this.menuDust.emit(...at, q * 3.4, rand(0, 1.6), -s * 3.4, pick(m.bits), loose === DROP ? rand(0.03, 0.07) : loose === CLOD ? rand(0.1, 0.24) : rand(0.2, 0.38), rand(0.4, 0.8), 5, 1, loose)
+          else if (id === 'rusty') for (const turn of [1, -1]) this.menuSpark.emit(p.x + s * 1.2 * turn, p.y + rand(1.3, 1.9), p.z + q * 1.2 * turn, q * 4.5 * turn, rand(0.6, 2), -s * 4.5 * turn, m.fx[0], rand(0.24, 0.42), rand(0.16, 0.3), -2, 0.9, FIRE)
+          else this.menuDust.emit(...at, q * 1.6, rand(0, 0.8), -s * 1.6, pick(m.fx), rand(0.6, 1.3), rand(0.45, 0.85), -0.2, 0.36)
         }
       }
     })
+    CAMERA_MOVE.value.set(0, 0, 0)
     this.menuSpark.update(dt)
+    this.menuDust.update(dt)
     this.cam.look = damp(this.cam.look, narrow ? sel.x : sel.x * 0.16, 6, dt)
-    const dist = narrow ? 13.5 : clamp(23 / this.camera.aspect, 12.8, 20)
+    const dist = narrow ? 13.5 : clamp(24 / this.camera.aspect, 12.8, 28)
     cam.up.set(0, 1, 0)
     cam.position.set(this.cam.look * (narrow ? 1 : 0.6) + Math.sin(t * 0.3) * 0.5, 3.4, dist + 2.2)
     cam.lookAt(this.cam.look, 2, 0)
@@ -6677,29 +9890,31 @@ const KEYMAP = {
 }
 
 const CONTROLS = [
-  { keys: ['←', '→'], alt: 'A D', snow: 'Steer', air: 'Spin 360°' },
-  { keys: ['↑'], alt: 'W', snow: 'Hold to boost', air: 'Flip (↓ backflip)' },
-  { keys: ['Space'], alt: '', snow: 'Hold, let go to jump', air: 'Tap: grab. W-I-L-D full: hold for 3 sets' },
+  { keys: ['←', '→'], alt: 'A D', trail: 'Steer', air: 'Spin 360°' },
+  { keys: ['↑', '↓'], alt: 'W S', trail: '↑ boost, ↓ brake', air: 'Front flip, backflip' },
+  { keys: ['Space'], alt: '', trail: 'Hold, let go to jump', air: 'Tap: grab. Hold: next new trick' },
+  { keys: ['Shift'], alt: 'E', trail: 'Boost', air: '+ ↑ ↓ ← → signature trick. Hold: up to 3' },
 ]
 const TOUCH_CONTROLS = [
-  { keys: ['Drag left side'], snow: 'Steer', air: 'Sideways: spin. Up or down: flip' },
-  { keys: ['Jump'], snow: 'Hold, let go to jump', air: 'Tap: grab. W-I-L-D full: hold for 3 sets' },
-  { keys: ['Boost'], snow: 'Tap once for speed', air: '' },
+  { keys: ['Drag left side'], trail: 'Steer', air: 'Sideways: spin. Up or down: flip' },
+  { keys: ['Jump'], trail: 'Hold, let go to jump', air: 'Push the stick one way + hold: signature trick' },
+  { keys: ['Boost'], trail: 'Tap once for speed', air: '' },
 ]
+const ARROWS = [ArrowUp, ArrowDown, ArrowLeft, ArrowRight]
 
-const EMPTY_HUD = { time: 0, count: 3, letters: 0, wildT: 0, score: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, ready: '', pos: 1, racers: [] }
+const EMPTY_HUD = { time: 0, count: 3, letters: 0, wildT: 0, score: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
 
 function Key({ children }) {
-  return <kbd className="inline-block min-w-7 rounded-md border-b-[3px] border-[#9fb0e6] bg-ice px-1.5 py-0.5 text-center text-sm font-bold text-night">{children}</kbd>
+  return <kbd className="inline-block min-w-7 rounded-md border-b-[3px] border-[#c9a67c] bg-ice px-1.5 py-0.5 text-center text-sm font-bold text-night">{children}</kbd>
 }
 
 function ControlsGuide({ touch = false }) {
   return (
     <table className="text-left text-sm">
       <thead>
-        <tr className="text-[#b9c6f5]">
+        <tr className="text-[#e6cfae]">
           <th className="pb-1.5 pr-4 font-normal">{touch ? 'Do this' : 'Key'}</th>
-          <th className="pb-1.5 pr-4 font-normal">On snow</th>
+          <th className="pb-1.5 pr-4 font-normal">On the trail</th>
           <th className="pb-1.5 font-normal">In the air</th>
         </tr>
       </thead>
@@ -6709,10 +9924,10 @@ function ControlsGuide({ touch = false }) {
             <td className="whitespace-nowrap py-1 pr-4">
               <span className="inline-flex items-center gap-1">
                 {c.keys.map((k) => <Key key={k}>{k}</Key>)}
-                {c.alt && <span className="ml-1 text-xs text-[#b9c6f5]">or {c.alt}</span>}
+                {c.alt && <span className="ml-1 text-xs text-[#e6cfae]">or {c.alt}</span>}
               </span>
             </td>
-            <td className="py-1 pr-4">{c.snow}</td>
+            <td className="py-1 pr-4">{c.trail}</td>
             <td className="py-1 text-sun">{c.air}</td>
           </tr>
         ))}
@@ -6724,10 +9939,10 @@ function ControlsGuide({ touch = false }) {
 function Stat({ label, value, color }) {
   return (
     <div className="flex items-center gap-2 text-xs sm:text-sm">
-      <span className="w-11 shrink-0 text-[#c9d3ff]">{label}</span>
+      <span className="w-11 shrink-0 text-[#f0dcc0]">{label}</span>
       <span className="flex flex-1 gap-1" role="img" aria-label={`${value} out of 5`}>
         {[1, 2, 3, 4, 5].map((i) => (
-          <span key={i} className="h-2 flex-1 -skew-x-12" style={{ background: i <= value ? color : 'rgba(237,244,255,.16)' }} />
+          <span key={i} className="h-2 flex-1 -skew-x-12" style={{ background: i <= value ? color : 'rgba(255,245,228,.16)' }} />
         ))}
       </span>
     </div>
@@ -6759,14 +9974,38 @@ function Volume({ label, value, onChange }) {
   )
 }
 
-function SelectScreen({ selected, onSelect, onStart, muted, onMute, music, onMusic }) {
+/* the four signature tricks with their directions; onShow plays one on the menu */
+function TrickList({ animal, onShow }) {
+  const Item = onShow ? 'button' : 'span'
+  return (
+    <ul className="flex flex-wrap gap-1.5 sm:gap-2 short:flex-nowrap short:gap-1.5" aria-label={`Signature tricks of ${animal.name}`}>
+      {animal.tricks.map((t, i) => {
+        const Arrow = ARROWS[i]
+        return (
+          <li key={t.name}>
+            <Item
+              {...(onShow ? { type: 'button', onClick: () => onShow(i), title: `Show ${t.name}` } : {})}
+              className={`flex items-center gap-1.5 rounded-md bg-dusk/90 py-1 pl-1 pr-2.5 text-sm font-bold sm:text-base short:pr-2 short:text-xs ${onShow ? 'transition-colors hover:bg-ice hover:text-night' : ''}`}
+            >
+              <span className="grid size-6 place-items-center rounded text-night short:size-5" style={{ background: animal.color }}><Arrow size={16} strokeWidth={3.5} aria-hidden="true" /></span>
+              {t.name}
+            </Item>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, music, onMusic }) {
   const a = ANIMALS[selected]
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
       <header className="safe-l safe-r flex items-start justify-between p-4 sm:p-6 short:p-3">
         <div>
           <h1 className="display title-ink text-5xl uppercase text-sun sm:text-7xl lg:text-8xl short:text-4xl">
-            Wildbeast<br /><span className="ml-[0.5em] text-ice">Tricky</span>
+            Wildbeast<br /><span className="ml-[0.5em] text-ice">Tricky</span><span className="sr-only">: </span>
+            <span className="edition mt-2 block w-fit text-xl text-night sm:text-3xl lg:text-4xl short:mt-1 short:text-base">Pinoy Edition</span>
           </h1>
         </div>
         <div className="flex items-start gap-3">
@@ -6781,23 +10020,24 @@ function SelectScreen({ selected, onSelect, onStart, muted, onMute, music, onMus
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 short:flex-nowrap">
             <div className="min-w-0" key={a.id}>
               <p className="display rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: a.color }}>{a.name} the {a.species}</p>
-              <p className="mt-1 text-sm sm:text-base short:text-xs"><strong>{a.uber}.</strong> {a.blurb}</p>
+              <p className="mb-2 mt-1 text-sm sm:text-base short:hidden">{a.blurb}</p>
+              <TrickList animal={a} onShow={onShow} />
             </div>
             <p className="ink hidden text-sm font-bold text-sun pointer-coarse:portrait:block">Turn your phone sideways to see more of the run.</p>
             <button type="button" onClick={onStart} className="cta display flex items-center gap-3 shrink-0 bg-flare px-9 py-3 text-3xl uppercase text-white hover:bg-hot short:py-2.5 short:text-2xl">
               <Flag size={26} /> Drop in
             </button>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4 short:grid-cols-4 short:gap-2" role="radiogroup" aria-label="Choose your animal">
+          <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-5 short:grid-cols-5 short:gap-2" role="radiogroup" aria-label="Choose your animal">
             {ANIMALS.map((n, i) => {
               const on = i === selected
               return (
                 <button
                   key={n.id} type="button" role="radio" aria-checked={on} onClick={() => onSelect(i)} onDoubleClick={onStart}
                   className="rounded-lg border-[3px] bg-dusk/90 p-2.5 text-left transition-transform hover:-translate-y-1 sm:p-3.5 short:px-2.5 short:py-1.5"
-                  style={{ borderColor: on ? n.color : 'transparent', background: on ? '#3a2790' : undefined }}
+                  style={{ borderColor: on ? n.color : 'transparent', background: on ? '#6b3d1c' : undefined }}
                 >
-                  <span className="display block text-xl uppercase sm:text-2xl short:text-lg" style={{ color: on ? n.color : '#edf4ff' }}>{n.name}</span>
+                  <span className="display block text-xl uppercase sm:text-2xl short:text-lg" style={{ color: on ? n.color : '#fff5e4' }}>{n.name}</span>
                   <span className="mt-1.5 block space-y-1 short:mt-0.5 short:space-y-0">
                     <Stat label="Speed" value={n.speed} color={n.color} />
                     <Stat label="Air" value={n.air} color={n.color} />
@@ -6813,7 +10053,7 @@ function SelectScreen({ selected, onSelect, onStart, muted, onMute, music, onMus
   )
 }
 
-function WildMeter({ letters, wildT }) {
+function WildMeter({ letters, wildT, used, doing, animal }) {
   return (
     <div className="flex flex-col items-center">
       <div className="flex gap-1.5">
@@ -6823,13 +10063,29 @@ function WildMeter({ letters, wildT }) {
             <span
               key={`${l.ch}${on}`}
               className={`display grid h-11 w-10 -skew-x-6 place-items-center text-3xl sm:h-14 sm:w-13 sm:text-5xl short:h-9 short:w-9 short:text-2xl ${on ? 'lit' : ''}`}
-              style={on ? { background: l.color, color: '#170f3d', boxShadow: `0 0 22px ${l.color}` } : { background: 'rgba(23,15,61,.72)', color: 'rgba(237,244,255,.4)' }}
+              style={on ? { background: l.color, color: '#21130a', boxShadow: `0 0 22px ${l.color}` } : { background: 'rgba(33,19,10,.72)', color: 'rgba(255,245,228,.4)' }}
             >
               {l.ch}
             </span>
           )
         })}
       </div>
+      {/* which directions are done already: only a new one lights the next letter */}
+      <ul className="mt-1.5 flex gap-1.5 short:mt-1" aria-label="Signature tricks used">
+        {animal.tricks.map((t, i) => {
+          const Arrow = ARROWS[i]
+          return (
+            <li
+              key={t.name} aria-label={`${t.name}: ${used[i] ? 'done' : 'still to do'}`} title={t.name}
+              className={`relative grid h-7 w-10 place-items-center rounded sm:h-8 sm:w-13 short:h-6 short:w-9 ${doing === i ? 'ring-2 ring-sun' : ''}`}
+              style={used[i] ? { background: animal.color, color: '#21130a' } : { background: 'rgba(33,19,10,.72)', color: '#fff5e4' }}
+            >
+              <Arrow size={18} strokeWidth={3.5} aria-hidden="true" />
+              {used[i] && <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-ice text-night"><Check size={12} strokeWidth={4} aria-hidden="true" /></span>}
+            </li>
+          )
+        })}
+      </ul>
       {wildT > 0 && (
         <div className="mt-1.5 h-2.5 w-full overflow-hidden bg-night/80">
           <div className="h-full bg-linear-to-r from-flare to-sun" style={{ width: `${(wildT / WILD_TIME) * 100}%` }} />
@@ -6845,9 +10101,22 @@ const POP_STYLE = {
   uber: 'text-hot text-4xl sm:text-6xl [@media(max-height:500px)]:text-2xl',
   bad: 'text-[#ff5d5d] text-4xl sm:text-5xl',
   ring: 'text-volt text-2xl sm:text-3xl',
+  warn: 'text-sun text-3xl sm:text-5xl',
+  gift: 'text-volt text-4xl sm:text-6xl',
 }
 
-function Hud({ hud, pops, phase, touch }) {
+const WEATHER_ICON = { sunny: Sun, drizzle: CloudDrizzle, storm: CloudLightning }
+function WeatherSign({ id }) {
+  const Icon = WEATHER_ICON[id]
+  return (
+    <p className="flex items-center gap-2 rounded-full bg-night/75 px-4 py-1.5 text-base font-bold text-ice sm:text-lg short:mt-13 short:px-3 short:py-1 short:text-sm">
+      <Icon size={20} className="text-sun" aria-hidden="true" />
+      {WEATHERS.find((w) => w.id === id).name}
+    </p>
+  )
+}
+
+function Hud({ hud, pops, phase, touch, animal }) {
   const trick = pops.filter((p) => p.kind === 'trick').slice(-1)[0]
   const late = pops.filter((p) => p.kind !== 'trick').at(-1)?.kind === 'bad'
   const uber = !late && pops.some((p) => p.kind === 'uber')
@@ -6860,13 +10129,13 @@ function Hud({ hud, pops, phase, touch }) {
       {wild && !hud.star && <div className="wildframe" />}
       <div
         className="absolute inset-0 transition-opacity duration-300"
-        style={{ opacity: hud.star ? 1 : 0, background: 'radial-gradient(ellipse at 50% 48%, rgba(23,15,61,0) 42%, rgba(23,15,61,.62) 100%)' }}
+        style={{ opacity: hud.star ? 1 : 0, background: 'radial-gradient(ellipse at 50% 48%, rgba(33,19,10,0) 42%, rgba(33,19,10,.62) 100%)' }}
       />
-      {hud.ready && !uber && (
+      {hud.tip && !uber && (
         <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[25%] [@media(max-height:500px)]:bottom-[5%]' : 'bottom-[17%] sm:bottom-[9%]'}`}>
           <p className="display ink flex -skew-x-6 items-center gap-3 bg-night/80 px-4 py-2 text-lg uppercase text-sun sm:text-2xl [@media(max-height:500px)]:text-xs">
-            <span className="bg-sun px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{hud.air ? (touch ? 'Hold Wild' : 'Hold Space') : 'Jump'}</span>
-            {hud.air ? hud.ready : `then hold ${touch ? 'Wild' : 'Space'}: ${hud.ready}`}
+            <span className="bg-sun px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'Stick + Trick' : 'Shift + ↑ ↓ ← →'}</span>
+            Signature trick
           </p>
         </div>
       )}
@@ -6874,23 +10143,24 @@ function Hud({ hud, pops, phase, touch }) {
       {hud.letGo && <p className="display title-ink pop absolute inset-x-0 top-[24%] text-center text-6xl uppercase text-volt sm:text-8xl short:top-[27%] short:text-4xl" role="status">Let go!</p>}
 
       <div className="absolute left-1/2 top-3 -translate-x-1/2 sm:top-5">
-        <WildMeter letters={hud.letters} wildT={hud.wildT} />
+        <WildMeter letters={hud.letters} wildT={hud.wildT} used={hud.used} doing={hud.doing} animal={animal} />
         <p className="display ink num mt-1.5 text-center text-2xl sm:text-3xl">{fmtTime(hud.time)}</p>
       </div>
 
-      <div className="safe-r absolute right-3 top-16 max-w-[42vw] text-right sm:right-6 sm:top-5 sm:max-w-sm">
+      <div className="safe-r absolute right-3 top-16 max-w-[42vw] text-right sm:right-6 sm:top-5 sm:max-w-sm short:max-w-[15.5rem]">
         <p className="display ink num text-3xl text-ice sm:text-5xl">{hud.score.toLocaleString('en-US')}</p>
         <p className="ink text-xs sm:text-sm">Score</p>
         {trick && hud.live.length === 0 && (
           <div key={trick.key} className="pop mt-2">
             <p className="display ink num text-3xl text-sun sm:text-5xl">{trick.text}</p>
-            <p className="ink mt-1 text-sm font-bold sm:text-base">{trick.sub}</p>
+            <p className="ink mt-1 text-sm font-bold sm:text-base short:text-xs">{trick.sub}</p>
           </div>
         )}
-        {hud.live.length > 0 && !hud.star && <p className="display ink mt-2 text-xl text-volt sm:text-3xl">{hud.live.join(' + ')}</p>}
+        {hud.live.length > 0 && !hud.star && <p className="display ink mt-2 text-xl text-volt sm:text-3xl short:mt-1 short:text-lg">{hud.live.join(' + ')}</p>}
       </div>
 
       <div className={`absolute inset-x-0 flex flex-col items-center gap-1 px-4 text-center ${uber ? (touch ? 'bottom-[21%] [@media(max-height:500px)]:bottom-[4%]' : 'bottom-[5%]') : 'top-[21%]'}`}>
+        {phase === 'countdown' && hud.weather && <WeatherSign id={hud.weather} />}
         {phase === 'countdown' && hud.count > 0 && <p key={hud.count} className="display title-ink pop text-[9rem] text-sun sm:text-[13rem] short:text-[7rem]">{hud.count}</p>}
         {centre.map((p) => (
           <div key={p.key} className="pop">
@@ -6923,7 +10193,7 @@ function Hud({ hud, pops, phase, touch }) {
           {hud.racers.map((r) => (
             <span
               key={r.id} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-              style={{ left: `${r.p * 100}%`, width: r.me ? 22 : 14, height: r.me ? 22 : 14, background: r.color, borderColor: r.me ? '#fff' : '#170f3d', zIndex: r.me ? 2 : 1 }}
+              style={{ left: `${r.p * 100}%`, width: r.me ? 22 : 14, height: r.me ? 22 : 14, background: r.color, borderColor: r.me ? '#fff' : '#21130a', zIndex: r.me ? 2 : 1 }}
             />
           ))}
         </div>
@@ -7001,7 +10271,7 @@ function ThumbStick({ onSteer, hint }) {
 
 function TouchControls({ hud, phase, onPress, onSteer }) {
   const hint = phase === 'countdown' || (phase === 'race' && hud.time < 5)
-  const act = hud.letGo ? 'Let go' : hud.star ? 'Hold' : hud.air ? (hud.ready ? 'Wild' : 'Grab') : 'Jump'
+  const act = hud.letGo ? 'Let go' : hud.star ? 'Hold' : hud.air ? 'Trick' : 'Jump'
   useEffect(() => {
     if (hud.letGo) navigator.vibrate?.(40)
   }, [hud.letGo])
@@ -7012,7 +10282,7 @@ function TouchControls({ hud, phase, onPress, onSteer }) {
         <TouchButton name="boost" label="Boost" on={hud.cruise} onPress={onPress} className="display size-20 text-base uppercase"><span className="grid place-items-center gap-0.5"><Zap size={26} fill="currentColor" />Boost</span></TouchButton>
         <div className="relative">
           {hint && <p className="ink absolute -top-8 right-0 whitespace-nowrap text-sm font-bold">Hold, let go to jump</p>}
-          <TouchButton name="jump" label="Jump, grab or Wild trick" onPress={onPress} className={`display size-30 text-2xl uppercase ${hud.ready && hud.air ? 'touch-wild' : ''}`}>
+          <TouchButton name="jump" label="Jump, grab or signature trick" onPress={onPress} className={`display size-30 text-2xl uppercase ${hud.air ? 'touch-trick' : ''}`}>
             <span className="grid place-items-center gap-0.5">{hud.air ? <Sparkles size={30} /> : <ArrowBigUp size={34} fill="currentColor" />}{act}</span>
           </TouchButton>
         </div>
@@ -7021,7 +10291,7 @@ function TouchControls({ hud, phase, onPress, onSteer }) {
   )
 }
 
-const MEDALS = ['linear-gradient(160deg,#fffbd0,#ffd021 45%,#c27a06)', 'linear-gradient(160deg,#ffffff,#c9d6ee 45%,#7888ad)', 'linear-gradient(160deg,#ffe2c4,#e08a48 45%,#8a4418)', 'linear-gradient(160deg,#5b48b8,#3a2790)']
+const MEDALS = ['linear-gradient(160deg,#fffbd0,#ffd021 45%,#c27a06)', 'linear-gradient(160deg,#ffffff,#c9d6ee 45%,#7888ad)', 'linear-gradient(160deg,#ffe2c4,#e08a48 45%,#8a4418)', 'linear-gradient(160deg,#8a5a34,#6b3d1c)']
 
 function Podium({ results, onAgain, onMenu }) {
   const me = results.find((r) => r.me)
@@ -7034,7 +10304,7 @@ function Podium({ results, onAgain, onMenu }) {
           <h2 className="display text-3xl uppercase text-sun sm:text-[2.75rem] short:text-2xl">{head}</h2>
           <ol className="num mt-3 grid gap-1.5 sm:mt-5 sm:gap-2 short:mt-2 short:gap-1">
             {results.map((r, i) => (
-              <li key={r.id} className={`result flex items-center gap-3 rounded-lg p-1.5 pr-3 sm:p-2 sm:pr-4 short:p-1 short:pr-3 ${r.me ? 'bg-[#3f2ba0] ring-2 ring-sun' : 'bg-dusk/70'}`} style={{ animationDelay: `${2.6 + i * 0.12}s` }}>
+              <li key={r.id} className={`result flex items-center gap-3 rounded-lg p-1.5 pr-3 sm:p-2 sm:pr-4 short:p-1 short:pr-3 ${r.me ? 'bg-[#7a4520] ring-2 ring-sun' : 'bg-dusk/70'}`} style={{ animationDelay: `${2.6 + i * 0.12}s` }}>
                 <span className={`display grid size-9 shrink-0 place-items-center rounded-md text-2xl sm:size-12 sm:text-3xl short:size-9 short:text-2xl ${r.place < 4 ? 'text-night' : 'text-ice'}`} style={{ background: MEDALS[r.place - 1] }}>
                   <span className="sr-only">{ordinal(r.place)}</span><span aria-hidden="true">{r.place}</span>
                 </span>
@@ -7042,16 +10312,16 @@ function Podium({ results, onAgain, onMenu }) {
                   <span className="display flex items-center gap-2 text-xl uppercase sm:text-2xl short:text-lg" style={{ color: r.color }}>
                     {r.name}{r.place === 1 && <Trophy size={18} className="text-sun" aria-hidden="true" />}{r.me && <span className="font-body text-sm not-italic normal-case text-ice">you</span>}
                   </span>
-                  <span className="block text-sm text-[#c9d3ff] short:text-xs">{r.score.toLocaleString('en-US')} trick points</span>
+                  <span className="block text-sm text-[#f0dcc0] short:text-xs">{r.score.toLocaleString('en-US')} trick points</span>
                 </span>
                 <span className="text-right text-lg font-bold sm:text-xl">{i ? `+${Math.max(0, r.time - results[0].time).toFixed(2)}` : fmtTime(r.time)}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-3 flex justify-between text-sm text-[#c9d3ff] sm:mt-4 sm:text-base short:mt-2 short:text-sm"><span>Your best combo</span><strong className="num text-ice">{me.best.toLocaleString('en-US')}</strong></p>
+          <p className="mt-3 flex justify-between text-sm text-[#f0dcc0] sm:mt-4 sm:text-base short:mt-2 short:text-sm"><span>Your best combo</span><strong className="num text-ice">{me.best.toLocaleString('en-US')}</strong></p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-5 short:mt-2">
             <button type="button" onClick={onAgain} className="cta display flex items-center justify-center gap-2 bg-flare py-3 text-xl uppercase text-white hover:bg-hot sm:text-2xl short:py-2 short:text-lg"><RotateCcw size={20} />Race again</button>
-            <button type="button" onClick={onMenu} className="cta display flex items-center justify-center gap-2 bg-[#3a2790] py-3 text-xl uppercase text-ice hover:bg-[#4c36b5] sm:text-2xl short:py-2 short:text-lg"><Users size={20} />New animal</button>
+            <button type="button" onClick={onMenu} className="cta display flex items-center justify-center gap-2 bg-[#6b3d1c] py-3 text-xl uppercase text-ice hover:bg-[#85502a] sm:text-2xl short:py-2 short:text-lg"><Users size={20} />New animal</button>
           </div>
         </div>
       </section>
@@ -7140,6 +10410,8 @@ export default function App() {
     setHud(EMPTY_HUD)
     game.current?.startRace(selected)
   }, [selected, touch])
+
+  const show = useCallback((m) => game.current?.preview(m), [])
 
   const menu = useCallback(() => {
     sound.click()
@@ -7241,13 +10513,13 @@ export default function App() {
     <main className="relative h-full w-full overflow-hidden">
       <div ref={host} className="absolute inset-0" />
 
-      {!ready && !error && <p role="status" className="display absolute inset-0 grid place-items-center text-3xl text-ice">Waxing the boards...</p>}
+      {!ready && !error && <p role="status" className="display absolute inset-0 grid place-items-center text-3xl text-ice">Pumping up the tyres...</p>}
 
-      {ready && phase === 'menu' && !error && <SelectScreen selected={selected} onSelect={choose} onStart={start} muted={muted} onMute={mute} music={music} onMusic={toggleMusic} />}
+      {ready && phase === 'menu' && !error && <SelectScreen selected={selected} onSelect={choose} onShow={show} onStart={start} muted={muted} onMute={mute} music={music} onMusic={toggleMusic} />}
 
       {racing && (
         <>
-          <Hud hud={hud} pops={pops} phase={phase} touch={touch} />
+          <Hud hud={hud} pops={pops} phase={phase} touch={touch} animal={ANIMALS[selected]} />
           {touch && <TouchControls hud={hud} phase={phase} onPress={press} onSteer={steer} />}
           <div className="safe-l pointer-events-none absolute left-3 top-3 flex flex-col gap-2 sm:flex-row sm:left-6 sm:top-5">
             <IconButton onClick={() => pause(!paused)} label="Pause">{paused ? <Play size={20} /> : <Pause size={20} />}</IconButton>
@@ -7272,8 +10544,8 @@ export default function App() {
                 </div>
                 <div className="flex flex-wrap justify-center gap-3">
                   <button type="button" onClick={() => pause(false)} className="cta display flex items-center gap-2.5 bg-flare px-8 py-2.5 text-2xl uppercase text-white hover:bg-hot"><Play size={22} />Resume</button>
-                  <button type="button" onClick={start} className="cta display flex items-center gap-2.5 bg-[#3a2790] px-8 py-2.5 text-2xl uppercase hover:bg-[#4c36b5]"><RotateCcw size={22} />Restart</button>
-                  <button type="button" onClick={menu} className="cta display flex items-center gap-2.5 bg-[#3a2790] px-8 py-2.5 text-2xl uppercase hover:bg-[#4c36b5]"><Users size={22} />Change animal</button>
+                  <button type="button" onClick={start} className="cta display flex items-center gap-2.5 bg-[#6b3d1c] px-8 py-2.5 text-2xl uppercase hover:bg-[#85502a]"><RotateCcw size={22} />Restart</button>
+                  <button type="button" onClick={menu} className="cta display flex items-center gap-2.5 bg-[#6b3d1c] px-8 py-2.5 text-2xl uppercase hover:bg-[#85502a]"><Users size={22} />Change animal</button>
                 </div>
               </div>
             </div>

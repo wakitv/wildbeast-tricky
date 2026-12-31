@@ -5,12 +5,12 @@
 @custom-variant short (@media (max-height: 519px));
 
 @theme {
-  --color-night: #170f3d;
-  --color-dusk: #2c1c6b;
-  --color-ice: #edf4ff;
+  --color-night: #21130a;
+  --color-dusk: #4a2a14;
+  --color-ice: #fff5e4;
   --color-sun: #ffe11a;
   --color-flare: #ff6a1a;
-  --color-hot: #ff2e88;
+  --color-hot: #e8431a;
   --color-volt: #19d3ff;
   --font-display: Impact, Haettenschweiler, 'Arial Narrow Bold', 'Anton', sans-serif;
   --font-body: 'Trebuchet MS', 'Segoe UI', 'Lucida Grande', sans-serif;
@@ -22,8 +22,8 @@ body,
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #170f3d;
-  color: #edf4ff;
+  background: #21130a;
+  color: #fff5e4;
   font-family: var(--font-body);
   overscroll-behavior: none;
   -webkit-user-select: none;
@@ -48,15 +48,22 @@ button:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 .ink {
-  text-shadow: 0 2px 0 #170f3d, 0 0 10px rgba(23, 15, 61, 0.75);
+  text-shadow: 0 2px 0 #21130a, 0 0 10px rgba(33, 19, 10, 0.75);
 }
 .title-ink {
-  -webkit-text-stroke: 0.045em #170f3d;
+  -webkit-text-stroke: 0.045em #21130a;
   paint-order: stroke fill;
-  text-shadow: 0.05em 0.06em 0 #ff2e88, 0.1em 0.12em 0 #170f3d;
+  text-shadow: 0.05em 0.06em 0 #d9480f, 0.1em 0.12em 0 #21130a;
+}
+.edition {
+  padding: 0.12em 0.55em 0.16em;
+  background: #ffb020;
+  -webkit-text-stroke: 0;
+  text-shadow: none;
+  transform: skewX(-8deg);
 }
 .slab {
-  background: rgba(23, 15, 61, 0.82);
+  background: rgba(33, 19, 10, 0.82);
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
 }
 .cta {
@@ -72,22 +79,22 @@ button:focus-visible {
 .touch {
   touch-action: none;
   -webkit-tap-highlight-color: transparent;
-  background: rgba(23, 15, 61, 0.72);
-  border: 3px solid rgba(237, 244, 255, 0.55);
+  background: rgba(33, 19, 10, 0.72);
+  border: 3px solid rgba(255, 245, 228, 0.55);
 }
 .touch[data-down='true'] {
   background: #ffe11a;
-  color: #170f3d;
+  color: #21130a;
   border-color: #ffe11a;
 }
 
-.touch-wild {
-  background: #ff2e88;
+.touch-trick {
+  background: #d9480f;
   border-color: #fff;
 }
 .stick {
-  background: rgba(23, 15, 61, 0.4);
-  border: 3px solid rgba(237, 244, 255, 0.4);
+  background: rgba(33, 19, 10, 0.4);
+  border: 3px solid rgba(255, 245, 228, 0.4);
   opacity: 0.75;
 }
 .stick[data-on='true'] {
@@ -95,7 +102,7 @@ button:focus-visible {
   border-color: #ffe11a;
 }
 .knob {
-  background: rgba(237, 244, 255, 0.85);
+  background: rgba(255, 245, 228, 0.85);
 }
 .stick[data-on='true'] .knob {
   background: #ffe11a;
