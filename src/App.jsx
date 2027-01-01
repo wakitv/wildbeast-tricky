@@ -14,7 +14,7 @@ import {
    face how far the body turns out of its sideways stance towards the camera. */
 const ANIMALS = [
   {
-    id: 'dash', name: 'Dash', species: 'Cheetah', speed: 5, air: 4, shove: 2,
+    id: 'dash', name: 'Dash', species: 'Cheetah', speed: 5, air: 4, shove: 3,
     blurb: 'The fastest thing on four wheels: flat out like a sprinting cat, steering with the tail.',
     tricks: [
       { name: 'Turbo Torpedo', time: 0.75, face: 0 }, { name: 'Cheetah Double Flip', time: 1, face: -0.5 },
@@ -23,7 +23,7 @@ const ANIMALS = [
     color: '#19d3ff', accent: '#ff2e88', fx: ['#e2bf8a', '#cda468', '#f0dcb6'], bits: ['#d9b95a', '#b8923c', '#ead79a', '#8f8a3a'],
   },
   {
-    id: 'rusty', name: 'Rusty', species: 'Panda', speed: 4, air: 5, shove: 2,
+    id: 'rusty', name: 'Rusty', species: 'Panda', speed: 4, air: 5, shove: 3,
     blurb: 'A chubby breakdancer: spins on that big round head, then swings a bamboo pole.',
     tricks: [
       { name: 'Headspin Helicopter', time: 0.9, face: -0.4 }, { name: 'Panda Cannonball', time: 0.75, face: -0.6 },
@@ -32,7 +32,7 @@ const ANIMALS = [
     color: '#ff7a1f', accent: '#9dff2e', fx: ['#ffb02e', '#ff5a14', '#ffe98a'], bits: ['#7f9c2c', '#a9b23a', '#c98a2a', '#b4531e'],
   },
   {
-    id: 'blaze', name: 'Blaze', species: 'Wolf', speed: 4, air: 3, shove: 4,
+    id: 'blaze', name: 'Blaze', species: 'Wolf', speed: 4, air: 4, shove: 4,
     blurb: 'Leader of the pack: howls at the moon while the board orbits in the mist.',
     tricks: [
       { name: 'Howling Tornado', time: 0.8, face: -0.9 }, { name: 'Wolf Kickflip', time: 0.8, face: -0.7 },
@@ -41,7 +41,7 @@ const ANIMALS = [
     color: '#a45bff', accent: '#19d3ff', fx: ['#eef3fa', '#cfdaea', '#b3c2d8'], bits: ['#ffffff', '#dfeafa', '#bcd0ea'],
   },
   {
-    id: 'tank', name: 'Tank', species: 'Gorilla', speed: 4, air: 3, shove: 5,
+    id: 'tank', name: 'Tank', species: 'Gorilla', speed: 3, air: 4, shove: 5,
     blurb: 'Lands the King Kong Slam and the shockwave slows every rival nearby.',
     tricks: [
       { name: 'King Kong Slam', time: 0.8, face: -0.9 }, { name: 'Barrel Drop', time: 0.8, face: -0.5 },
@@ -50,31 +50,31 @@ const ANIMALS = [
     color: '#ffd21a', accent: '#ff3b30', fx: ['#b98f62', '#98714a', '#cdaa7e'], bits: ['#6e5b49', '#4b392b', '#8d7763', '#5a3218'],
   },
   {
-    id: 'coby', name: 'Coby', species: 'Jack Russell Terrier', speed: 4, air: 4, shove: 3,
+    id: 'coby', name: 'Coby', species: 'Jack Russell Terrier', speed: 5, air: 3, shove: 4,
     blurb: 'Small, fearless and full of springs: chases that stubby tail in mid-air, then shakes your paw.',
     tricks: [
       { name: 'Tail Chase', time: 0.9, face: -0.4 }, { name: 'Barrel Roll', time: 0.85, face: -0.5 },
       { name: 'Super Coby', time: 0.95, face: 0 }, { name: 'Shake a Paw', time: 0.95, face: -0.7 },
     ],
-    color: '#ff5a6a', accent: '#ffd21a', fx: ['#f0b51f', '#d8423c', '#3a7fd0'], bits: ['#f2f8ff', '#cfe4f4', '#e4d3b4'], price: 600,
+    color: '#ff5a6a', accent: '#ffd21a', fx: ['#f0b51f', '#d8423c', '#3a7fd0'], bits: ['#f2f8ff', '#cfe4f4', '#e4d3b4'], price: 7999,
   },
   {
-    id: 'chameleon', name: 'Pixel', species: 'Chameleon', speed: 3, air: 5, shove: 3,
+    id: 'chameleon', name: 'Pixel', species: 'Chameleon', speed: 3, air: 5, shove: 4,
     blurb: 'Changes colour in mid-air, throws the board out on that long tongue, then melts away altogether.',
     tricks: [
       { name: 'Tongue Snap', time: 1, face: 0 }, { name: 'Color Swirl', time: 0.9, face: -0.4 },
       { name: 'Tail Hang', time: 1, face: 0 }, { name: 'Vanish', time: 1, face: -0.4 },
     ],
-    color: '#5be04a', accent: '#ff4fb0', fx: ['#ff5fa8', '#ffd23a', '#28c8e0', '#6fe05a', '#a06bff'], bits: ['#ff4fb0', '#ffe036', '#19d3ff', '#7dff5a'], price: 900,
+    color: '#5be04a', accent: '#ff4fb0', fx: ['#ff5fa8', '#ffd23a', '#28c8e0', '#6fe05a', '#a06bff'], bits: ['#ff4fb0', '#ffe036', '#19d3ff', '#7dff5a'], price: 9999,
   },
   {
-    id: 'croc', name: 'Snapper', species: 'Saltwater Crocodile', speed: 4, air: 2, shove: 5,
+    id: 'croc', name: 'Snapper', species: 'Saltwater Crocodile', speed: 4, air: 3, shove: 5,
     blurb: 'The heavyweight of the river: a death roll in the air and jaws that carry the whole board.',
     tricks: [
       { name: 'Death Roll', time: 0.95, face: 0 }, { name: 'Tail Whip', time: 0.9, face: -0.4 },
       { name: 'Croc Bite', time: 1, face: 0 }, { name: 'Swamp Dive', time: 0.9, face: -0.4 },
     ],
-    color: '#9ad13a', accent: '#ff7a1a', fx: ['#8fb7a8', '#b9d2c2', '#6f9483'], bits: ['#e6f6f2', '#b7dcd2', '#8fc0b0'], price: 1300,
+    color: '#9ad13a', accent: '#ff7a1a', fx: ['#8fb7a8', '#b9d2c2', '#6f9483'], bits: ['#e6f6f2', '#b7dcd2', '#8fc0b0'], price: 12999,
   },
   {
     id: 'tamaraw', name: 'Mindo', species: 'Tamaraw', speed: 5, air: 2, shove: 5,
@@ -83,7 +83,7 @@ const ANIMALS = [
       { name: 'Horn Spin', time: 1, face: 0 }, { name: 'Buffalo Roll', time: 0.85, face: -0.5 },
       { name: 'Rodeo Kick', time: 0.95, face: 0 }, { name: 'Thunder Stomp', time: 0.9, face: -0.6 },
     ],
-    color: '#ffb84a', accent: '#19c46a', fx: ['#a9794c', '#8a5d38', '#c59a68'], bits: ['#6f8f2a', '#93ad3c', '#6b4526', '#4d3018'], price: 1700,
+    color: '#ffb84a', accent: '#19c46a', fx: ['#a9794c', '#8a5d38', '#c59a68'], bits: ['#6f8f2a', '#93ad3c', '#6b4526', '#4d3018'], price: 15999,
   },
   {
     id: 'eagle', name: 'Talon', species: 'Philippine Eagle', speed: 5, air: 5, shove: 2,
@@ -92,7 +92,7 @@ const ANIMALS = [
       { name: 'Sky Dive', time: 0.95, face: 0 }, { name: 'Wing Over', time: 0.9, face: -0.4 },
       { name: 'Talon Lift', time: 1, face: 0 }, { name: 'Feather Storm', time: 1, face: -0.4 },
     ],
-    color: '#ffe9b0', accent: '#d3142a', fx: ['#eef4fa', '#d4e2ee', '#bccfe0'], bits: ['#6b4526', '#f4e8d0', '#8a5f38', '#d9b98a'], price: 2400,
+    color: '#ffe9b0', accent: '#d3142a', fx: ['#eef4fa', '#d4e2ee', '#bccfe0'], bits: ['#6b4526', '#f4e8d0', '#8a5f38', '#d9b98a'], price: 19999,
   },
 ]
 /* the wide boards and heavy feet of the mountain: who is free from the start */
@@ -391,20 +391,74 @@ const railX = (r, s) => lerp(r.x0, r.x1, clamp((s - r.a) / (r.b - r.a), 0, 1))
 const PRIZES = [300, 200, 120, 60]
 const STYLE = { each: 1500, most: 150 }
 
-/* Everything in the Gold Shop besides the animals themselves. One set of wheels and one trail can be worn at a time;
-   upgrades work from the moment they are bought. */
+/* How special something is. Rare things are only sold in their own month of the year. */
+const RANKS = {
+  common: { name: 'Common', color: '#dbe4ea' }, epic: { name: 'Epic', color: '#c79bff' }, legendary: { name: 'Legendary', color: '#ffb52e' }, rare: { name: 'Rare', color: '#4fe3ff' },
+}
+/* what can be worn: one thing of each kind at a time */
+const WORN = ['board', 'hat', 'fit', 'wheels', 'trail']
+/* Everything in the Gold Shop besides the animals themselves. */
 const GOODS = [
-  { id: 'rims-gold', kind: 'wheels', name: 'Gold rims', price: 400, color: '#ffc21a', text: 'Real gold, or so the man at the market said.' },
-  { id: 'rims-lava', kind: 'wheels', name: 'Lava rims', price: 250, color: '#ff4a1a', text: 'Red hot, straight from the crater of Mayon.' },
-  { id: 'rims-sea', kind: 'wheels', name: 'Reef rims', price: 250, color: '#2fe0ff', text: 'As blue as the sea at the end of the trail.' },
-  { id: 'rims-ube', kind: 'wheels', name: 'Ube rims', price: 300, color: '#a45bff', text: 'Purple yam purple. Do not lick them.' },
-  { id: 'trail-fire', kind: 'trail', name: 'Fire trail', price: 450, color: '#ff7a1f', text: 'Boosting leaves flames behind both rear wheels.' },
-  { id: 'trail-fiesta', kind: 'trail', name: 'Fiesta trail', price: 500, color: '#ff5aa8', text: 'Every boost throws a cloud of paper confetti.' },
-  { id: 'trail-gold', kind: 'trail', name: 'Gold dust trail', price: 700, color: '#ffc21a', text: 'Glittering gold dust streams off your board.' },
-  { id: 'up-magnet', kind: 'upgrade', name: 'Coin magnet', price: 700, color: '#ff5a5a', text: 'Coins within a few metres fly to you by themselves.' },
-  { id: 'up-tough', kind: 'upgrade', name: 'Tough pads', price: 800, color: '#8fd14f', text: 'After a crash you are back on the board twice as fast.' },
-  { id: 'up-tank', kind: 'upgrade', name: 'Full tank', price: 900, color: '#19d3ff', text: 'Start every race with your boost bar full.' },
+  { id: 'deck-banig', kind: 'board', rank: 'common', name: 'Banig Weave', price: 600, color: '#ffb84a', text: 'A rolled sleeping mat with bamboo ends and a long fringe.' },
+  { id: 'deck-surf', kind: 'board', rank: 'common', name: 'Siargao Swell', price: 650, color: '#2fd0e8', text: 'A real surfboard with three fins and a wave curling over the nose.' },
+  { id: 'deck-jeep', kind: 'board', rank: 'epic', name: 'Jeepney Art', price: 2400, color: '#ff5a5a', text: 'Chrome grille, headlamps, horns and mud flaps. King of the road.' },
+  { id: 'deck-neon', kind: 'board', rank: 'epic', name: 'Neon City', price: 2600, color: '#ff4fd0', text: 'A night market skyline, light tubes and two jets at the back.' },
+  { id: 'deck-lava', kind: 'board', rank: 'legendary', name: 'Eruption', price: 5999, color: '#ff6a1a', text: 'A slab of Mayon with its own crater and lava in the cracks.' },
+  { id: 'deck-bird', kind: 'board', rank: 'legendary', name: 'Sarimanok', price: 6999, color: '#ffc21a', text: 'The lucky bird itself: head, wings and a fan of golden plumes.' },
+  { id: 'hat-snap', kind: 'hat', rank: 'common', name: 'Snapback', price: 450, color: '#ff5a4a', text: 'A flat peak and a big W.' },
+  { id: 'hat-bucket', kind: 'hat', rank: 'common', name: 'Bucket hat', price: 550, color: '#8fd14f', text: 'Shade all round, even upside down.' },
+  { id: 'hat-salakot', kind: 'hat', rank: 'epic', name: 'Salakot', price: 1900, color: '#e8b860', text: 'A proud old rider hat of split rattan with a brass point.' },
+  { id: 'hat-prop', kind: 'hat', rank: 'epic', name: 'Propeller cap', price: 2100, color: '#4fb0ff', text: 'It spins. Sadly, it does not make you fly any higher.' },
+  { id: 'hat-sun', kind: 'hat', rank: 'legendary', name: 'Sun halo', price: 4999, color: '#ffd21a', text: 'Eight golden rays that turn slowly behind your head.' },
+  { id: 'hat-crown', kind: 'hat', rank: 'legendary', name: 'Royal crown', price: 5999, color: '#ffc21a', text: 'Solid gold with three kinds of jewels. For winners only.' },
+  { id: 'fit-camo', kind: 'fit', rank: 'common', name: 'Jungle camo', price: 650, color: '#9dbb5a', text: 'Now you see me.' },
+  { id: 'fit-banig', kind: 'fit', rank: 'common', name: 'Fiesta weave', price: 750, color: '#ff8a4a', text: 'Bright woven squares from head to hem.' },
+  { id: 'fit-race', kind: 'fit', rank: 'epic', name: 'Checkered racer', price: 2200, color: '#ff5a5a', text: 'Dressed for the finish line before the race has begun.' },
+  { id: 'fit-barong', kind: 'fit', rank: 'epic', name: 'Barong', price: 2400, color: '#f4e4bc', text: 'Fine cream cloth, embroidered by hand. Try to keep it clean.' },
+  { id: 'fit-star', kind: 'fit', rank: 'legendary', name: 'Night sky', price: 5499, color: '#8f8aff', text: 'A suit and cape cut from the sky itself. The stars twinkle.' },
+  { id: 'fit-gold', kind: 'fit', rank: 'legendary', name: 'Champion', price: 6499, color: '#ffc21a', text: 'Golden armour and a long red cape.' },
+  { id: 'rims-lava', kind: 'wheels', rank: 'common', name: 'Flame spokes', price: 250, color: '#ff4a1a', text: 'Six licks of fire for spokes, straight from the crater of Mayon.' },
+  { id: 'rims-sea', kind: 'wheels', rank: 'common', name: 'Ship helm', price: 250, color: '#2fe0ff', text: 'A ship\'s helm in every wheel, with rope around the side.' },
+  { id: 'rims-ube', kind: 'wheels', rank: 'common', name: 'Ube doughnut', price: 300, color: '#a45bff', text: 'A fat doughnut with ube icing and sprinkles. Do not lick them.' },
+  { id: 'rims-gold', kind: 'wheels', rank: 'common', name: 'Gold wires', price: 400, color: '#ffc21a', text: 'Crossed golden wires, a white wall and a winged nut.' },
+  { id: 'tire-candy', kind: 'wheels', rank: 'epic', name: 'Lollipop', price: 1900, color: '#ff7ac0', text: 'A whole lollipop with gumballs for grip.' },
+  { id: 'tire-claw', kind: 'wheels', rank: 'epic', name: 'Claw tires', price: 2200, color: '#c8d2dc', text: 'Hooked talons all the way round. They bite into any slope.' },
+  { id: 'tire-neon', kind: 'wheels', rank: 'legendary', name: 'Neon rings', price: 4999, color: '#3affd0', text: 'Hollow in the middle and drawn in pure light.' },
+  { id: 'tire-lava', kind: 'wheels', rank: 'legendary', name: 'Magma tires', price: 5499, color: '#ff7a1a', text: 'Broken rock that only just holds the fire inside.' },
+  { id: 'trail-fire', kind: 'trail', rank: 'common', name: 'Fire trail', price: 450, color: '#ff7a1f', text: 'Two walls of flame rise behind the rear wheels.' },
+  { id: 'trail-fiesta', kind: 'trail', rank: 'common', name: 'Fiesta trail', price: 500, color: '#ff5aa8', text: 'Twisted paper streamers and a shower of little banners.' },
+  { id: 'trail-gold', kind: 'trail', rank: 'common', name: 'Gold dust', price: 700, color: '#ffc21a', text: 'A carpet of gold leaf that spills real coins.' },
+  { id: 'trail-storm', kind: 'trail', rank: 'epic', name: 'Storm trail', price: 2400, color: '#7ab8ff', text: 'Forked lightning snaps at your heels all the way down.' },
+  { id: 'trail-rainbow', kind: 'trail', rank: 'legendary', name: 'Rainbow', price: 4999, color: '#ff7ad8', text: 'A waving ribbon of seven colours, scattering stars.' },
+  /* two rare things for every month: a board and something for the head */
+  ...[
+    ['Fireworks', '#ffd23a', 'A rocket with fins, two boosters and a burst at the back.', 'Fiesta feathers', '#ff5a4a', 'A tall fan of feathers for the street dance.'],
+    ['Heartbreaker', '#ff5a8a', 'A heart with an arrow right through it.', 'Love struck', '#ff7aa8', 'Two hearts that bob on springs.'],
+    ['Summer sunset', '#ff9a4a', 'An outrigger boat with a palm on the stern.', 'Top of the class', '#8a9aff', 'A square cap with a golden tassel.'],
+    ['Halo-halo', '#c08aff', 'Three scoops, a cherry, wafers and a very long spoon.', 'Beach hat', '#f0d08a', 'Woven straw, wide enough for two.'],
+    ['Flower parade', '#ff8ac8', 'Petals all round, one huge sunflower and a butterfly.', 'Flower crown', '#ff9ad0', 'Fresh blossoms for the May parade.'],
+    ['Freedom', '#5a8aff', 'A banner with a golden sun and two flags in the wind.', 'Parade hat', '#ff5a5a', 'A tall hat for Independence Day.'],
+    ['Monsoon', '#5ab0ff', 'A bolt of lightning under its own storm cloud.', 'Umbrella hat', '#4fc8ff', 'Both hands free, head perfectly dry.'],
+    ['Fruit stand', '#ffd23a', 'A pineapple that carries the whole fruit stall.', 'Pineapple', '#ffc83a', 'Sweet, spiky and very hard to ignore.'],
+    ['Harvest moon', '#ffe08a', 'The full moon between two horns, ripe rice behind.', 'Golden laurel', '#ffd23a', 'The leaves of a champion.'],
+    ['Haunted ride', '#ff8a2a', 'A coffin with bat wings, candles and a grinning lantern.', 'Witch hat', '#b07aff', 'Tall, crooked and slightly cursed.'],
+    ['Meteor shower', '#8ac8ff', 'A falling star with a planet in tow.', 'Star wizard', '#7a8aff', 'The stars on it glow in the dark.'],
+    ['Parol lights', '#ffd23a', 'A star lantern with paper tassels and lights all round.', 'Santa hat', '#ff5a5a', 'Warm, red and a little too big.'],
+  ].flatMap(([a, ca, ta, b, cb, tb], month) => [
+    { id: `deck-m${month + 1}`, kind: 'board', rank: 'rare', month, name: a, price: 3999, color: ca, text: ta },
+    { id: `hat-m${month + 1}`, kind: 'hat', rank: 'rare', month, name: b, price: 3499, color: cb, text: tb },
+  ]),
 ]
+/* not sold for now; whoever bought one gets the gold back */
+const SHELVED = { 'up-magnet': 700, 'up-tough': 800, 'up-tank': 900 }
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/* the calendar of the player decides which rare things are out */
+const onSale = (g) => g.month === undefined || g.month === new Date().getMonth()
+function lastChance() {
+  const d = new Date()
+  const left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate()
+  return left ? `${left} day${left > 1 ? 's' : ''} left` : 'Last day'
+}
 const priceOf = (id) => (ANIMALS.find((a) => a.id === id) || GOODS.find((g) => g.id === id))?.price
 
 /* rows of six coins, laid where nothing stands in the way and where the wheels are on the ground */
@@ -1807,24 +1861,72 @@ const HIDES = {
     float x = fract(u)-.5, y = fract(v), s = smoothstep(0.,.16,1.02-2.1*x*x-y);
     k = mix(.74,1.,s)*(1.-.14*smoothstep(.05,.0,abs(x))*s)*(.86+.24*r)*(1.+.22*smoothstep(.3,.95,y)*s)*(.94+.12*n31(vec3(x*60.+y*20.,y*8.,r*9.))); return s*(.002+y*.005); }`,
 }
-const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vector3() }) => {
+/* Outfits from the Gold Shop, drawn over whatever clothes the animal has. s = how rough, how metallic, how bright. */
+const OUTFIT_GLSL = `
+  vec3 outfit(vec3 p, inout vec3 s){
+    float a = atan(p.x, p.z), kind = floor(uWear+.5); s = vec3(.72, 0., 0.);
+    bool cape = vTag.x > 3.5;
+    if (kind < 1.5) {
+      float n = n31(p*9.)+.5*n31(p*21.+7.), m = n31(p*11.+31.)+.5*n31(p*26.+3.);
+      vec3 c = mix(vec3(.16,.2,.07), vec3(.3,.33,.13), step(.72, n)); c = mix(c, vec3(.14,.08,.035), step(.92, m)); return mix(c, vec3(.42,.37,.2), step(1.02, n31(p*13.+60.)+.4*n31(p*30.)));
+    } else if (kind < 2.5) {
+      vec2 q = vec2(a*3.82, p.y*15.), i = floor(q), f = fract(q); float d = mod(i.x+i.y*2., 5.);
+      vec3 c = d < 1. ? vec3(.72,.05,.03) : d < 2. ? vec3(.95,.5,.03) : d < 3. ? vec3(.03,.35,.16) : d < 4. ? vec3(.24,.05,.42) : vec3(.86,.75,.48);
+      float over = mod(i.x+i.y, 2.); float u = over > .5 ? f.x : f.y, v = over > .5 ? f.y : f.x;
+      return c*(.62+.38*sin(u*3.1416))*(.86+.14*step(.5, fract(v*4.)));
+    } else if (kind < 3.5) {
+      vec2 q = vec2(a*3.82, p.y*13.); float chk = mod(floor(q.x)+floor(q.y), 2.), side = smoothstep(.62, .66, abs(sin(a*.5+.785)-.707)+abs(p.x)*1.2);
+      float ax = abs(a) < 1.5708 ? abs(a) : 3.1416-abs(a);
+      vec3 c = ax < .52 ? vec3(.62,.02,.03) : ax < .62 ? vec3(.92) : mix(vec3(.018), vec3(.88), chk); s.x = .42;
+      return ax < .1 ? vec3(.92) : c;
+    } else if (kind < 4.5) {
+      vec3 c = vec3(.86,.78,.6)*(.94+.06*sin(p.x*420.)*sin(p.y*420.)); float ax = abs(p.x), front = step(0., p.z);
+      vec2 q = vec2(ax*46., p.y*36.); float vine = smoothstep(.16, .06, abs(ax-.062-.014*sin(p.y*36.))*14.);
+      float leaf = smoothstep(.36, .26, length(fract(vec2(q.x*.42, q.y*.32))-.5)), panel = step(ax, .125)*step(.022, ax);
+      float lace = max(vine, leaf*.8)*panel*front + smoothstep(.0045, .002, abs(ax-.128))*front + smoothstep(.0045, .002, abs(ax-.018))*front;
+      s.x = .6; return mix(c, vec3(.62,.36,.08), clamp(lace, 0., 1.)*.85)*(1.-.5*smoothstep(.006, .003, length(vec2(p.x, (fract(p.y*9.)-.5)/9.)))*front);
+    } else if (kind < 5.5) {
+      float n = n31(p*4.+vec3(0.,uNow*.06,0.))*.65+n31(p*10.)*.35; vec3 c = mix(vec3(.012,.014,.07), vec3(.16,.04,.36), smoothstep(.35,.62,n)); c = mix(c, vec3(.02,.3,.5), smoothstep(.62,.85,n)*.8);
+      float star = 0.; for (int k = 0; k < 2; k++) { vec3 q = p*(k == 0 ? 17. : 31.)+float(k)*9., i = floor(q); float r = h31(i); vec3 o = fract(q)-.5-(vec3(r,fract(r*17.),fract(r*53.))-.5)*.5;
+        star += step(.55, r)*smoothstep(k == 0 ? .2 : .16, .03, length(o))*(.45+.55*sin(uNow*(2.+r*4.)+r*40.)); }
+      s = vec3(.4, .1, .55+star*2.4); return c+vec3(.8,.88,1.)*star;
+    }
+    if (cape) { float hem = max(smoothstep(.9, .925, vTag.y), step(.9, fract(vTag.x))); s = vec3(.55, 0., .1); return mix(vec3(.5,.012,.03), vec3(.95,.58,.1), hem); }
+    float y = p.y*7.; float plate = smoothstep(.05, .0, abs(fract(y+.25*cos(a*2.))-.5)*.9), rays = smoothstep(.75, .95, cos(a*12.))*step(.2, fract(y));
+    s = vec3(.24, .82, .1); return mix(vec3(.86,.42,.035), vec3(.3,.11,.01), max(plate, rays*.45));
+  }`
+const WEAR_TIME = { value: 0 }
+const FITS = ['fit-camo', 'fit-banig', 'fit-race', 'fit-barong', 'fit-star', 'fit-gold']
+const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vector3() }, wear = { fit: { value: 0 }, hat: { value: 0 } }) => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.55, envMap: GEAR.envMap })
   m.customProgramCacheKey = () => `gear${HIDES[kind] ? kind : ''}`
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uMorph = morph
+    sh.uniforms.uWear = wear.fit
+    sh.uniforms.uHat = wear.hat
+    sh.uniforms.uFlex = wear.flex || { value: new THREE.Vector2() }
+    sh.uniforms.uNow = WEAR_TIME
     sh.uniforms.uDust = dust
     sh.uniforms.uSpots = { value: spots }
     sh.uniforms.uSpotMap = SPOT_BLOCK
     patchSurface(sh)
     sh.vertexShader = twoBoneSkin(sh.vertexShader)
-      .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;')
-      .replace('vMat = aMat;', 'vMat = aMat; vFold = 0.;\n#ifdef USE_SKINNING\n vFold = 4.*skinWeight.x*skinWeight.y;\n#endif\n')
+      .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;\nattribute vec2 aTag;\nvarying vec2 vTag;\nuniform float uWear;\nuniform float uHat;\nuniform float uNow;\nuniform vec2 uFlex;')
+      .replace('vMat = aMat;', 'vMat = aMat; vTag = aTag; vFold = 0.;\n#ifdef USE_SKINNING\n vFold = 4.*skinWeight.x*skinWeight.y;\n#endif\n')
+      /* a cape blows in the wind, more so toward its hem */
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        if (aTag.x > 6.5) { float tip = max(abs(position.z)-.3, 0.); transformed.y += (position.z < 0. ? uFlex.x : uFlex.y)*tip*tip; }
+        if (aTag.x > 3.5 && aTag.x < 5.5) { float k = aTag.y*aTag.y; transformed.z -= k*(.13+.05*sin(uNow*7.+position.x*6.-position.y*5.)); transformed.x += k*.035*sin(uNow*5.3+position.y*7.); }`)
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        if ((aTag.x > 1.5 && aTag.x < 2.5 && uHat > .5) || (aTag.x > 2.5 && aTag.x < 3.5 && uWear < .5)) gl_Position = vec4(2., 2., 2., 1.);`)
     sh.fragmentShader = sh.fragmentShader
-      .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;\nuniform float uDust;')
-      .replace('void main() {', `${DUSTED}${SPOT_GLSL}\nvoid main() {`)
+      .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;\nuniform float uDust;\nvarying vec2 vTag;\nuniform float uWear;\nuniform float uNow;')
+      .replace('void main() {', `${DUSTED}${SPOT_GLSL}${OUTFIT_GLSL}\nvoid main() {`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+        vec3 wear = vec3(-1., 0., 0.);
+        if (uWear > .5 && vTag.x > .5 && (vTag.x < 1.5 || (vTag.x > 2.5 && vTag.x < 5.5))) diffuseColor.rgb = outfit(vObj, wear)*(vTag.x > 3.5 ? 1. : vTag.y);
         if (vMat.z > 3.5 && vMat.z < 4.5) diffuseColor.rgb = spotted(diffuseColor.rgb, vObj);
-        float grime = dusted(vObj, uDust)*step(.1, vMat.x);
+        float grime = dusted(vObj, uDust)*step(.1, vMat.x)*step(vTag.x, 3.5);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42,.27,.155), grime*.8);
         float cloth = step(.5, vMat.z)*step(vMat.z, 1.5), drape = 0., pinch = 0.;
         if (cloth > .5) {
@@ -1834,9 +1936,10 @@ const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vec
           pinch = vFold*(.5+.5*sin(vObj.y*66.+n31(vObj*8.)*9.));
           diffuseColor.rgb *= 1.04 - drape*.13 - pinch*.16 + (warp-.5)*.1 + (n31(vObj*vec3(260.,120.,260.))-.5)*.08;
         }`)
-      .replace('float roughnessFactor = vMat.x;', 'float roughnessFactor = mix(vMat.x + cloth*.14, .94, grime);')
+      .replace('float roughnessFactor = vMat.x;', 'float roughnessFactor = mix(wear.x < 0. ? vMat.x + cloth*.14 : wear.x, .94, grime);')
+      .replace('float metalnessFactor = vMat.y;', 'float metalnessFactor = max(vMat.y, wear.y);')
       .replace('relief(vObj, floor(vMat.z+.5))', '(relief(vObj, floor(vMat.z+.5)) + grime*(.01+n31(vObj*80.)*.008) - cloth*(drape*.02 + pinch*.011))')
-      .replace('totalEmissiveRadiance += diffuseColor.rgb*vMat.w;', `totalEmissiveRadiance += diffuseColor.rgb*vMat.w;
+      .replace('totalEmissiveRadiance += diffuseColor.rgb*vMat.w;', `totalEmissiveRadiance += diffuseColor.rgb*(wear.x < 0. ? vMat.w : wear.z);
         vec3 eyeV = normalize(vViewPosition), mirror = reflect(-eyeV, normal);
         if (vMat.z > 4.5 && vMat.z < 5.5) {
           /* the window of sky every living eye reflects, plus the glow of the sunlit ground */
@@ -1846,6 +1949,7 @@ const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vec
           float band = mirror.x*.55+mirror.y*.8;
           totalEmissiveRadiance += vec3(1.,.97,.95)*(smoothstep(.1,.16,band)*smoothstep(.34,.28,band)*.2 + smoothstep(.4,.43,band)*smoothstep(.5,.47,band)*.14);
         } else totalEmissiveRadiance += diffuseColor.rgb*cloth*pow(1.-abs(dot(normal, eyeV)), 3.)*.28;`)
+    drain(sh, wear.grey || { value: 0 }, 'vTag.x > 5.5 || (uWear > .5 && vTag.x > .5 && (vTag.x < 1.5 || vTag.x > 2.5)) ? 0. : 1.')
     if (!HIDES[kind]) return
     sh.vertexShader = sh.vertexShader
       .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying vec4 vNor;')
@@ -1921,13 +2025,22 @@ const WEATHERS = [
   { id: 'storm', name: 'Typhoon', sky: '#b4c4d4', ground: '#64605a', soft: 1.5, sun: '#b9c9dc', hard: 0.5, shadow: 0.4, fog: '#6d7b85', near: 60, far: 350, cover: 1, wet: 1, rain: 1, gust: 1, day: 0.55, peaks: 0.5, shine: 0.6 },
 ]
 const FUR_LAYERS = 16
-const coatMaterial = (dust, spots = 0) => {
+/* drains the colour out of a finished pixel */
+const drain = (sh, grey, own = '1.') => {
+  sh.uniforms.uGrey = grey
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uGrey;')
+    .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.3,.59,.11)))*.92, uGrey*(${own}));`)
+}
+const coatMaterial = (dust, spots = 0, grey = { value: 0 }) => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, alphaToCoverage: true })
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uDust = dust
     sh.uniforms.uSpots = { value: spots }
     sh.uniforms.uSpotMap = SPOT_BLOCK
     patchCoat(sh)
+    drain(sh, grey)
   }
   return m
 }
@@ -2068,7 +2181,14 @@ function boardGeometry(id) {
     rows.push([L, 0, 0])
   }
 
-  /* a grid that bends cleanly: the ends kick up, the top sheet is slightly bevelled */
+  return deckMesh(rows, w)
+}
+
+/* how far the ends of a deck kick up */
+const kickAt = (y, kick = 1) => Math.max(0, Math.abs(y) - 1.12) ** 2 * 1.25 * kick
+/* A grid that bends cleanly: the ends kick up, the top sheet is slightly bevelled. shift moves a row sideways. */
+function deckMesh(rows, w, kick = 1, shift = () => 0) {
+  const L = 1.6
   const position = []
   const uv = []
   const quad = (a, b, c, d, side) => {
@@ -2083,9 +2203,8 @@ function boardGeometry(id) {
   const vertex = (row, k, side, top) => {
     const [y, inner, outer] = row
     const x = side * lerp(inner, outer - (top ? Math.min(0.012, outer - inner) : 0), k)
-    const over = Math.max(0, Math.abs(y) - 1.12)
     const u = (x / w) * 0.24
-    return [[x, (top ? high : low) + over * over * 1.25, -y], [top ? 0.245 + u : 0.755 - u, 0.5 + y / (L * 2)]]
+    return [[x + shift(y), (top ? high : low) + kickAt(y, kick), -y], [top ? 0.245 + u : 0.755 - u, 0.5 + y / (L * 2)]]
   }
   const bare = ([p, [, v]]) => [p, [0.5, v]]
   for (const side of [-1, 1]) for (let i = 1; i < rows.length; i++) {
@@ -2594,8 +2713,8 @@ function weave(c, y, h, [ground, one, two, figure]) {
     if (figure === 3) { star(c, x, m, k * 1.05, i % 2 ? one : two, 0.5) }
   }
 }
-function boardArt(def) {
-  const r = seeded(def.id.charCodeAt(0) * 91)
+function boardArt(def, deck) {
+  const r = seeded(def.id.charCodeAt(0) * 91 + (deck ? def.id.length * 7 : 0))
   return canvasTexture(1024, 2048, (c, w, h) => {
     for (const [x, side] of [[0, 'top'], [532, 'base']]) {
       c.save()
@@ -2603,9 +2722,12 @@ function boardArt(def) {
       c.rect(x, 0, 492, h)
       c.clip()
       c.translate(x, 0)
-      BOARD_ART[def.id][side](c, r)
-      weave(c, 1856, 120, WEAVES[def.id])
-      if (side === 'top') weave(c, 96, 96, WEAVES[def.id])
+      if (deck) deck.draw(c, r, side === 'top')
+      else {
+        BOARD_ART[def.id][side](c, r)
+        weave(c, 1856, 120, WEAVES[def.id])
+        if (side === 'top') weave(c, 96, 96, WEAVES[def.id])
+      }
       c.restore()
     }
     /* the plywood shows through: long grain, pale raw edges, truck bolts and a strip of grip under each foot */
@@ -2615,7 +2737,7 @@ function boardArt(def) {
       c.rect(x, 0, 492, h)
       c.clip()
       c.translate(x, 0)
-      for (let i = 0; i < 120; i++) {
+      for (let i = 0; i < (deck ? 40 : 120); i++) {
         const at = r() * 492
         const bow = (r() - 0.5) * 46
         c.strokeStyle = `rgba(${r() > 0.35 ? '62,30,10' : '255,214,160'},${0.08 + r() * 0.2})`
@@ -2625,7 +2747,7 @@ function boardArt(def) {
         c.bezierCurveTo(at + bow, 700, at - bow, 1400, at + bow * 0.4, 2060)
         c.stroke()
       }
-      for (const [edge, color] of [[30, '#8a5630'], [20, '#d9a566']]) {
+      if (!deck) for (const [edge, color] of [[30, '#8a5630'], [20, '#d9a566']]) {
         c.fillStyle = color
         c.fillRect(0, 0, edge, h)
         c.fillRect(492 - edge, 0, edge, h)
@@ -2646,7 +2768,7 @@ function boardArt(def) {
       }
       c.restore()
     }
-    c.fillStyle = '#c48d54'
+    c.fillStyle = deck ? DECK_FORMS[def.id].rim : '#c48d54'
     c.fillRect(492, 0, 40, h)
     /* scuffs from stones */
     for (let i = 0; i < 170; i++) {
@@ -2660,6 +2782,716 @@ function boardArt(def) {
       c.stroke()
     }
   })
+}
+
+/* ---------- boards from the Gold Shop ----------
+   They fit every animal: only the artwork changes, never the shape. On top the feet stand at 584-884 and 1164-1464. */
+const starry = (c, x, y, R, q, n, fill, turn = 0) => poly(c, Array.from({ length: n * 2 }, (_, i) => { const a = turn + (i / n) * Math.PI - Math.PI / 2; const k = i % 2 ? R * q : R; return [x + Math.cos(a) * k, y + Math.sin(a) * k] }), fill)
+const heart = (c, x, y, k, fill, turn = 0) => {
+  c.save()
+  c.translate(x, y)
+  c.rotate(turn)
+  c.scale(k, k)
+  c.beginPath()
+  c.moveTo(0, 0.9)
+  c.bezierCurveTo(-1.5, -0.1, -0.9, -1.1, 0, -0.45)
+  c.bezierCurveTo(0.9, -1.1, 1.5, -0.1, 0, 0.9)
+  c.fillStyle = fill
+  c.fill()
+  c.restore()
+}
+const blossom = (c, x, y, k, petal, core, n = 5, turn = 0) => {
+  for (let i = 0; i < n; i++) { const a = turn + (i / n) * TAU; oval(c, x + Math.cos(a) * k * 0.62, y + Math.sin(a) * k * 0.62, k * 0.52, k * 0.36, petal, a) }
+  oval(c, x, y, k * 0.3, k * 0.3, core)
+}
+/* the eight-rayed sun of the flag */
+const flagSun = (c, x, y, k, fill) => {
+  oval(c, x, y, k * 0.42, k * 0.42, fill)
+  for (let i = 0; i < 8; i++) for (const [d, long] of [[-0.13, 0.86], [0, 1], [0.13, 0.86]]) {
+    const a = (i / 8) * TAU + d
+    poly(c, [[x + Math.cos(a - 0.07) * k * 0.46, y + Math.sin(a - 0.07) * k * 0.46], [x + Math.cos(a) * k * long, y + Math.sin(a) * k * long], [x + Math.cos(a + 0.07) * k * 0.46, y + Math.sin(a + 0.07) * k * 0.46]], fill)
+  }
+}
+const line = (c, pts, w, color) => {
+  c.beginPath()
+  pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)))
+  c.lineWidth = w
+  c.lineCap = c.lineJoin = 'round'
+  c.strokeStyle = color
+  c.stroke()
+}
+const curl = (c, pts, w, color) => {
+  c.beginPath()
+  c.moveTo(pts[0], pts[1])
+  c.bezierCurveTo(...pts.slice(2))
+  c.lineWidth = w
+  c.lineCap = 'round'
+  c.strokeStyle = color
+  c.stroke()
+}
+const palmTree = (c, x, y, high, color, lean = 40) => {
+  curl(c, [x, y, x + lean * 0.1, y - high * 0.4, x + lean * 0.4, y - high * 0.7, x + lean, y - high], high * 0.05, color)
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI * 1.12 + (i / 8) * Math.PI * 1.24
+    const [dx, dy] = [Math.cos(a) * high * 0.42, Math.sin(a) * high * 0.24]
+    c.beginPath()
+    c.moveTo(x + lean, y - high)
+    c.quadraticCurveTo(x + lean + dx * 0.6, y - high + dy * 1.7 - high * 0.05, x + lean + dx, y - high + dy + high * 0.14)
+    c.quadraticCurveTo(x + lean + dx * 0.5, y - high + dy * 0.9, x + lean, y - high)
+    c.fillStyle = color
+    c.fill()
+  }
+}
+/* cracks that wander from tail to nose and branch */
+const cracks = (c, r, put) => {
+  for (let k = 0; k < 7; k++) {
+    let [x, y] = [30 + k * 72 + r() * 30, 2060]
+    const pts = [[x, y]]
+    while (y > -20) {
+      x = clamp(x + (r() - 0.5) * 110, -10, 502)
+      y -= 36 + r() * 60
+      pts.push([x, y])
+      if (r() > 0.5) { const s = r() > 0.5 ? 1 : -1; put([[x, y], [x + s * (30 + r() * 40), y - 20 - r() * 40], [x + s * (70 + r() * 60), y - 30 - r() * 90]], 0.55) }
+    }
+    put(pts, 1)
+  }
+}
+const bat = (c, x, y, k, color) => {
+  oval(c, x, y, k * 0.16, k * 0.26, color)
+  pair((s) => { poly(c, [[x, y - k * 0.12], [x + s * k * 0.4, y - k * 0.42], [x + s * k, y - k * 0.2], [x + s * k * 0.78, y + k * 0.16], [x + s * k * 0.56, y - k * 0.02], [x + s * k * 0.36, y + k * 0.2], [x + s * k * 0.16, y + k * 0.04]], color); poly(c, [[x + s * k * 0.02, y - k * 0.2], [x + s * k * 0.1, y - k * 0.4], [x + s * k * 0.15, y - k * 0.16]], color) })
+}
+const burst = (c, r, x, y, k, color) => {
+  const n = 18
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + r() * 0.1
+    const far = k * (0.82 + r() * 0.25)
+    line(c, [[x + Math.cos(a) * k * 0.24, y + Math.sin(a) * k * 0.24], [x + Math.cos(a) * far, y + Math.sin(a) * far]], k * 0.035, color)
+    oval(c, x + Math.cos(a) * far, y + Math.sin(a) * far, k * 0.05, k * 0.05, '#ffffff')
+    oval(c, x + Math.cos(a + 0.17) * far * 0.6, y + Math.sin(a + 0.17) * far * 0.6, k * 0.032, k * 0.032, color)
+  }
+}
+const lantern = (c, x, y, k, tones) => {
+  for (const [q, t] of [[1.16, '#fff3c0'], [1.05, tones[0]], [0.8, tones[1]], [0.52, tones[2]], [0.26, '#fff8dc']]) starry(c, x, y, k * q, 0.42, 5, t)
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU - Math.PI / 2; oval(c, x + Math.cos(a) * k * 1.16, y + Math.sin(a) * k * 1.16, k * 0.07, k * 0.07, '#ffffff') }
+}
+const NIGHT = ['#ff4a6a', '#ffd23a', '#4fe0ff', '#8aff6a', '#ff8af0']
+/* draw(c, r, top) paints one side; light(c, r, top) paints what glows by itself on black */
+const DECKS = {
+  'deck-banig': { draw(c, r, top) {
+    const tones = ['#e8421f', '#ffc21a', '#1f9a5a', '#7a2fb0', '#f4e4bc']
+    for (let j = 0; j < 42; j++) for (let i = 0; i < 10; i++) {
+      const [x, y] = [i * 49.2, j * 49.2]
+      const d = Math.abs(((j + 4) % 12) - 6) + Math.abs(i - 4.5)
+      c.fillStyle = d < 2 ? tones[0] : d < 3.6 ? tones[1] : d < 5.1 ? tones[2] : d < 6.6 ? tones[3] : tones[4]
+      c.fillRect(x, y, 50, 50)
+      c.fillStyle = 'rgba(0,0,0,.17)'
+      for (let k = 0; k < 4; k++) (i + j) % 2 ? c.fillRect(x + k * 12.3, y, 3, 49) : c.fillRect(x, y + k * 12.3, 49, 3)
+      c.fillStyle = 'rgba(0,0,0,.28)'
+      c.fillRect(x, y + 45, 49, 4)
+    }
+    if (!top) title(c, 'FIESTA', 1580, 170, IMPACT, '#fff5e4', '#5a1408', 32, -0.14)
+  } },
+  'deck-surf': { draw(c, r, top) {
+    wash(c, [[0, '#ffb35a'], [0.2, '#ff7a6a'], [0.32, '#8fe4ec'], [1, '#0a6a9a']])
+    oval(c, 246, 430, 130, 130, '#fff0b8')
+    ;[[620, 90, 1.5, 0.3, '#7fe6ea', '#ffffff'], [860, 110, 1.2, 1.4, '#3cc6dc', '#e8ffff'], [1120, 120, 1.6, 2.2, '#1d9fca', '#ffffff'], [1400, 130, 1.1, 0.8, '#0f78b0', '#d8f6ff'], [1690, 120, 1.4, 1.9, '#0a5a92', '#ffffff']].forEach((q) => swell(c, ...q))
+    for (let i = 0; i < 260; i++) oval(c, r() * 492, 620 + r() * 1400, 1.5 + r() * 4, 1.5 + r() * 4, `rgba(255,255,255,${0.2 + r() * 0.5})`)
+    if (!top) title(c, 'SWELL', 1560, 200, IMPACT, '#ffffff', '#083a62', 32, -0.14)
+  } },
+  'deck-jeep': { draw(c, r, top) {
+    c.fillStyle = '#c9d0d8'
+    c.fillRect(0, 0, 492, 2048)
+    for (let y = 0; y < 2048; y += 6) { c.fillStyle = `rgba(${r() > 0.5 ? '255,255,255' : '70,80,96'},${r() * 0.18})`; c.fillRect(0, y, 492, 4) }
+    for (const [x, w, k] of [[34, 34, '#d3142a'], [74, 16, '#ffd21a'], [96, 34, '#0a3fa8'], [362, 34, '#0a3fa8'], [402, 16, '#ffd21a'], [424, 34, '#d3142a']]) { c.fillStyle = k; c.fillRect(x, 0, w, 2048) }
+    for (let i = 0; i < 9; i++) for (const x of [82, 410]) { starry(c, x, 130 + i * 224, 40, 0.42, 5, '#14161c'); starry(c, x, 130 + i * 224, 33, 0.42, 5, '#ffffff') }
+    for (const y of [330, 1024, 1720]) {
+      for (let i = 0; i < 16; i++) poly(c, [[246, y], [246 + Math.cos(i * 0.3927 - 0.1) * 118, y + Math.sin(i * 0.3927 - 0.1) * 118], [246 + Math.cos(i * 0.3927 + 0.1) * 118, y + Math.sin(i * 0.3927 + 0.1) * 118]], i % 2 ? '#d3142a' : '#ffd21a')
+      oval(c, 246, y, 62, 62, '#14161c')
+      oval(c, 246, y, 54, 54, '#eef3f7')
+      starry(c, 246, y, 50, 0.42, 5, y === 1024 ? '#0a3fa8' : '#d3142a')
+    }
+    if (top) return
+    title(c, 'KING OF', 560, 118, IMPACT, '#ffd21a', '#8a0f1c', 26)
+    title(c, 'THE ROAD', 690, 118, IMPACT, '#ffd21a', '#8a0f1c', 26)
+    title(c, 'HONK!', 1420, 190, IMPACT, '#ffffff', '#0a2f8a', 34, -0.14)
+  } },
+  'deck-neon': { draw(c, r) {
+    wash(c, [[0, '#1a0b3a'], [0.5, '#2a0f4a'], [1, '#0a0a24']])
+    for (let i = 0; i < 26; i++) { const [x, w, y] = [r() * 440, 40 + r() * 70, 200 + r() * 1700]; c.fillStyle = ['#120a2a', '#1c1040', '#241452'][i % 3]; c.fillRect(x, y, w, 420); for (let k = 0; k < 14; k++) { c.fillStyle = `rgba(255,220,140,${r() * 0.5})`; c.fillRect(x + 6 + (k % 3) * 16, y + 12 + Math.floor(k / 3) * 34, 9, 14) } }
+    DECKS['deck-neon'].light(c, r)
+  }, light(c) {
+    c.save()
+    c.shadowBlur = 26
+    const lit = (pts, k, w = 9) => { c.shadowColor = k; line(c, pts, w, k); line(c, pts, w * 0.35, '#ffffff') }
+    for (let i = 0; i < 6; i++) { const y = 120 + i * 350; lit([[40, y + 150], [246, y], [452, y + 150]], ['#ff4fd0', '#3affe0', '#ffe03a'][i % 3]) }
+    for (const [y, k] of [[500, '#3affe0'], [1024, '#ff4fd0'], [1540, '#7a8aff']]) lit(Array.from({ length: 11 }, (_, i) => { const a = (i / 5) * Math.PI - Math.PI / 2; const q = i % 2 ? 40 : 96; return [246 + Math.cos(a) * q, y + Math.sin(a) * q] }), k)
+    for (const x of [52, 440]) lit([[x, 0], [x, 2048]], '#7a5aff', 7)
+    c.restore()
+  } },
+  'deck-lava': { draw(c, r) {
+    wash(c, [[0, '#17120f'], [0.5, '#241814'], [1, '#3a1a10']])
+    for (let i = 0; i < 900; i++) oval(c, r() * 492, r() * 2048, 4 + r() * 26, 3 + r() * 14, `rgba(${r() > 0.5 ? '78,62,54' : '8,6,5'},${0.1 + r() * 0.25})`, r() * 3)
+    DECKS['deck-lava'].light(c, seeded(5))
+  }, light(c) {
+    const r = seeded(5)
+    const all = []
+    cracks(c, r, (pts, k) => all.push([pts, k]))
+    c.save()
+    c.shadowColor = '#ff3a00'
+    c.shadowBlur = 30
+    for (const [w, tone] of [[17, '#d62a00'], [9, '#ff7a10'], [3.4, '#ffe27a']]) for (const [pts, k] of all) line(c, pts, w * k, tone)
+    c.restore()
+  } },
+  'deck-bird': { draw(c, r, top) {
+    wash(c, [[0, '#0b2f5c'], [0.55, '#0f5a6a'], [1, '#0a2440']])
+    c.globalAlpha = 0.5
+    for (let j = 0; j < 30; j++) for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(i * 98 + (j % 2) * 49, j * 72, 46, 0, Math.PI); c.lineWidth = 5; c.strokeStyle = '#1f8a8a'; c.stroke() }
+    c.globalAlpha = 1
+    const plumes = (x, y, k) => ['#d3142a', '#ff7a1a', '#ffd21a', '#1fa85a', '#19b8d8', '#6a3ad0'].forEach((tone, i) => {
+      const s = (i - 2.5) / 2.5
+      for (const [w, t] of [[50, '#ffd76a'], [38, tone], [8, '#fff0b8']]) curl(c, [x, y, x + s * 60 * k, y + 170 * k, x + s * 230 * k, y + 260 * k, x + s * 190 * k, y + (520 - Math.abs(s) * 120) * k], w * k, t)
+      oval(c, x + s * 190 * k, y + (520 - Math.abs(s) * 120) * k, 34 * k, 40 * k, '#ffd76a')
+      oval(c, x + s * 190 * k, y + (520 - Math.abs(s) * 120) * k, 22 * k, 27 * k, tone)
+    })
+    plumes(246, top ? 1440 : 760, 1)
+    if (top) { for (const y of [300, 1024]) { oval(c, 246, y, 124, 124, '#ffd76a'); oval(c, 246, y, 112, 112, '#8a0f2a'); flagSun(c, 246, y, 100, '#ffd21a') } return }
+    /* the bird: a proud chest, a curled crest and a fish in its beak */
+    for (const [q, t] of [[1.08, '#ffd76a'], [1, '#d3142a']]) { oval(c, 246, 640, 112 * q, 168 * q, t); oval(c, 262, 440, 66 * q, 74 * q, t) }
+    for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) oval(c, 176 + i * 46 + (j % 2) * 20, 570 + j * 40, 19, 24, ['#ffd21a', '#1fa85a', '#19b8d8', '#ff7a1a'][(i + j) % 4])
+    pair((k) => { for (const [w, t] of [[46, '#ffd76a'], [34, k > 0 ? '#19b8d8' : '#1fa85a']]) curl(c, [246 + k * 80, 560, 246 + k * 200, 560, 246 + k * 200, 700, 246 + k * 130, 790], w, t) })
+    for (const [i, t] of ['#ffd21a', '#19b8d8', '#1fa85a'].entries()) curl(c, [250 - i * 14, 380, 220 - i * 20, 300, 180 - i * 30, 290 + i * 12, 170 - i * 24, 340 + i * 18], 18, t)
+    poly(c, [[314, 420], [392, 446], [312, 476]], '#ffd76a')
+    oval(c, 280, 424, 18, 18, '#ffffff')
+    oval(c, 284, 424, 9, 9, '#14161c')
+    for (const [q, t] of [[1.14, '#ffd76a'], [1, '#e8f2f8']]) { oval(c, 400, 520, 22 * q, 52 * q, t); poly(c, [[400, 566], [400 - 26 * q, 612], [400 + 26 * q, 612]], t) }
+    title(c, 'LUCKY', 1610, 190, IMPACT, '#ffd76a', '#5a0a1c', 32, -0.14)
+  } },
+  'deck-m1': { draw(c, r) {
+    wash(c, [[0, '#070a24'], [0.6, '#1a1450'], [1, '#4a1a5a']])
+    for (let i = 0; i < 200; i++) oval(c, r() * 492, r() * 2048, 1 + r() * 2, 1 + r() * 2, '#ffffff')
+    DECKS['deck-m1'].light(c)
+    title(c, String(new Date().getFullYear()), 1650, 190, IMPACT, '#ffd23a', '#070a24', 30, -0.12)
+  }, light(c) {
+    const r = seeded(8)
+    ;[[150, 260, 170], [350, 470, 150], [246, 1020, 200], [110, 780, 110], [390, 1260, 130], [140, 1440, 150], [370, 1860, 140], [100, 1900, 110]].forEach(([x, y, k], i) => burst(c, r, x, y, k, NIGHT[i % 5]))
+  } },
+  'deck-m2': { draw(c, r, top) {
+    wash(c, [[0, '#ffd0e0'], [0.5, '#ff7aa8'], [1, '#d3144a']])
+    for (let i = 0; i < 90; i++) heart(c, r() * 492, r() * 2048, 16 + r() * 34, ['rgba(255,255,255,.8)', '#d3143a', '#ff3a7a', '#ffb0cc'][i % 4], (r() - 0.5) * 0.9)
+    for (const y of top ? [330, 1024, 1690] : [520, 1180]) { heart(c, 246, y, 150, '#ffffff'); heart(c, 246, y, 128, '#d3142a'); line(c, [[246, y - 56], [216, y - 14], [268, y + 18], [240, y + 100]], 11, '#ffffff') }
+    if (!top) title(c, 'LOVE', 1610, 230, IMPACT, '#ffffff', '#8a0a2a', 34, -0.12)
+  } },
+  'deck-m3': { draw(c, r, top) {
+    wash(c, [[0, '#3a1a6a'], [0.25, '#c83a7a'], [0.5, '#ff8a3a'], [0.64, '#ffd36b'], [0.65, '#0f6a8a'], [1, '#083a5a']])
+    for (const y of top ? [1024] : [1130]) { oval(c, 246, y, 210, 210, '#fff0a8'); for (let i = 0; i < 6; i++) { c.fillStyle = '#ff8a3a'; c.fillRect(0, y + 30 + i * 32, 492, 6 + i * 3) } }
+    c.fillStyle = '#0f6a8a'
+    c.fillRect(0, 1332, 492, 716)
+    for (let i = 0; i < 60; i++) { c.fillStyle = `rgba(255,214,130,${0.2 + r() * 0.5})`; const w = 30 + r() * 130; c.fillRect(246 - w / 2 + (r() - 0.5) * 150, 1340 + i * 11, w, 5) }
+    palmTree(c, 60, 1420, 760, '#1a0a2a', 120)
+    palmTree(c, 440, 1440, 560, '#1a0a2a', -110)
+    palmTree(c, 250, 420, 330, '#1a0a2a', 50)
+    if (!top) title(c, 'SUMMER', 1640, 170, IMPACT, '#ffe08a', '#1a0a2a', 30, -0.12)
+  } },
+  'deck-m4': { draw(c, r, top) {
+    wash(c, [[0, '#f4fbff'], [0.3, '#dff2fa'], [0.42, '#c8a0ff'], [0.56, '#8a4fd0'], [0.72, '#ffd86a'], [0.86, '#6ad08a'], [1, '#e84a5a']])
+    for (let i = 0; i < 260; i++) poly(c, [0, 1, 2, 3].map((k) => { const a = k * 1.57 + r(); return [(i * 97) % 492 + Math.cos(a) * 20, (i * 61) % 760 + Math.sin(a) * 16] }), `rgba(255,255,255,${0.3 + r() * 0.5})`)
+    for (let i = 0; i < 90; i++) { const [x, y] = [r() * 492, 860 + r() * 1180]; c.fillStyle = ['#e82a4a', '#3ac86a', '#ffb01a', '#ff7ac8'][i % 4]; c.globalAlpha = 0.85; c.beginPath(); c.roundRect(x, y, 34 + r() * 20, 34 + r() * 20, 9); c.fill(); c.globalAlpha = 1; oval(c, x + 12, y + 11, 6, 4, 'rgba(255,255,255,.7)') }
+    for (let i = 0; i < 60; i++) { const [x, y] = [r() * 492, 900 + r() * 1100]; oval(c, x, y, 15, 21, '#7a1f2a', r() * 3); oval(c, x - 4, y - 5, 4, 5, '#d8909a') }
+    const y0 = top ? 300 : 560
+    oval(c, 246, y0 + 60, 150, 120, '#a86ae0')
+    oval(c, 246, y0 + 30, 126, 100, '#bf8af0')
+    oval(c, 246, y0 - 86, 40, 40, '#d3142a')
+    oval(c, 234, y0 - 98, 11, 9, '#ffb0b8')
+    curl(c, [250, y0 - 120, 256, y0 - 170, 280, y0 - 190, 310, y0 - 200], 8, '#3a7a2a')
+    if (!top) title(c, 'HALO-HALO', 1600, 130, IMPACT, '#ffffff', '#5a1f8a', 28)
+  } },
+  'deck-m5': { draw(c, r) {
+    wash(c, [[0, '#c8f0b0'], [0.5, '#6ac07a'], [1, '#2a7a5a']])
+    for (let i = 0; i < 160; i++) oval(c, r() * 492, r() * 2048, 34, 13, ['#2f8a4a', '#58b04a', '#1f6a3a'][i % 3], r() * 3)
+    const tones = [['#ff5a8a', '#ffe03a'], ['#ffffff', '#ffb01a'], ['#ffb01a', '#a83a0a'], ['#c06aff', '#fff0a0'], ['#ff3a3a', '#ffe03a'], ['#ff9ad0', '#ffffff']]
+    for (let i = 0; i < 120; i++) blossom(c, r() * 492, i * 17.2, 34 + r() * 44, ...tones[Math.floor(r() * 6)], 5 + (i % 2), r() * 3)
+  } },
+  'deck-m6': { draw(c, r, top) {
+    c.fillStyle = '#0a3fa8'
+    c.fillRect(0, 0, 246, 2048)
+    c.fillStyle = '#d3142a'
+    c.fillRect(246, 0, 246, 2048)
+    poly(c, [[0, 0], [492, 0], [246, 640]], '#ffffff')
+    flagSun(c, 246, 190, 130, '#ffc21a')
+    for (const [x, y] of [[60, 60], [432, 60], [246, 500]]) starry(c, x, y, 38, 0.42, 5, '#ffc21a')
+    for (let i = 0; i < 26; i++) { const y = 700 + r() * 1300; const s = r() > 0.5 ? 1 : -1; curl(c, [246, y, 246 + s * 90, y - 60, 246 + s * 160, y + 60, 246 + s * 270, y - 20], 6 + r() * 14, `rgba(255,255,255,${0.08 + r() * 0.16})`) }
+    flagSun(c, 246, top ? 1024 : 1160, 128, '#ffc21a')
+    if (!top) title(c, 'FREEDOM', 1610, 150, IMPACT, '#ffffff', '#0a1f5c', 28, -0.12)
+  } },
+  'deck-m7': { draw(c, r) {
+    wash(c, [[0, '#28384a'], [0.4, '#3f5a72'], [1, '#12222f']])
+    for (let i = 0; i < 40; i++) oval(c, r() * 492, r() * 420, 60 + r() * 80, 34 + r() * 30, `rgba(${r() > 0.5 ? '150,170,190' : '26,36,50'},.35)`)
+    for (let i = 0; i < 420; i++) { const [x, y, l] = [r() * 520, r() * 2048, 30 + r() * 90]; line(c, [[x, y], [x - l * 0.24, y + l]], 1.5 + r() * 3, `rgba(190,226,255,${0.2 + r() * 0.5})`) }
+    for (let i = 0; i < 26; i++) { c.beginPath(); c.ellipse(r() * 492, 1500 + r() * 540, 24 + r() * 50, 9 + r() * 16, 0, 0, TAU); c.lineWidth = 4; c.strokeStyle = 'rgba(200,232,255,.6)'; c.stroke() }
+    DECKS['deck-m7'].light(c)
+  }, light(c) {
+    c.save()
+    c.shadowColor = '#6ab8ff'
+    c.shadowBlur = 40
+    poly(c, BOLT.map(([x, y]) => [246 + x * 1.15, 1010 + y * 1.5]), '#eaf6ff')
+    c.restore()
+  } },
+  'deck-m8': { draw(c, r) {
+    wash(c, [[0, '#fff0c0'], [1, '#ffd08a']])
+    for (let i = 0; i < 15; i++) {
+      const [x, y, a] = [100 + (i % 2) * 290 + (r() - 0.5) * 50, 90 + i * 138, r() * 3]
+      c.save()
+      c.translate(x, y)
+      c.rotate(a)
+      if (i % 3 === 0) { oval(c, 0, 0, 150, 96, '#e89a1a'); oval(c, -6, -8, 136, 82, '#ffc83a'); oval(c, -30, -30, 60, 24, '#ffe48a'); oval(c, 140, -10, 22, 10, '#5a7a2a') }
+      if (i % 3 === 1) { c.beginPath(); c.arc(0, -50, 150, 0, Math.PI); c.fillStyle = '#1f8a3a'; c.fill(); c.beginPath(); c.arc(0, -50, 132, 0, Math.PI); c.fillStyle = '#f4ffe0'; c.fill(); c.beginPath(); c.arc(0, -50, 120, 0, Math.PI); c.fillStyle = '#f03a4a'; c.fill(); for (let k = 0; k < 11; k++) oval(c, -90 + k * 18, -28 + (k % 3) * 24, 5, 8, '#1a1210') }
+      if (i % 3 === 2) { oval(c, 0, 0, 118, 128, '#e8287a'); for (let k = 0; k < 10; k++) { const q = k * 0.628; poly(c, [[Math.cos(q - 0.16) * 112, Math.sin(q - 0.16) * 120], [Math.cos(q) * 156, Math.sin(q) * 164], [Math.cos(q + 0.16) * 112, Math.sin(q + 0.16) * 120]], '#6ac03a') } oval(c, 0, 0, 98, 108, '#ffffff'); for (let k = 0; k < 90; k++) { const [q, d] = [r() * TAU, Math.sqrt(r()) * 88]; oval(c, Math.cos(q) * d, Math.sin(q) * d, 3.4, 4.4, '#1a1210') } }
+      c.restore()
+    }
+  } },
+  'deck-m9': { draw(c, r, top) {
+    wash(c, [[0, '#0a1a3a'], [0.45, '#1f4a6a'], [0.7, '#c88a2a'], [1, '#7a4a0a']])
+    for (let i = 0; i < 160; i++) oval(c, r() * 492, r() * 1000, 1 + r() * 2.4, 1 + r() * 2.4, '#ffffff')
+    const y = top ? 1024 : 560
+    oval(c, 246, y, 220, 220, 'rgba(255,236,170,.25)')
+    oval(c, 246, y, 180, 180, '#fff0b8')
+    for (let i = 0; i < 14; i++) oval(c, 246 + (r() - 0.5) * 240, y + (r() - 0.5) * 240, 12 + r() * 24, 10 + r() * 20, 'rgba(214,182,110,.5)')
+    for (let i = 0; i < 46; i++) {
+      const [x, h, s] = [r() * 492, 420 + r() * 420, (r() - 0.5) * 130]
+      curl(c, [x, 2060, x, 2060 - h * 0.5, x + s * 0.2, 2060 - h * 0.8, x + s, 2060 - h], 6, i % 2 ? '#e8b83a' : '#b8862a')
+      for (let k = 0; k < 9; k++) oval(c, x + s * (1 - k * 0.09) + (k % 2 ? 9 : -9), 2060 - h + k * 17, 6, 12, '#ffd86a', k % 2 ? -0.5 : 0.5)
+    }
+  } },
+  'deck-m10': { draw(c, r, top) {
+    wash(c, [[0, '#1a0a2a'], [0.45, '#5a1f6a'], [0.75, '#ff7a1a'], [1, '#2a0f1a']])
+    oval(c, 246, top ? 1024 : 1090, 190, 190, '#ffe0a0')
+    ;[[120, 160, 110], [360, 300, 130], [150, 470, 90], [250, 1010, 150], [390, 900, 80], [90, 1170, 90]].forEach((q) => bat(c, ...q, '#12071a'))
+    DECKS['deck-m10'].light(c, r, top, true)
+    if (!top) title(c, 'BOO!', 600, 230, IMPACT, '#ff8a1a', '#12071a', 36, -0.1)
+  }, light(c, r, top, whole) {
+    for (const [x, y, k] of [[246, 1680, 170], [80, 1900, 84], [420, 1880, 96]]) {
+      if (whole) { for (const [dx, t] of [[-0.55, '#c8500a'], [0.55, '#c8500a'], [-0.28, '#e8660f'], [0.28, '#e8660f'], [0, '#ff8a1f']]) oval(c, x + dx * k, y, k * 0.55, k * 0.78, t); poly(c, [[x - k * 0.1, y - k * 0.72], [x + k * 0.02, y - k * 1.06], [x + k * 0.2, y - k * 1.02], [x + k * 0.12, y - k * 0.72]], '#3a6a1f') }
+      const lit = '#ffe85a'
+      pair((s) => poly(c, [[x + s * k * 0.18, y - k * 0.08], [x + s * k * 0.62, y - k * 0.1], [x + s * k * 0.46, y - k * 0.42]], lit))
+      poly(c, [[-0.66, 0.14], [-0.4, 0.26], [-0.28, 0.14], [-0.1, 0.3], [0.1, 0.18], [0.28, 0.3], [0.42, 0.16], [0.66, 0.14], [0.4, 0.52], [0, 0.6], [-0.4, 0.52]].map(([a, b]) => [x + a * k, y + b * k]), lit)
+    }
+  } },
+  'deck-m11': { draw(c, r) {
+    wash(c, [[0, '#04081f'], [0.5, '#141a5a'], [0.8, '#3a2a7a'], [1, '#0a1030']])
+    for (let i = 0; i < 40; i++) oval(c, r() * 492, r() * 2048, 60 + r() * 90, 40 + r() * 60, `rgba(${r() > 0.5 ? '90,80,220' : '30,150,200'},.09)`)
+    for (let i = 0; i < 340; i++) oval(c, r() * 492, r() * 2048, 1 + r() * 2.6, 1 + r() * 2.6, '#ffffff')
+    DECKS['deck-m11'].light(c)
+  }, light(c) {
+    const r = seeded(12)
+    for (let i = 0; i < 15; i++) {
+      const [x, y, l] = [60 + r() * 380, 130 + i * 126, 200 + r() * 200]
+      const g = c.createLinearGradient(x, y, x + l * 0.5, y - l)
+      g.addColorStop(0, i % 3 ? '#bfe8ff' : '#ffe08a')
+      g.addColorStop(1, 'rgba(120,180,255,0)')
+      poly(c, [[x - 13, y - 4], [x + 13, y + 6], [x + l * 0.5, y - l]], g)
+      starry(c, x, y, 30, 0.45, 5, '#ffffff', 0.4)
+    }
+  } },
+  'deck-m12': { draw(c, r, top) {
+    wash(c, [[0, '#0a3a2a'], [0.5, '#0f5a3a'], [1, '#062a1f']])
+    for (let i = 0; i < 180; i++) oval(c, r() * 492, r() * 2048, 2 + r() * 5, 2 + r() * 5, 'rgba(255,255,255,.7)')
+    pair((k) => { for (let i = 0; i < 40; i++) oval(c, 246 + k * 200, i * 53, 46, 20, i % 2 ? '#1f7a3a' : '#2f9a4a', k * 0.7) })
+    DECKS['deck-m12'].light(c, r, top)
+  }, light(c, r, top) {
+    for (const [y, k, t] of top ? [[300, 150, 0], [1024, 116, 1], [1700, 160, 2]] : [[400, 180, 0], [1024, 180, 1], [1640, 180, 2]]) lantern(c, 246, y, k, [['#ff3a4a', '#ffd23a', '#3ac86a'], ['#ffd23a', '#ff4fb0', '#4fd8ff'], ['#4fd8ff', '#ff3a4a', '#ffd23a']][t])
+    for (let i = 0; i < 36; i++) for (const x of [46, 446]) oval(c, x, 30 + i * 57, 10, 13, NIGHT[(i + (x > 200)) % 5])
+  } },
+}
+
+/* ---------- the shapes of the boards in the Gold Shop ----------
+   edge: half the width from tail (-1.6) to nose (1.6); gap: a split or hole along the middle; shift: sideways;
+   trim(k) adds everything that stands out. The wheels stand at 1.16 and reach in to 0.5, the feet at 0.45. */
+const CHROME = [0.14, 0.95, 0, 0.05]
+const LACQUER = [0.22, 0.1, 0, 0.06]
+const BAMBOO = [0.5, 0, 0, 0.04]
+const ROCK = [0.95, 0, 0, 0]
+const shineBy = (k = 1.5) => [0.4, 0, 0, k]
+const along = (pts) => (y) => {
+  if (y <= pts[0][0]) return pts[0][1]
+  for (let i = 1; i < pts.length; i++) if (y <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], (y - pts[i - 1][0]) / Math.max(1e-5, pts[i][0] - pts[i - 1][0]))
+  return pts.at(-1)[1]
+}
+/* the same points, joined by a soft curve */
+const softly = (pts) => new THREE.CatmullRomCurve3(pts.map(([y, x]) => new THREE.Vector3(y, x, 0))).getPoints(110).map((p) => [p.x, Math.max(0, p.y)]).sort((a, b) => a[0] - b[0])
+const twice = (make) => [-1, 1].flatMap(make)
+const many = (n, make) => Array.from({ length: n }, (_, i) => make(i, n)).flat()
+/* a feather, leaf or flame that lies along +x and curls upwards */
+const quill = (long, wide, thick, curl, color, s, shade) => {
+  const g = new THREE.SphereGeometry(1, 12, 8).scale(long / 2, thick, wide / 2).translate(long / 2, 0, 0)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + curl * (p.getX(i) / long) ** 2)
+  g.computeVertexNormals()
+  return stock(g, color, s, shade)
+}
+const pipe = (pts, r, color, s, closed = false, n = pts.length * 5) => stock(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), closed), n, r, 7, closed), color, s)
+const block = (w, h, d, x, y, z, color, s) => stock(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color, s)
+const rod = (r0, r1, h, color, s, n = 14) => stock(new THREE.CylinderGeometry(r0, r1, h, n), color, s)
+const plate = (pts, deep, color, s) => flat(pts, deep, color, s, (g) => g)
+const bloom = (k, petal, core, n = 6) => [
+  ...many(n, (i) => quill(k, k * 0.62, k * 0.1, k * 0.22, petal, LACQUER).rotateY((i / n) * TAU)),
+  blob(0, k * 0.08, 0, k * 0.3, core, LACQUER, 0.7),
+]
+const shift = (list, x, y, z) => list.map((g) => g.translate(x, y, z))
+
+const DECK_FORMS = {
+  /* a sleeping mat: square, rolled at both ends around bamboo, with a long fringe */
+  'deck-banig': { rim: '#f4e4bc', kick: 1.1, edge: [[-1.5, 0.46], [1.5, 0.46]], trim: ({ top }) => [
+    ...twice((e) => [
+      rod(0.06, 0.06, 1, '#d9a33a', BAMBOO).rotateZ(Math.PI / 2).translate(0, top(1.5) + 0.02, e * 1.5),
+      ...many(5, (i) => rod(0.068, 0.068, 0.02, '#8a5a1a', BAMBOO).rotateZ(Math.PI / 2).translate(-0.4 + i * 0.2, top(1.5) + 0.02, e * 1.5)),
+      ...twice((s) => blob(s * 0.53, top(1.5) + 0.02, e * 1.5, 0.082, '#e8421f', LACQUER)),
+      ...many(13, (i) => pipe([[-0.42 + i * 0.07, top(1.5), e * 1.54], [-0.42 + i * 0.07 + (i % 3 - 1) * 0.012, top(1.5) - 0.02, e * 1.62], [-0.42 + i * 0.07, top(1.5) - 0.1, e * 1.7]], 0.017, ['#e8421f', '#ffc21a', '#1f9a5a', '#7a2fb0'][i % 4], MATT, false, 5)),
+    ]),
+    /* thick woven bands between the feet and the wheels */
+    ...[-0.86, -0.1, 0.1, 0.86].flatMap((z, j) => many(8, (i) => block(0.105, 0.03, 0.1, -0.385 + i * 0.11, top(0) + ((i + j) % 2 ? 0.012 : 0.002), z, ['#e8421f', '#ffc21a', '#1f9a5a', '#7a2fb0'][(i + j) % 4], MATT))),
+    ...twice((s) => many(22, (i) => blob(s * 0.462, 0.055, -1.36 + i * 0.1295, 0.034, i % 2 ? '#ffc21a' : '#e8421f', MATT, 0.8))),
+  ] },
+  /* a surfboard: a drawn-out nose, a rounded tail on three fins, and the wave breaking over it */
+  'deck-surf': { rim: '#eafcff', kick: 1.9, soft: true, edge: [[-1.6, 0], [-1.5, 0.19], [-1.1, 0.35], [-0.5, 0.455], [0.1, 0.48], [0.7, 0.43], [1.2, 0.27], [1.5, 0.1], [1.6, 0]], trim: ({ top, rail }) => [
+    ...[[0, 1.43, 0.3], [-0.27, 0.72, 0.17], [0.27, 0.72, 0.17]].map(([x, z, h]) => flat([[-0.13, 0], [0.13, 0], [0.24, h * 0.75], [0.2, h], [0.06, h * 0.82]], 0.024, x ? '#ffb03a' : '#ff5a4a', LACQUER, (g) => g.rotateZ(Math.PI).rotateY(Math.PI / 2).translate(x, x ? 0.03 : 0.19, z))),
+    ...rail(-1.5, 1.5, 0.026, '#ffffff', LACQUER),
+    /* the curl of the wave on the nose */
+    ...[[0.2, '#0f86c0', 0], [0.15, '#35c6e0', 0.012], [0.1, '#a8f0f4', 0.024]].map(([r, tone, d]) => flat([...many(15, (i) => [[Math.cos(0.2 + i * 0.31) * r, Math.sin(0.2 + i * 0.31) * r]]), ...many(15, (i) => [[Math.cos(0.2 + (14 - i) * 0.31) * r * 0.62 + r * 0.1, Math.sin(0.2 + (14 - i) * 0.31) * r * 0.62]])], 0.17 + d * 2, tone, LACQUER, (g) => g.rotateY(Math.PI / 2).translate(0, top(1.25) + 0.15, -1.25))),
+    ...many(16, (i) => blob(-0.1 + (i % 4) * 0.066, top(1.25) + 0.33 + ((i * 7) % 5) * 0.014, -1.13 - Math.floor(i / 4) * 0.06, 0.034 + (i % 3) * 0.009, '#ffffff', MATT)),
+    ...many(5, (i) => block(0.3 - i * 0.02, 0.022, 0.03, 0, top(0.9) + 0.006, 0.86 + i * 0.062, '#083a62', RUBBER)),
+    ...twice((s) => many(6, (i) => blob(s * (0.1 + i * 0.05), top(1.3) + 0.015 + (i % 2) * 0.01, -1.0 + i * 0.03, 0.036, '#ffffff', MATT))),
+  ] },
+  /* the king of the road: grille, headlamps, horns, mirrors and mud flaps */
+  'deck-jeep': { rim: '#e4eaf0', kick: 0.6, edge: [[-1.52, 0.4], [-1.46, 0.47], [-0.8, 0.47], [-0.76, 0.5], [0.76, 0.5], [0.8, 0.47], [1.4, 0.47], [1.5, 0.4]], trim: ({ top, rail }) => [
+    block(0.66, 0.2, 0.08, 0, top(1.45) + 0.09, -1.45, '#d9e0e8', CHROME),
+    ...many(7, (i) => block(0.032, 0.15, 0.03, -0.18 + i * 0.06, top(1.45) + 0.09, -1.497, '#14161c', LACQUER)),
+    ...twice((s) => [
+      rod(0.085, 0.07, 0.1, '#e8eef4', CHROME, 20).rotateX(-Math.PI / 2).translate(s * 0.31, top(1.45) + 0.1, -1.5),
+      rod(0.068, 0.068, 0.02, '#fff2b8', shineBy(1.7), 20).rotateX(Math.PI / 2).translate(s * 0.31, top(1.45) + 0.1, -1.556),
+      /* trumpets on the bonnet */
+      rod(0.022, 0.022, 0.26, '#ffd24a', GOLD).rotateX(Math.PI / 2).translate(s * 0.15, top(1.3) + 0.14, -1.22),
+      rod(0.03, 0.075, 0.12, '#ffd24a', GOLD, 18).rotateX(Math.PI / 2).translate(s * 0.15, top(1.3) + 0.14, -1.4),
+      rod(0.014, 0.014, 0.12, '#d9e0e8', CHROME).translate(s * 0.15, top(1.25) + 0.07, -1.2),
+      /* running boards, tail lamps, mud flaps, whips with pennants */
+      block(0.09, 0.035, 1.42, s * 0.53, 0.035, 0, '#d9e0e8', CHROME),
+      ...many(8, (i) => block(0.094, 0.01, 0.07, s * 0.53, 0.057, -0.62 + i * 0.177, i % 2 ? '#d3142a' : '#ffd21a', LACQUER)),
+      block(0.13, 0.07, 0.03, s * 0.3, 0.13, 1.535, '#ff2a1a', shineBy(1.3)),
+      block(0.15, 0.09, 0.02, s * 0.3, 0.13, 1.522, '#e8eef4', CHROME),
+      block(0.2, 0.17, 0.016, s * 0.3, -0.02, 1.53, s > 0 ? '#0a3fa8' : '#d3142a', RUBBER),
+      stock(new THREE.CylinderGeometry(0.007, 0.012, 0.5, 6).translate(0, 0.25, 0).rotateX(0.35), '#e8eef4', CHROME).translate(s * 0.4, 0.13, 1.44),
+      flat([[0, 0], [0.24, -0.06], [0, -0.13]], 0.01, s > 0 ? '#ffd21a' : '#d3142a', MATT, (g) => g.rotateY(-Math.PI / 2)).translate(s * 0.4, 0.58, 1.62),
+    ]),
+    pipe([[-0.45, 0.1, -1.53], [-0.3, 0.07, -1.6], [0.3, 0.07, -1.6], [0.45, 0.1, -1.53]], 0.036, '#e8eef4', CHROME),
+    pipe([[-0.45, 0.16, 1.48], [-0.3, 0.2, 1.57], [0.3, 0.2, 1.57], [0.45, 0.16, 1.48]], 0.026, '#e8eef4', CHROME),
+    /* the star that every jeepney carries in front */
+    plate(starPts(0.13, 0.42), 0.035, '#ffd24a', GOLD).translate(0, top(1.45) + 0.3, -1.45),
+    ...rail(-0.72, 0.72, 0.018, '#e8eef4', CHROME, 0.085),
+  ] },
+  /* cut with a ruler: a forked nose, a slot through the middle, light tubes and two jets */
+  'deck-neon': { rim: '#3affe0', kick: 0.9, edge: [[-1.6, 0.26], [-1.42, 0.34], [-1.4, 0.45], [-0.86, 0.45], [-0.72, 0.37], [-0.2, 0.37], [-0.1, 0.43], [0.1, 0.43], [0.2, 0.37], [0.72, 0.37], [0.86, 0.45], [1.2, 0.45], [1.6, 0.2]], gap: [[-0.17, 0], [-0.1, 0.12], [0.1, 0.12], [0.17, 0], [1.2, 0], [1.6, 0.14]], trim: ({ top, rail }) => [
+    ...rail(-1.55, 1.55, 0.02, '#ff4fd0', shineBy(1.8), 0.05),
+    ...twice((s) => [
+      /* fins of light along the waist */
+      block(0.1, 0.03, 1.1, s * 0.47, 0.05, 0, '#1c1040', CHROME),
+      block(0.02, 0.15, 1.2, s * 0.53, 0.06, 0, '#1c1040', CHROME),
+      block(0.03, 0.03, 1.24, s * 0.535, 0.145, 0, '#3affe0', shineBy(1.9)),
+      block(0.03, 0.03, 1.24, s * 0.535, -0.02, 0, '#ff4fd0', shineBy(1.9)),
+      /* jets */
+      rod(0.1, 0.085, 0.34, '#2a2450', CHROME, 20).rotateX(Math.PI / 2).translate(s * 0.17, 0.32, 1.44),
+      stock(new THREE.TorusGeometry(0.1, 0.018, 8, 24), '#3affe0', shineBy(1.9)).translate(s * 0.17, 0.32, 1.61),
+      rod(0.08, 0.08, 0.02, '#ff4fd0', shineBy(2), 20).rotateX(Math.PI / 2).translate(s * 0.17, 0.32, 1.6),
+      block(0.05, 0.16, 0.2, s * 0.17, 0.2, 1.42, '#1c1040', CHROME),
+    ]),
+    /* a small skyline with its windows lit */
+    ...[[-0.24, 0.16], [-0.13, 0.27], [0, 0.2], [0.13, 0.34], [0.24, 0.13]].flatMap(([x, h], i) => [
+      block(0.095, h, 0.1, x, top(1.0) + h / 2 - 0.01, -0.98, '#171033', LACQUER),
+      ...many(Math.floor(h / 0.055), (k) => twice((s) => block(0.06, 0.018, 0.005, x, top(1.0) + 0.03 + k * 0.052, -0.98 + s * 0.052, ['#ffe03a', '#3affe0', '#ff8af0'][(i + k) % 3], shineBy(1.7)))),
+      block(0.1, 0.012, 0.105, x, top(1.0) + h, -0.98, ['#ff4fd0', '#3affe0'][i % 2], shineBy(1.7)),
+    ]),
+  ] },
+  /* a slab broken out of the mountain, with a crater on the nose */
+  'deck-lava': { rim: '#2a1a14', kick: 0.9, rough: (y) => (Math.abs(((y * 7.3) % 1 + 1) % 1 - 0.5) + Math.abs(((y * 11.7) % 1 + 1) % 1 - 0.5)) * 0.085 - 0.04, edge: [[-1.6, 0.06], [-1.5, 0.2], [-1.38, 0.17], [-1.2, 0.36], [-0.8, 0.43], [0.8, 0.43], [1.2, 0.4], [1.42, 0.3], [1.5, 0.16], [1.6, 0.05]], trim: ({ top, edge }) => {
+    const r = seeded(7)
+    const stone = (k) => { const g = new THREE.DodecahedronGeometry(k).scale(1, 0.55 + r() * 0.5, 0.8 + r() * 0.5).rotateY(r() * 3).rotateZ(r() * 0.8); return stock(g, ['#1c1512', '#2c211c', '#3a2c26'][Math.floor(r() * 3)], ROCK) }
+    const cone = (x, y, z, h, w, tone, s, lean = 0) => stock(new THREE.ConeGeometry(w, h, 5).translate(0, h / 2, 0).rotateZ(lean), tone, s).translate(x, y, z)
+    return [
+      ...twice((s) => many(15, (i) => { const y = -1.42 + i * 0.2; return Math.abs(Math.abs(y) - 1.16) < 0.34 ? [stone(0.05 + r() * 0.03).translate(s * (edge(y) - 0.05), top(y), -y)] : [stone(0.07 + r() * 0.06).translate(s * (edge(y) + 0.02), 0.07 + kickAt(y, 0.9), -y)] })),
+      ...twice((s) => [[-0.55, 0.2], [-0.1, 0.27], [0.34, 0.18]].flatMap(([z, h]) => [cone(s * 0.47, 0.05, z, h, 0.045, '#ff6a10', shineBy(1.5), -s * 0.5), cone(s * 0.45, 0.05, z + 0.07, h * 0.66, 0.035, '#ffb03a', shineBy(1.6), -s * 0.8)])),
+      /* the crater */
+      lathe([[0.3, 0], [0.24, 0.07], [0.15, 0.2], [0.115, 0.29], [0.09, 0.3], [0.08, 0.24], [0, 0.23]], '#2a1e19', ROCK, 11).translate(0, top(1.25) - 0.02, -1.22),
+      rod(0.088, 0.088, 0.02, '#ffc24a', shineBy(1.9), 11).translate(0, top(1.25) + 0.245, -1.22),
+      ...many(5, (i) => pipe([[0.1, 0.28, 0], [0.15, 0.2, 0.012], [0.23, 0.08, -0.012], [0.3, 0.01, 0.02]], 0.019, '#ff5a10', shineBy(1.6), false, 8).rotateY(i * 1.257 + 0.4).translate(0, top(1.25) - 0.01, -1.22)),
+      /* a broken edge behind, still hot */
+      ...[[-0.15, 0.3], [0, 0.42], [0.15, 0.27]].map(([x, h], i) => stock(new THREE.ConeGeometry(0.085, h, 5).translate(0, h / 2, 0).rotateX(0.7), i === 1 ? '#ff6a10' : '#241a16', i === 1 ? shineBy(1.4) : ROCK).translate(x, top(1.4), 1.36)),
+    ]
+  } },
+  /* the bird itself: a crested head in front, wings at the sides, a fan of plumes behind */
+  'deck-bird': { rim: '#ffd76a', kick: 1.2, soft: true, edge: [[-1.6, 0.3], [-1.45, 0.43], [-1.1, 0.4], [-0.7, 0.37], [0, 0.42], [0.6, 0.42], [1, 0.36], [1.3, 0.22], [1.52, 0.14], [1.6, 0]], trim: ({ top, rail }) => {
+    const tones = ['#d3142a', '#ff7a1a', '#ffd21a', '#1fa85a', '#19b8d8', '#6a3ad0']
+    const h = top(1.45)
+    return [
+      ...rail(-1.4, 1.4, 0.02, '#ffd24a', GOLD),
+      /* neck, head, beak, crest */
+      stock(new THREE.SphereGeometry(0.15, 16, 12).scale(0.85, 1, 1.5).rotateX(0.6), '#1fa85a', LACQUER).translate(0, h + 0.05, -1.34),
+      blob(0, h + 0.19, -1.49, 0.12, '#d3142a', LACQUER),
+      stock(new THREE.ConeGeometry(0.06, 0.2, 10).rotateX(-Math.PI / 2 - 0.25), '#ffc21a', GOLD).translate(0, h + 0.16, -1.67),
+      ...twice((s) => [blob(s * 0.085, h + 0.225, -1.54, 0.036, '#ffffff', GEM), blob(s * 0.1, h + 0.228, -1.562, 0.02, '#14161c', GEM)]),
+      ...many(5, (i) => pipe([[0, 0, 0], [0, 0.13, 0.02], [0, 0.2, 0.1], [0, 0.17, 0.17]].map(([x, y, z]) => [x + (i - 2) * y * 0.32, y * (1 - Math.abs(i - 2) * 0.13), z]), 0.02, tones[i], LACQUER).translate(0, h + 0.27, -1.46)),
+      ...many(5, (i) => blob((i - 2) * 0.055, h + 0.27 + 0.17 * (1 - Math.abs(i - 2) * 0.13), -1.29, 0.032, '#ffd24a', GOLD)),
+      /* wings: every feather has a golden quill */
+      ...twice((s) => many(6, (i) => { const long = 0.46 - Math.abs(i - 1.5) * 0.045; const put = (g) => (s < 0 ? g.rotateZ(0.16).rotateY(Math.PI + 0.42 + i * 0.07) : g.rotateZ(0.16).rotateY(-0.42 - i * 0.07)).translate(s * 0.36, 0.05 + i * 0.004, -0.52 + i * 0.185); return [put(quill(long, 0.19, 0.022, 0.06, tones[i], LACQUER)), put(quill(long * 0.95, 0.03, 0.032, 0.06, '#ffd24a', GOLD))] })),
+      /* tail plumes, each with an eye at its tip */
+      ...many(7, (i) => { const a = (i - 3) * 0.2; const pts = [[0, 0, 0], [0, 0.17, 0.16], [0, 0.37, 0.24], [0, 0.55, 0.2]].map(([, y, z]) => [Math.sin(a) * y * 1.5 + (i - 3) * 0.06, y * Math.cos(a) + top(1.4) - 0.02, 1.4 + z]); const [x, y, z] = pts[3]; return [pipe(pts, 0.03, tones[i % 6], LACQUER), stock(new THREE.SphereGeometry(0.085, 14, 10).scale(0.85, 1.15, 0.3), '#ffd24a', GOLD).translate(x, y, z), stock(new THREE.SphereGeometry(0.058, 14, 10).scale(0.85, 1.15, 0.6), tones[(i + 3) % 6], GEM).translate(x, y, z)] }),
+    ]
+  } },
+  /* a firework rocket, lit at the back */
+  'deck-m1': { rim: '#d3142a', kick: 0.7, edge: [[-1.6, 0.34], [-1.45, 0.47], [-0.95, 0.41], [-0.85, 0.38], [0.9, 0.38], [1.1, 0.37], [1.35, 0.26], [1.52, 0.1], [1.6, 0]], trim: ({ top, rail }) => [
+    ...rail(-1.5, 1.5, 0.02, '#ffd24a', GOLD),
+    /* the nose cone */
+    stock(new THREE.ConeGeometry(0.25, 0.62, 24).scale(1, 1, 0.62).rotateX(-Math.PI / 2), '#e8203a', LACQUER).translate(0, top(1.2) + 0.1, -1.36),
+    ...[[0.245, -1.07, '#ffd24a'], [0.175, -1.25, '#ffffff'], [0.11, -1.42, '#ffffff']].map(([r, z, t]) => stock(new THREE.TorusGeometry(r, 0.02, 8, 28).scale(1, 0.62, 1), t, t === '#ffffff' ? LACQUER : GOLD).translate(0, top(1.2) + 0.1, z)),
+    /* two strapped-on rockets */
+    ...twice((s) => [
+      rod(0.07, 0.07, 0.86, '#2a3ad0', LACQUER, 18).rotateX(Math.PI / 2).translate(s * 0.47, 0.06, 0.02),
+      ...many(4, (i) => rod(0.073, 0.073, 0.075, i % 2 ? '#ffffff' : '#ffd24a', LACQUER, 18).rotateX(Math.PI / 2).translate(s * 0.47, 0.06, -0.27 + i * 0.19)),
+      stock(new THREE.ConeGeometry(0.1, 0.24, 18).rotateX(-Math.PI / 2), '#ff3a4a', LACQUER).translate(s * 0.47, 0.06, -0.52),
+      rod(0.05, 0.066, 0.06, '#39404c', CHROME, 16).rotateX(-Math.PI / 2).translate(s * 0.47, 0.06, 0.47),
+      stock(new THREE.ConeGeometry(0.045, 0.2, 10).rotateX(Math.PI / 2), '#ffb03a', shineBy(1.8)).translate(s * 0.47, 0.06, 0.58),
+      /* tail fins */
+      flat([[0, 0], [0.4, 0], [0.5, 0.34], [0.34, 0.34]], 0.03, '#ffd21a', LACQUER, (g) => g.rotateY(-Math.PI / 2).rotateZ(-s * 0.3)).translate(s * 0.24, top(1.3) - 0.01, 1.1),
+    ]),
+    rod(0.1, 0.15, 0.16, '#39404c', CHROME, 20).rotateX(-Math.PI / 2).translate(0, top(1.45) + 0.1, 1.52),
+    rod(0.13, 0.13, 0.02, '#ffe27a', shineBy(1.9), 20).rotateX(Math.PI / 2).translate(0, top(1.45) + 0.1, 1.6),
+    /* a burst frozen in the air */
+    ...many(14, (i) => { const a = (i / 14) * TAU; const k = i % 2 ? 0.2 : 0.29; const t = NIGHT[i % 5]; const at = (q) => [Math.sin(a) * k * q, top(1.3) + 0.37 + Math.cos(a) * k * q, 1.22]; return [pipe([at(0.28), at(1)], 0.01, t, shineBy(1.7), false, 2), blob(...at(1), 0.027, t, shineBy(1.9))] }),
+  ] },
+  /* a heart with an arrow right through it */
+  'deck-m2': { rim: '#ff9ac0', kick: 0.8, edge: [[-1.6, 0], [-1.5, 0.09], [-1.16, 0.23], [-0.7, 0.385], [-0.2, 0.44], [0.9, 0.47], ...many(13, (i) => [[1.34 + 0.26 * Math.sin((i / 12) * Math.PI / 2), 0.235 + 0.235 * Math.cos((i / 12) * Math.PI / 2)]])], gap: [[1.12, 0], ...many(13, (i) => { const t = i / 12; return [[1.16 + 0.44 * Math.sin(t * Math.PI / 2), 0.235 * (1 - Math.cos(t * Math.PI / 2))]] })], trim: ({ top, rail }) => {
+    const puffy = (k, tone, s = LACQUER) => stock(new THREE.ExtrudeGeometry(new THREE.Shape(heartPts(k).map(([x, y]) => new THREE.Vector2(x, y))), { depth: k * 0.25, bevelEnabled: true, bevelSize: k * 0.16, bevelThickness: k * 0.2, bevelSegments: 4 }), tone, s)
+    const lay = (g) => g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
+    return [
+      /* a string of pearls around the edge */
+      ...twice((s) => many(24, (i) => { const y = -1.36 + i * 0.108; return [blob(s * rail.edge(y), 0.055 + kickAt(y, 0.8), -y, 0.03, '#fff4f8', GEM)] })),
+      lay(puffy(0.25, '#e8143a')).rotateX(-Math.PI / 2 + 0.5).translate(0, top(1.2) + 0.1, -1.13),
+      ...[[0.9, 0.11], [1.12, 0.085], [1.3, 0.065]].map(([z, k], i) => lay(puffy(k, ['#ff5a8a', '#ffffff', '#ff8ab0'][i])).rotateX(-0.35).translate(0, top(z) + k * 0.9, z + 0.02)),
+      /* the arrow goes under the feet */
+      rod(0.024, 0.024, 1.34, '#ffd24a', GOLD).rotateZ(Math.PI / 2).translate(0, -0.03, 0),
+      flat(heartPts(0.15), 0.05, '#ffd24a', GOLD, (g) => g.rotateZ(Math.PI / 2).rotateX(-Math.PI / 2)).translate(0.72, -0.03, 0),
+      ...many(4, (i) => twice((s) => flat([[0, 0], [0.1, 0.13], [0.03, 0.13], [-0.06, 0]], 0.014, i % 2 ? '#ffffff' : '#ff5a8a', LACQUER, (g) => g.rotateX(s * Math.PI / 2)).translate(-0.7 + i * 0.062, -0.03, 0))),
+    ]
+  } },
+  /* an outrigger boat under the evening sun */
+  'deck-m3': { rim: '#c98a3a', kick: 2, soft: true, edge: [[-1.6, 0], [-1.45, 0.12], [-1.1, 0.29], [-0.6, 0.4], [0, 0.43], [0.6, 0.4], [1.1, 0.29], [1.45, 0.12], [1.6, 0]], trim: ({ top, rail }) => [
+    ...rail(-1.55, 1.55, 0.032, '#e8b04a', BAMBOO, 0.085),
+    ...twice((s) => [
+      pipe([[s * 0.68, 0.16, -0.98], [s * 0.7, 0.01, -0.72], [s * 0.7, -0.03, 0], [s * 0.7, 0.01, 0.72], [s * 0.68, 0.16, 0.98]], 0.042, '#e8c05a', BAMBOO),
+      ...many(7, (i) => stock(new THREE.TorusGeometry(0.044, 0.01, 6, 14), '#9a6a20', BAMBOO).translate(s * 0.7, -0.027, -0.6 + i * 0.2)),
+      ...[-0.5, 0.5].flatMap((z) => [pipe([[0, 0.0, z], [s * 0.34, 0.0, z], [s * 0.54, 0.06, z], [s * 0.7, 0.0, z]], 0.024, '#c98a3a', BAMBOO), stock(new THREE.TorusGeometry(0.05, 0.016, 6, 12), '#d3142a', MATT).translate(s * 0.7, -0.01, z)]),
+    ]),
+    /* the sun goes down behind the bow */
+    flat([[-0.21, 0], ...many(13, (i) => [[-Math.cos((i / 12) * Math.PI) * 0.21, Math.sin((i / 12) * Math.PI) * 0.21]])], 0.05, '#ff9a2a', shineBy(1.1), (g) => g).translate(0, top(1.1) + 0.02, -1.14),
+    ...many(7, (i) => { const a = -1.3 + i * 0.433; return stock(new THREE.ConeGeometry(0.032, 0.13, 4).translate(0, 0.31, 0).rotateZ(a), '#ffd23a', shineBy(1.3)).translate(0, top(1.1) + 0.02, -1.14) }),
+    /* a little palm on the stern */
+    pipe([[0, top(1.2) - 0.02, 1.16], [0.02, top(1.2) + 0.2, 1.2], [0.0, top(1.2) + 0.4, 1.3]], 0.026, '#8a5a2a', BAMBOO),
+    ...many(8, (i) => quill(0.34, 0.1, 0.012, -0.17, i % 2 ? '#2fae4a' : '#58cc4a', LACQUER).rotateZ(0.35).rotateY(i * 0.785).translate(0, top(1.2) + 0.4, 1.3)),
+    ...many(3, (i) => blob(Math.sin(i * 2.1) * 0.045, top(1.2) + 0.365, 1.3 + Math.cos(i * 2.1) * 0.045, 0.038, '#6a4020', MATT)),
+  ] },
+  /* a tall glass of it, melting over the rim */
+  'deck-m4': { rim: '#e8d4ff', kick: 0.8, soft: true, edge: [[-1.6, 0.36], [-1.5, 0.37], [-1.4, 0.2], [-1.25, 0.15], [-1.05, 0.24], [-0.8, 0.4], [-0.4, 0.45], [0, 0.4], [0.3, 0.46], [0.6, 0.41], [0.9, 0.47], [1.2, 0.46], [1.45, 0.34], [1.56, 0.18], [1.6, 0]], trim: ({ top, edge }) => {
+    const r = seeded(3)
+    return [
+      /* ube, milk and mango scoops with a cherry */
+      ...[[0.15, 0.2, '#9a5ae0', -1.02], [-0.16, 0.18, '#fff4dc', -1.07], [0, 0.19, '#ffc83a', -1.3]].flatMap(([x, k, t, z]) => [blob(x, top(1.1) + k * 0.55, z, k, t, [0.6, 0, 0, 0.06], 0.95), ...many(8, (i) => blob(x + Math.sin(i * 0.785) * k * 0.92, top(1.1) + 0.03 + (i % 3) * 0.012, z + Math.cos(i * 0.785) * k * 0.92, 0.05, t, [0.6, 0, 0, 0.06], 0.8))]),
+      blob(0, top(1.1) + 0.37, -1.13, 0.075, '#e0142a', GEM),
+      pipe([[0, 0, 0], [0.02, 0.09, 0], [0.08, 0.15, 0.02]], 0.01, '#3a7a2a', MATT).translate(0, top(1.1) + 0.43, -1.13),
+      /* two wafers and a slab of leche flan */
+      ...twice((s) => rod(0.034, 0.034, 0.42, '#d99a4a', BAMBOO).rotateZ(-s * 0.5).rotateX(-0.25).translate(s * 0.3, top(1.1) + 0.27, -1.2)),
+      block(0.24, 0.1, 0.2, 0, top(1.25) + 0.05, 1.3, '#ffc83a', LACQUER), block(0.245, 0.025, 0.205, 0, top(1.25) + 0.105, 1.3, '#a8500f', LACQUER),
+      /* cubes of jelly and sweet beans all along the side */
+      ...twice((s) => many(13, (i) => { const y = -0.72 + i * 0.12; const k = 0.07 + r() * 0.035; return [stock(new THREE.BoxGeometry(k, k, k).rotateY(r() * 3).rotateX(r()), ['#ff2a4a', '#2fd06a', '#ff9a1a', '#4fc8ff', '#ff6ac0'][i % 5], GEM).translate(s * (edge(y) + 0.01), 0.07, -y)] })),
+      /* the long spoon */
+      pipe([[-0.56, 0.02, 0.84], [-0.56, 0.0, 0], [-0.56, 0.03, -0.5]], 0.017, '#e8eef4', CHROME),
+      stock(new THREE.SphereGeometry(0.085, 14, 10).scale(0.75, 0.3, 1.25), '#e8eef4', CHROME).translate(-0.56, 0.035, -0.64),
+    ]
+  } },
+  /* petals all the way round, and one enormous flower */
+  'deck-m5': { rim: '#ffb0dc', kick: 1, rough: (y) => Math.abs(Math.sin((y + 1.6) * 4.9)) * 0.095 - 0.03, edge: [[-1.6, 0], [-1.55, 0.2], [-1.42, 0.34], [-1.2, 0.39], [1.2, 0.39], [1.42, 0.34], [1.55, 0.2], [1.6, 0]], trim: ({ top, edge, rail }) => {
+    const sorts = [['#ff5a9a', '#ffe03a'], ['#ffffff', '#ffb01a'], ['#ffb01a', '#a83a0a'], ['#b86aff', '#fff0a0'], ['#ff4a3a', '#ffe03a']]
+    return [
+      ...rail(-1.45, 1.45, 0.018, '#2f9a4a', MATT, 0.06),
+      ...twice((s) => many(9, (i) => { const y = -1.38 + i * 0.345; const near = Math.abs(Math.abs(y) - 1.16) < 0.32; return [...shift(bloom(near ? 0.085 : 0.135, ...sorts[(i + (s > 0 ? 2 : 0)) % 5], 5), s * (edge(y) - (near ? 0.07 : 0.0)), top(y) + 0.005, -y), quill(near ? 0.1 : 0.2, 0.07, 0.012, 0.03, '#3aa84a', LACQUER).rotateY(s > 0 ? -0.7 : Math.PI + 0.7).translate(s * (edge(y) - (near ? 0.12 : 0.02)), 0.08 + kickAt(y), -y + 0.06)] })),
+      /* the big one */
+      ...shift([...many(12, (i) => quill(0.34, 0.15, 0.022, 0.1, '#ffd21a', LACQUER).rotateY(i * 0.5236)), ...many(10, (i) => quill(0.23, 0.12, 0.02, 0.13, '#ff8a1a', LACQUER).rotateY(i * 0.628 + 0.2)), blob(0, 0.05, 0, 0.13, '#5a2a10', MATT, 0.6), ...many(16, (i) => blob(Math.sin(i * 2.4) * 0.028 * Math.sqrt(i), 0.125 - i * 0.002, Math.cos(i * 2.4) * 0.028 * Math.sqrt(i), 0.017, '#a86a20', MATT))].map((g) => g.rotateX(0.45)), 0, top(1.15) + 0.16, -1.2),
+      /* a butterfly rests at the back */
+      rod(0.016, 0.01, 0.2, '#2a1a3a', MATT).rotateX(Math.PI / 2).translate(0, top(1.25) + 0.14, 1.25),
+      ...twice((s) => [quill(0.27, 0.24, 0.01, 0.16, '#4f8aff', LACQUER), quill(0.19, 0.17, 0.01, 0.1, '#8ad0ff', LACQUER).translate(0, 0, 0.13)].map((g) => (s < 0 ? g.scale(-1, 1, 1) : g)).map((g) => { if (s < 0) { const q = g.index.array; for (let i = 0; i < q.length; i += 3) [q[i], q[i + 1]] = [q[i + 1], q[i]] } return g.translate(0, top(1.25) + 0.14, 1.2) })),
+    ]
+  } },
+  /* a war banner: an arrow in front, a deep swallow tail behind, and the golden sun */
+  'deck-m6': { rim: '#ffd24a', kick: 0.9, edge: [[-1.6, 0.46], [0.95, 0.46], [1.2, 0.33], [1.6, 0]], gap: [[-1.6, 0.34], [-1.02, 0]], trim: ({ top, rail }) => [
+    ...rail(-1.56, 1.5, 0.022, '#ffd24a', GOLD),
+    /* the sun rises from the nose */
+    ...shift([stock(new THREE.SphereGeometry(0.13, 20, 12).scale(1, 1, 0.5), '#ffc21a', GOLD), ...many(8, (i) => many(3, (k) => stock(new THREE.ConeGeometry(k === 1 ? 0.032 : 0.022, k === 1 ? 0.19 : 0.13, 4).translate(0, k === 1 ? 0.225 : 0.19, 0).rotateZ(i * 0.7854 + (k - 1) * 0.2), '#ffd24a', GOLD)))].map((g) => g.rotateX(-0.35)), 0, top(1.1) + 0.26, -1.14),
+    block(0.05, 0.16, 0.05, 0, top(1.1) + 0.06, -1.12, '#ffd24a', GOLD),
+    /* three stars */
+    ...[[0, -1.47, 0.085], [-0.34, -0.9, 0.08], [0.34, -0.9, 0.08]].map(([x, z, k]) => flat(starPts(k, 0.42), 0.04, '#ffd24a', GOLD, (g) => g.rotateX(-Math.PI / 2)).translate(x, top(-z) + 0.025, z)),
+    /* two flags in the wind */
+    ...twice((s) => {
+      const cloth = new THREE.BoxGeometry(0.012, 0.22, 0.42, 1, 4, 12).translate(0, 0, 0.21)
+      const p = cloth.attributes.position
+      for (let i = 0; i < p.count; i++) { const z = p.getZ(i); p.setX(i, p.getX(i) + Math.sin(z * 15) * 0.035 * (z / 0.42)); p.setY(i, p.getY(i) * (1 - z * 0.5)) }
+      cloth.computeVertexNormals()
+      return [rod(0.014, 0.018, 0.62, '#ffd24a', GOLD).translate(s * 0.38, top(1.1) + 0.3, 1.02), blob(s * 0.38, top(1.1) + 0.63, 1.02, 0.03, '#ffd24a', GOLD),
+        stock(cloth, '#ffffff', MATT, (x, y, z, c) => c.set(z < 0.1 ? '#ffffff' : y > 0 ? '#0a3fa8' : '#d3142a')).translate(s * 0.38, top(1.1) + 0.48, 1.03)]
+    }),
+  ] },
+  /* a bolt of lightning under its own cloud */
+  'deck-m7': { rim: '#bfe6ff', kick: 0.9, edge: [[-1.6, 0], [-1.3, 0.2], [-0.95, 0.35], [-0.05, 0.41], [0.05, 0.41], [0.95, 0.35], [1.3, 0.2], [1.6, 0]], shift: along([[-1.6, -0.17], [-0.06, 0.1], [0.06, -0.1], [1.6, 0.17]]), trim: ({ top, rail }) => [
+    ...rail(-1.56, 1.56, 0.017, '#9adcff', shineBy(1.5), 0.055),
+    /* the cloud, and what falls out of it */
+    ...[[0, 0.17, -1.16, 0.19], [-0.19, 0.11, -1.1, 0.15], [0.22, 0.12, -1.13, 0.16], [0.1, 0.1, -1.32, 0.14], [-0.08, 0.1, -1.0, 0.13], [0.09, 0.28, -1.1, 0.13], [-0.09, 0.25, -1.2, 0.12]].map(([x, y, z, k], i) => blob(x + 0.06, top(1.15) + y - 0.02, z, k, ['#5a6c80', '#6f8296', '#8a9cb0'][i % 3], MATT, 0.85)),
+    ...twice((s) => [
+      ...[[-0.42, 0.2], [0.3, 0.26]].map(([z, k]) => flat([[0.02, 1], [0.3, 1], [0.12, 0.32], [0.34, 0.32], [-0.14, -1], [0, -0.14], [-0.24, -0.14]].map(([x, y]) => [x * k, y * k]), 0.034, '#ffe86a', shineBy(1.6), (g) => g.rotateX(-Math.PI / 2 + 0.25).rotateZ(-s * 0.5)).translate(s * 0.47, 0.1, z)),
+      ...many(8, (i) => [-0.74, -0.58, -0.12, 0.0, 0.1, 0.56, 0.66, 0.78][i] === 0 ? [] : [lathe([[0, 0.09], [0.012, 0.05], [0.03, 0], [0.022, -0.024], [0, -0.034]], '#7ac8ff', GEM, 10).translate(s * (0.42 + (i % 2) * 0.06), 0.0 - (i % 3) * 0.03, [-0.74, -0.58, -0.12, 0.0, 0.1, 0.56, 0.66, 0.78][i])]),
+    ]),
+    /* a wave thrown up behind */
+    ...many(7, (i) => quill(0.34 - Math.abs(i - 3) * 0.035, 0.09, 0.03, 0.18, i % 2 ? '#5ac0ff' : '#c8eeff', GEM).rotateZ(0.5).rotateY(-Math.PI / 2 + (i - 3) * 0.3).translate(-0.1 + (i - 3) * 0.035, top(1.25), 1.2)),
+  ] },
+  /* a pineapple carrying the whole stall */
+  'deck-m8': { rim: '#f0a020', kick: 0.9, rough: (y) => 0.03 * (1 - 2 * Math.abs(((y * 5) % 1 + 1) % 1 - 0.5)), edge: [...softly([[-1.6, 0], [-1.5, 0.22], [-1.2, 0.39], [-0.7, 0.455], [0, 0.465], [0.6, 0.45], [1, 0.37], [1.25, 0.24]]), [1.6, 0.17]], trim: ({ top, edge }) => [
+    /* the crown of leaves */
+    ...many(11, (i) => quill(0.5 - Math.abs(i - 5) * 0.03, 0.11, 0.016, 0.2 + (i % 2) * 0.12, ['#1f8a3a', '#3aae4a', '#68c84a'][i % 3], LACQUER).rotateZ(0.12 + (i % 3) * 0.16).rotateY(Math.PI / 2 + (i - 5) * 0.19).translate((5 - i) * 0.014, top(1.3) - 0.01, -1.26)),
+    /* eyes of the skin along the edge */
+    ...twice((s) => many(13, (i) => { const y = -1.3 + i * 0.2; return [stock(new THREE.ConeGeometry(0.06, 0.07, 4).rotateZ(-s * Math.PI / 2), i % 2 ? '#e8a01a' : '#c87a10', LACQUER).translate(s * (edge(y) - 0.005), 0.052 + kickAt(y, 0.9), -y)] })),
+    /* a slice of watermelon, a mango and a dragon fruit */
+    ...[[0.2, '#1f8a3a', 0.07], [0.178, '#f4ffe0', 0.076], [0.164, '#f03a4a', 0.082]].map(([k, t, d]) => flat([[-k, 0], ...many(13, (i) => [[-Math.cos((i / 12) * Math.PI) * k, -Math.sin((i / 12) * Math.PI) * k]])], d, t, LACQUER, (g) => g.rotateZ(0.25).rotateY(0.4)).translate(0.13, top(1) + 0.19, -0.98)),
+    ...many(6, (i) => twice((s) => blob(0.13 + (-0.1 + i * 0.04) * Math.cos(0.4) + s * 0.043 * Math.sin(0.4), top(1) + 0.12 - (i % 2) * 0.03 + i * 0.008, -0.98 - (-0.1 + i * 0.04) * Math.sin(0.4) + s * 0.043 * Math.cos(0.4), 0.011, '#1a1210', LACQUER))),
+    stock(new THREE.SphereGeometry(0.12, 18, 12).scale(0.85, 0.8, 1.25).rotateY(0.5), '#ffb41a', LACQUER, (x, y, z, c) => c.lerp(TMP_C.set('#ff5a2a'), clamp(x * 3 + 0.2, 0, 0.6))).translate(-0.18, top(1) + 0.08, -0.98),
+    blob(0.17, top(1.1) + 0.11, 1.05, 0.13, '#f0287a', LACQUER, 1.12),
+    ...many(12, (i) => quill(0.11, 0.05, 0.01, 0.05, i % 3 ? '#ff6aa8' : '#8ad04a', LACQUER).rotateZ(0.5).translate(0.09, 0, 0).rotateY(i * 2.4).translate(0.17, top(1.1) + 0.03 + (i % 4) * 0.045, 1.05)),
+    /* a hand of bananas */
+    ...many(5, (i) => pipe([[0, 0, 0], [0.02, 0.09, 0.1], [0.03, 0.12, 0.23], [0.02, 0.09, 0.34]], 0.038, '#ffdc2a', LACQUER).rotateY((i - 2) * 0.24).translate(-0.17, top(1.1) + 0.01, 0.95)),
+    rod(0.03, 0.045, 0.08, '#6a5a1a', MATT).translate(-0.17, top(1.1) + 0.03, 0.94),
+  ] },
+  /* the moon between two horns, ripe rice behind */
+  'deck-m9': { rim: '#ffe9a0', kick: 1, edge: [[-1.6, 0], [-1.45, 0.16], [-1.15, 0.32], [-0.7, 0.42], [0, 0.45], [0.8, 0.46], [1.15, 0.47], [1.35, 0.44], [1.5, 0.34], [1.6, 0.2]], gap: softly([[0.88, 0], [0.93, 0.12], [1.05, 0.24], [1.2, 0.305], [1.35, 0.305], [1.5, 0.25], [1.6, 0.18]]), trim: ({ top, rail }) => [
+    ...rail(-1.5, 1.55, 0.022, '#ffd86a', GOLD),
+    blob(0, 0.2, -1.24, 0.225, '#fff0b0', shineBy(1.0)),
+    ...[[0.09, 0.36, -1.13, 0.05], [-0.1, 0.38, -1.27, 0.035], [0.02, 0.41, -1.2, 0.028], [-0.14, 0.31, -1.1, 0.045], [0.12, 0.33, -1.36, 0.04]].map(([x, y, z, k]) => blob(x, y, z, k, '#dcb860', shineBy(0.5), 0.5)),
+    /* sheaves */
+    ...many(13, (i) => { const a = (i - 6) * 0.13; const h = 0.5 - Math.abs(i - 6) * 0.018; const q = (t) => [Math.sin(a) * h * t * 1.3 + (i - 6) * 0.014, top(1.15) + h * t * (1.2 - t * 0.45), 1.08 + t * t * 0.36 + (i % 2) * 0.05]; return [pipe([q(0), q(0.4), q(0.75), q(1)], 0.009, '#d8a83a', MATT), ...many(7, (k) => { const [x, y, z] = q(0.64 + k * 0.06); return blob(x + (k % 2 ? 0.02 : -0.02), y - 0.008, z, 0.024, k % 3 ? '#ffcf4a' : '#e8a82a', LACQUER, 1.5) })] }),
+    stock(new THREE.TorusGeometry(0.1, 0.028, 8, 18).rotateX(Math.PI / 2).scale(1.15, 1, 0.8), '#c83a2a', MATT).translate(0, top(1.15) + 0.1, 1.11),
+    /* fireflies keep the riders company */
+    ...twice((s) => many(7, (i) => blob(s * (0.47 + (i % 2) * 0.05), 0.06 + (i % 3) * 0.045, -0.7 + i * 0.22, 0.022, '#eaff7a', shineBy(1.9)))),
+  ] },
+  /* a coffin with wings */
+  'deck-m10': { rim: '#7a3ab0', kick: 0.8, edge: [[-1.56, 0.22], [0.72, 0.47], [1.56, 0.26]], trim: ({ top, rail }) => [
+    ...rail(-1.54, 1.54, 0.022, '#c8a8e8', CHROME, 0.08),
+    /* leather stretched between fingers of bone */
+    ...twice((s) => [
+      flat([[0, 0.52], [0.16, 0.62], [0.4, 0.72], [0.33, 0.42], [0.43, 0.2], [0.29, 0.06], [0.34, -0.2], [0.17, -0.22], [0, -0.5]].map(([x, y]) => [x * s, y]), 0.02, '#3a1452', LACQUER, (g) => g.rotateX(-Math.PI / 2).rotateZ(s * 0.3)).translate(s * 0.38, 0.05, 0.02),
+      ...[[0.4, 0.72], [0.43, 0.2], [0.34, -0.2]].map(([x, y]) => pipe([[0, 0, -0.44], [x * 0.5, 0.015, -y * 0.6 - 0.14], [x, 0, -y]].map(([a, b, c]) => [a * s, b + 0.012, c]), 0.016, '#8a5ab8', LACQUER).rotateZ(s * 0.3).translate(s * 0.38, 0.055, 0.02)),
+    ]),
+    /* the lantern */
+    ...many(8, (i) => stock(new THREE.SphereGeometry(0.14, 12, 10).scale(0.62, 1, 0.62).translate(0.1, 0, 0).rotateY(i * 0.785), i % 2 ? '#ff8a1f' : '#f0700f', LACQUER).translate(0, top(1.2) + 0.14, -1.2)),
+    pipe([[0, 0.26, 0], [0.015, 0.33, 0], [0.06, 0.37, 0.02]], 0.024, '#4a7a2a', MATT).translate(0, top(1.2), -1.2),
+    ...twice((f) => [
+      ...twice((s) => flat([[-0.045, -0.02], [0.045, -0.035], [0.02, 0.05]].map(([x, y]) => [x * s, y]), 0.03, '#ffe85a', shineBy(1.9), (g) => g).translate(s * 0.07, top(1.2) + 0.18, -1.2 + f * 0.17)),
+      flat([[-0.1, 0.03], [-0.05, 0.005], [-0.025, 0.03], [0.02, 0], [0.05, 0.028], [0.1, 0.03], [0.05, -0.05], [-0.05, -0.05]], 0.03, '#ffe85a', shineBy(1.9), (g) => g).translate(0, top(1.2) + 0.1, -1.2 + f * 0.17),
+    ]),
+    /* candles on the lid */
+    ...[[-0.13, 0.15], [0.02, 0.25], [0.15, 0.11]].flatMap(([x, h], i) => [rod(0.045, 0.05, h, '#f4ead0', LACQUER).translate(x, top(1.2) + h / 2, 1.18 + (i % 2) * 0.1), ...many(4, (k) => blob(x + Math.sin(k * 1.6) * 0.045, top(1.2) + h - 0.015 - (k % 2) * 0.03, 1.18 + (i % 2) * 0.1 + Math.cos(k * 1.6) * 0.045, 0.017, '#f4ead0', LACQUER, 1.8)), lathe([[0, 0], [0.024, 0.025], [0.018, 0.06], [0, 0.11]], '#ffb03a', shineBy(2), 10).translate(x, top(1.2) + h + 0.01, 1.18 + (i % 2) * 0.1)]),
+  ] },
+  /* a falling star with a planet in tow */
+  'deck-m11': { rim: '#9ad8ff', kick: 1, edge: [[-1.6, 0.46], [-1.45, 0.42], [-1.1, 0.37], [-0.6, 0.4], [0, 0.4], [0.62, 0.4], [0.82, 0.33], [0.98, 0.46], [1.03, 0.47], [1.16, 0.28], [1.32, 0.3], [1.45, 0.28], [1.34, 0.14], [1.6, 0]].sort((a, b) => a[0] - b[0]), gap: [[-1.6, 0.34], [-1.3, 0.2], [-0.84, 0]], trim: ({ top, rail }) => [
+    ...rail(-1.56, 0.7, 0.018, '#9ad8ff', shineBy(1.7)),
+    /* the burning head */
+    stock(new THREE.IcosahedronGeometry(0.19, 0), '#ffb84a', shineBy(0.9)).translate(0, top(1.15) + 0.2, -1.14),
+    ...many(9, (i) => stock(new THREE.DodecahedronGeometry(0.085 + (i % 3) * 0.014).translate(0.135, 0, 0).rotateZ(((i * 5) % 7) * 0.42 - 1.2).rotateY(i * 2.4), i % 2 ? '#3a2f4a' : '#52456a', ROCK).translate(0, top(1.15) + 0.2, -1.14)),
+    stock(new THREE.TorusGeometry(0.34, 0.016, 8, 40).rotateX(Math.PI / 2 - 0.42).rotateZ(0.3), '#ffe08a', shineBy(1.5)).translate(0, top(1.15) + 0.2, -1.14),
+    stock(new THREE.TorusGeometry(0.29, 0.009, 6, 40).rotateX(Math.PI / 2 - 0.42).rotateZ(0.3), '#8ad0ff', shineBy(1.6)).translate(0, top(1.15) + 0.2, -1.14),
+    /* the tail streams up from both prongs */
+    ...twice((s) => many(4, (i) => pipe([[s * (0.3 + i * 0.03), top(1.1), 1.02], [s * (0.34 + i * 0.03), top(1.1) + 0.05 + i * 0.05, 1.28], [s * (0.4 + i * 0.02), top(1.1) + 0.1 + i * 0.11, 1.56 + i * 0.05]], 0.022 - i * 0.003, ['#ffffff', '#9ad8ff', '#6a8aff', '#ffe08a'][i], shineBy(1.6)))),
+    ...twice((s) => many(3, (i) => plate(starPts(0.07 - i * 0.012, 0.42), 0.025, i % 2 ? '#ffffff' : '#ffe08a', shineBy(1.6)).rotateY(s * 0.5).translate(s * (0.5 + (i % 2) * 0.06), 0.09 + i * 0.03, -0.5 + i * 0.46))),
+    /* a small planet */
+    stock(new THREE.SphereGeometry(0.11, 18, 14), '#8a6aff', LACQUER, (x, y, z, c) => c.set(Math.sin(y * 70) > 0.1 ? '#8a6aff' : '#ff9ad8')).translate(0, top(0.9) + 0.17, 0.98),
+    stock(new THREE.RingGeometry(0.14, 0.2, 30).rotateX(-Math.PI / 2 + 0.4), '#ffe0a0', shineBy(0.5)).translate(0, top(0.9) + 0.17, 0.98),
+    stock(new THREE.RingGeometry(0.14, 0.2, 30).rotateX(Math.PI / 2 + 0.4), '#ffe0a0', shineBy(0.5)).translate(0, top(0.9) + 0.165, 0.98),
+    rod(0.012, 0.018, 0.1, '#9ad8ff', CHROME).translate(0, top(0.9) + 0.03, 0.98),
+  ] },
+  /* the lantern of a long Christmas: a star in front, two tassels behind */
+  'deck-m12': { rim: '#ffd23a', kick: 0.8, edge: [[-1.5, 0.3], [-1.38, 0.43], [-1.2, 0.36], [-0.9, 0.42], [0.66, 0.42], [0.84, 0.28], [0.98, 0.36], [1.22, 0.47], [1.26, 0.47], [1.3, 0.15], [1.6, 0]], gap: [[-1.5, 0.1], [-1.2, 0]], trim: ({ top, edge }) => [
+    /* three stars of capiz shell, one in front of the other */
+    ...shift([
+      plate(starPts(0.36, 0.44), 0.05, '#fff0b0', shineBy(0.9)), plate(starPts(0.3, 0.44), 0.075, '#ff3a4a', shineBy(1.0)), plate(starPts(0.215, 0.44), 0.1, '#3ad06a', shineBy(1.0)), plate(starPts(0.13, 0.44), 0.125, '#ffd23a', shineBy(1.3)),
+      stock(new THREE.TorusGeometry(0.37, 0.016, 8, 44), '#ffd24a', GOLD),
+      ...many(20, (i) => blob(Math.sin(i * 0.314) * 0.37, Math.cos(i * 0.314) * 0.37, 0, 0.026, NIGHT[i % 5], shineBy(1.9))),
+    ].map((g) => g.rotateX(-0.3)), 0, top(1.15) + 0.35, -1.12),
+    /* a string of lamps */
+    ...twice((s) => many(17, (i) => { const y = -1.3 + i * 0.125; return [blob(s * edge(y), 0.06 + kickAt(y, 0.8), -y, 0.034, NIGHT[(i + (s > 0 ? 2 : 0)) % 5], shineBy(1.7), 1.15)] })),
+    /* tassels of cut paper */
+    ...twice((s) => [blob(s * 0.25, 0.2, 1.5, 0.06, '#ffd24a', GOLD), ...many(11, (i) => pipe([[s * 0.25, 0.2, 1.52], [s * 0.25 + Math.cos(i * 0.571) * 0.07, 0.17 + Math.sin(i * 0.571) * 0.05, 1.62], [s * 0.25 + Math.cos(i * 0.571) * 0.1, 0.09 + Math.sin(i * 0.571) * 0.07, 1.78]], 0.013, ['#ff3a4a', '#ffffff', '#3ad06a', '#ffd23a'][i % 4], LACQUER, false, 5))]),
+    /* holly */
+    ...twice((s) => [quill(0.24, 0.12, 0.014, 0.05, '#1f8a3a', LACQUER).rotateY(s > 0 ? 0.5 : Math.PI - 0.5), quill(0.22, 0.11, 0.014, 0.05, '#2faa4a', LACQUER).rotateY(s > 0 ? -0.5 : Math.PI + 0.5)].map((g) => g.translate(0, top(1) + 0.02, 1.0))),
+    ...many(3, (i) => blob(Math.sin(i * 2.1) * 0.05, top(1) + 0.05, 1.0 + Math.cos(i * 2.1) * 0.05, 0.045, '#e0142a', GEM)),
+  ] },
+}
+const FORMED = {}
+const deckForm = (id) => (FORMED[id] ??= (() => {
+  const f = DECK_FORMS[id]
+  const wide = along(f.soft ? softly(f.edge) : f.edge)
+  const gap = f.gap ? along(f.gap) : () => 0
+  const from = f.edge[0][0]
+  const to = f.edge.at(-1)[0]
+  const edge = (y) => {
+    const x = wide(y) + (f.rough ? f.rough(y) * Math.min(1, wide(y) * 4) : 0)
+    /* the tyres turn beside the deck */
+    return Math.max(gap(y), Math.abs(Math.abs(y) - 1.16) < 0.32 ? Math.min(x, 0.47) : x)
+  }
+  const ys = [...many(97, (i) => [lerp(from, to, i / 96)]), ...(f.soft ? [] : f.edge), ...(f.gap && f.gap.length < 20 ? f.gap : [])].map((y) => (Array.isArray(y) ? y[0] : y)).filter((y) => y >= from && y <= to).sort((a, b) => a - b)
+  const rows = ys.filter((y, i) => !i || y - ys[i - 1] > 1e-4).map((y) => [y, gap(y), edge(y)])
+  const move = f.shift || (() => 0)
+  const rail = (a, b, r, color, s, high = 0.052) => twice((k) => pipe(many(27, (i) => { const y = lerp(a, b, i / 26); return [[move(y) + k * (edge(y) + 0.004), high + kickAt(y, f.kick), -y]] }), r, color, s, false, 78))
+  rail.edge = edge
+  const trim = mergeGeometries(f.trim({ top: (y) => 0.087 + kickAt(y, f.kick), edge, rail }).map((g) => (g.index ? g : g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)))))
+  trim.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(trim.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 7)), 2))
+  return { deck: deckMesh(rows, Math.max(...rows.map((r) => r[2])), f.kick, move), trim }
+})())
+
+/* Artwork is drawn when somebody first looks at it; only the last few stay in memory. */
+const DECK_ART = new Map()
+function deckArt(id, keep) {
+  let art = DECK_ART.get(id)
+  if (!art) {
+    const deck = DECKS[id]
+    art = { map: boardArt({ id }, deck), light: deck.light ? canvasTexture(512, 1024, (c, w, h) => {
+      c.fillStyle = '#000'
+      c.fillRect(0, 0, w, h)
+      for (const [x, top] of [[0, true], [532, false]]) {
+        c.save()
+        c.scale(0.5, 0.5)
+        c.beginPath()
+        c.rect(x + 30, 0, 432, 2048)
+        c.clip()
+        c.translate(x, 0)
+        deck.light(c, seeded(5), top)
+        /* the pads under the feet stay dark */
+        c.fillStyle = '#000'
+        if (top) for (const y of [584, 1164]) c.fillRect(52, y, 388, 300)
+        c.restore()
+      }
+    }) : null }
+  }
+  DECK_ART.delete(id)
+  DECK_ART.set(id, art)
+  for (const [old, a] of DECK_ART) {
+    if (DECK_ART.size <= 4) break
+    if (old === id || old === keep) continue
+    a.map.dispose()
+    a.light?.dispose()
+    DECK_ART.delete(old)
+  }
+  return art
 }
 
 const mix = (s, hex, t) => s.col.lerp(TMP_C.set(hex), clamp(t, 0, 1))
@@ -2801,6 +3633,7 @@ function cap({ dome: [cy, cz, rx, ry, rz], rim, slope, ears, hole, way = 1, peak
   }
   const dark = new THREE.Color(brim).multiplyScalar(0.4)
   parts.push(stock(sheet(0.007), brim, FABRIC), stock(sheet(-0.007), `#${dark.getHexString()}`, FABRIC))
+  for (const g of parts) g.userData.tag = 2
   return parts
 }
 
@@ -3554,6 +4387,7 @@ function sculptAnimal(def) {
       /* a flyer's harness, and a long silk scarf in the colours of the flag */
       sculpt({ prims: shell, cell: 0.021, grow: 0.016, color: '#2a1a10', surface: FABRIC, clip: (x, y) => Math.max(Math.min(Math.abs(Math.abs(x) - 0.12 - (0.62 - y) * 0.1) - 0.02, Math.abs(y - 0.27) - 0.022), 0.24 - y, y - 0.76),
         paint: (x, y, z, s) => { mix(s, '#e8b93a', smooth(0.012, 0.007, Math.abs(y - 0.27)) * 0.8); if (z > 0.1 && Math.abs(x) < 0.045 && Math.abs(y - 0.27) < 0.03) mix(s, '#e8b93a', 1) } }),
+      Object.assign(sculpt({ prims: shell, cell: 0.024, grow: 0.026, color: '#ffffff', surface: FABRIC, disp: folds, clip: (x, y) => Math.max(0.17 - y, y - 0.68 - Math.abs(x) * 0.1) }), { userData: { tag: 3 } }),
       sculpt({ prims: [limb([0, 0.7, 0.01], [0, 0.75, 0.02], 0.158, 0.15)], cell: 0.021, grow: 0.05, color: '#0a3fa8', surface: FABRIC, disp: folds, clip: (x, y, z) => Math.abs(y - 0.735 + z * 0.24) - 0.062, paint: (x, y, z, s) => { mix(s, '#ffffff', smooth(0.022, 0.018, Math.abs(y - 0.735 + z * 0.24))); mix(s, '#d3142a', smooth(-0.018, -0.022, y - 0.735 + z * 0.24)) } }),
       sculpt({ prims: [limb([0.1, 0.72, -0.16], [0.14, 0.42, -0.27], 0.05, 0.062), limb([0.14, 0.42, -0.27], [0.12, 0.2, -0.3], 0.062, 0.07)].map((q) => ({ ...q, k: 0.02 })), cell: 0.02, color: '#0a3fa8', surface: FABRIC, disp: folds, clip: (x, y, z) => Math.abs(z + 0.17 + (0.72 - y) * 0.27) - 0.014, paint: (x, y, z, s) => { const u = x - 0.1 - (0.72 - y) * 0.1; mix(s, '#ffffff', smooth(0.021, 0.017, Math.abs(u))); mix(s, '#d3142a', smooth(0.017, 0.021, u)); mix(s, '#ffd21a', smooth(0.22, 0.2, y)) } }),
     ], [
@@ -3968,7 +4802,11 @@ function animalParts(def) {
   const solid = []
   const coat = []
   for (const [name, { gear, fur }] of Object.entries(J)) {
-    for (const g of gear) solid.push(rigPart(name, g, dims, at))
+    for (const g of gear) {
+      if (name === 'torso' && !g.userData.tag && [1, 2, 0].includes(g.attributes.aMat.getZ(0)) && (g.attributes.aMat.getZ(0) || g.attributes.aMat.getW(0) > 0.5)) g.userData.tag = 1
+      if (g.userData.tag & 1) g.userData.bare = g.attributes.color.array.slice()
+      solid.push(rigPart(name, g, dims, at))
+    }
     for (const g of fur) {
       rigPart(name, g, dims, at)
       const under = g.clone()
@@ -3979,9 +4817,56 @@ function animalParts(def) {
     }
   }
   occlude(solid, coat)
+  /* outfits replace the colour of the cloth, so the shade in its folds is kept apart */
+  let back = null
+  for (const g of solid) {
+    const { tag = 0, bare } = g.userData
+    const c = g.attributes.color.array
+    const p = g.attributes.position
+    g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(p.count * 2).map((_, i) => (i % 2 ? (bare ? Math.max(...[0, 1, 2].map((k) => c[((i - 1) / 2) * 3 + k] / Math.max(1e-4, bare[((i - 1) / 2) * 3 + k]))) : 1) : tag)), 2))
+    if (tag & 1) for (let i = 0; i < p.count; i++) {
+      if (Math.abs(p.getX(i)) > 0.2) continue
+      const row = Math.floor((p.getY(i) - dims.hipY) * 20)
+      back ??= []
+      back[row] = Math.min(back[row] ?? 0, p.getZ(i))
+    }
+  }
   const z = dims.spread * dims.scale
+  const cape = capeFor(dims, at, back)
   const straps = mergeGeometries([...footStrap(-z, def.accent), ...footStrap(z, def.accent), ...truck(-AXLE_Z, def.accent), ...truck(AXLE_Z, def.accent)])
-  return (SCULPTED[def.id] = { dims, at, solid: mergeGeometries(solid), coat: coat.length ? mergeGeometries(coat) : null, art: boardArt(def), straps, wheels: wheelPair(def.accent) })
+  return (SCULPTED[def.id] = { dims, at, cape, solid: mergeGeometries(solid), coat: coat.length ? mergeGeometries(coat) : null, art: boardArt(def), straps, wheels: wheelPair(def.accent) })
+}
+
+/* A cape cut to fit: it hangs from the shoulders and follows the back down to the tail. */
+function capeFor(dims, at, back = []) {
+  const [U, V] = [10, 12]
+  const [top, low] = [dims.headY - 0.23, -0.1]
+  const pos = []
+  const tag = []
+  const idx = []
+  let deep = 0
+  for (let j = 0; j <= V; j++) {
+    const t = j / V
+    const y = lerp(top, low, t)
+    for (let q = 0; q < 3; q++) deep = Math.min(deep, back[Math.floor(y * 20) + q - 1] ?? 0)
+    const wide = lerp(dims.shoulder[0] * 0.92, dims.shoulder[0] * 1.35, Math.pow(t, 0.8))
+    for (let i = 0; i <= U; i++) {
+      const u = (i / U) * 2 - 1
+      const fold = Math.cos(u * Math.PI * 3) * 0.022 * t
+      pos.push(u * wide - at.chest[0], y + dims.hipY - at.chest[1] - u * u * 0.03 * (1 - t), deep - 0.035 + u * u * lerp(0.15, 0.05, t) + fold - 0.05 * t - at.chest[2])
+      tag.push(4 + (Math.abs(u) > 0.93 ? 0.95 : 0), t)
+      if (i && j) { const n = j * (U + 1) + i; idx.push(n - U - 2, n - U - 1, n - 1, n - U - 1, n, n - 1) }
+    }
+  }
+  const sheet = (flip) => {
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos.map((v, i) => (i % 3 === 2 && !flip ? v - 0.008 : v)), 3))
+    g.setIndex(flip ? idx.toReversed() : idx)
+    g.computeVertexNormals()
+    stock(g, '#ffffff', FABRIC)
+    return g.setAttribute('aTag', new THREE.Float32BufferAttribute(tag, 2))
+  }
+  return mergeGeometries([sheet(false), sheet(true)])
 }
 
 /* the cheetah at full stretch: long golden streaks rushing past its flanks */
@@ -4198,6 +5083,45 @@ function showSpirit(rig, k, time, camera, menu) {
   }
 }
 
+/* where a hat sits: height and depth of its rim above the root of the head, its radius, and how far it tips forward */
+const HAT_AT = {
+  dash: [0.2, -0.03, 0.15, -0.1], rusty: [0.3, -0.04, 0.245, -0.12], blaze: [0.215, -0.05, 0.16, -0.12], tank: [0.2, -0.05, 0.215, -0.1], coby: [0.225, -0.03, 0.18, -0.12],
+  croc: [0.2, -0.03, 0.17, -0.1], eagle: [0.235, -0.01, 0.14, -0.05], tamaraw: [0.22, -0.02, 0.17, -0.1], chameleon: [0.24, -0.06, 0.18, -0.2],
+}
+/* Puts on what is asked for and takes off the rest: { board, hat, fit, wheels }. */
+function dressRig(rig, look, keep) {
+  rig.axles.forEach((a) => { a.geometry = wheelsOf(rig.def, look.wheels) })
+  const fit = FITS.indexOf(look.fit) + 1
+  rig.wear.fit.value = fit
+  rig.cape.visible = fit > 4
+  rig.wear.hat.value = look.hat && look.hat !== 'hat-sun' ? 1 : 0
+  if (rig.hat.userData.id !== look.hat) {
+    rig.hat.clear()
+    rig.hat.userData = { id: look.hat }
+    const made = look.hat && hatParts(look.hat)
+    rig.hat.visible = !!made
+    if (made) {
+      for (const g of [made.still, made.moving]) if (g) {
+        const m = new THREE.Mesh(g, rig.gear)
+        m.castShadow = true
+        rig.hat.add(m)
+      }
+      rig.hat.userData.turn = made.turn
+    }
+  }
+  const form = look.board ? deckForm(look.board) : null
+  rig.deck.geometry = form ? form.deck : BOARDS[rig.def.id]
+  rig.trim.visible = !!form
+  if (form) rig.trim.geometry = form.trim
+  const art = look.board ? deckArt(look.board, keep) : { map: animalParts(rig.def).art, light: null }
+  if (rig.paint.map === art.map) return
+  if (!rig.paint.emissiveMap !== !art.light) rig.paint.needsUpdate = true
+  rig.paint.map = art.map
+  rig.paint.emissiveMap = art.light
+  rig.paint.emissive.set(art.light ? '#ffffff' : '#000000')
+  rig.paint.emissiveIntensity = 1.15
+}
+
 function buildAnimal(def) {
   const { dims, at, solid, coat, art, straps, wheels } = animalParts(def)
   const root = new THREE.Group()
@@ -4236,8 +5160,11 @@ function buildAnimal(def) {
   const flex = { value: new THREE.Vector2() }
   const spots = def.id === 'dash' ? dims.hipY + 0.86 : 0
   const morph = { value: new THREE.Vector3() }
-  const gear = gearMaterial(dust, spots, def.id, morph)
-  const fur = coatMaterial(dust, spots)
+  const wear = { fit: { value: 0 }, hat: { value: 0 }, flex, grey: { value: 0 } }
+  const gear = gearMaterial(dust, spots, def.id, morph, wear)
+  const fur = coatMaterial(dust, spots, wear.grey)
+  /* a board from the shop keeps its colours */
+  wear.deck = { value: 0 }
   const skin = (geo, mat) => {
     const m = new THREE.SkinnedMesh(geo, mat)
     m.bind(skeleton, new THREE.Matrix4())
@@ -4260,12 +5187,16 @@ function buildAnimal(def) {
 
   const paint = new THREE.MeshStandardMaterial({ map: art, roughness: 0.22, metalness: 0.1, envMap: GEAR.envMap, envMapIntensity: 0.7 })
   paint.onBeforeCompile = (sh) => {
+    drain(sh, wear.deck)
     sh.uniforms.uFlex = flex
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nuniform vec2 uFlex;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n{ float tip = max(abs(position.z)-.3, 0.); transformed.y += (position.z < 0. ? uFlex.x : uFlex.y)*tip*tip; }')
   }
   const deck = new THREE.Mesh(BOARDS[def.id], paint)
+  /* everything that stands out from a board of the Gold Shop */
+  const trim = new THREE.Mesh(straps, gear)
+  trim.visible = false
   const buckles = new THREE.Mesh(straps, gear)
   const axles = [-1, 1].map((end) => {
     const m = new THREE.Mesh(wheels, gear)
@@ -4273,12 +5204,23 @@ function buildAnimal(def) {
     m.rotation.order = 'ZYX'
     return m
   })
-  for (const m of [deck, buckles, ...axles]) {
+  for (const m of [deck, trim, buckles, ...axles]) {
     m.castShadow = m.receiveShadow = true
     board.add(m)
   }
 
-  const rig = { root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, bone, dust, flex, morph, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
+  const cape = new THREE.Mesh(animalParts(def).cape, gear)
+  cape.castShadow = true
+  cape.visible = false
+  bone.chest.add(cape)
+  const hat = new THREE.Group()
+  hat.visible = false
+  const [hy, hz, hw, tip] = HAT_AT[def.id]
+  hat.position.set(0, hy, hz)
+  hat.rotation.x = tip
+  hat.scale.setScalar(hw)
+  bone.head.add(hat)
+  const rig = { deck, trim, wear, cape, hat, gear, paint, root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, bone, dust, flex, morph, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
   rig.reach = (dims.hipY + dims.shoulder[1] + dims.elbow + dims.wrist) * dims.scale
   rig.detail = (dist, cap) => {
     if (!pelt) return
@@ -4784,6 +5726,14 @@ function hangFoot(v, id, move, sg, dims, t) {
 
 /* Pose a rig from a plain state object. */
 function poseRig(rig, st) {
+  if (rig.hat.visible || rig.cape.visible) {
+    WEAR_TIME.value = st.time
+    if (rig.hat.userData.turn) rig.hat.userData.turn(rig.hat.children.at(-1), st.time)
+    /* what melts away takes its hat along */
+    const gone = rig.morph.value.y > 0.4
+    rig.hat.position.y = HAT_AT[rig.def.id][0] + (gone ? -99 : 0)
+    rig.cape.position.y = gone ? -99 : 0
+  }
   let clasp = 0
   const { char, board, axles, pivot, tilt, inner, dims, bone, now, want, rate, def } = rig
   const {
@@ -6383,12 +7333,324 @@ function coinMesh() {
   return m
 }
 
-/* wheels with another colour of rim, cut once and then shared */
+/* Every set of wheels in the Gold Shop is built in its own way. A wheel lies around the y axis here, about 0.285 in radius
+   and 0.24 wide, and is then stood up; you can see right through between the spokes. */
+const band = (pts, color, s, n = 30, shade) => stock(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n), color, s, shade)
+const hoop = (r, w, y, color, s, n = 32) => stock(new THREE.TorusGeometry(r, w, 7, n).rotateX(Math.PI / 2).translate(0, y, 0), color, s)
+const disc = (r0, r1, h, y, color, s, n = 24) => rod(r0, r1, h, color, s, n).translate(0, y, 0)
+const ring = (n, make) => many(n, (i) => [make(i)].flat().map((g) => g.rotateY((i / n) * TAU)))
+/* a flat spoke cut from a sheet, drawn with its foot at the hub and its tip along +x */
+const spoke = (pts, deep, color, s, y = 0) => flat(pts, deep, color, s, (g) => g.rotateX(-Math.PI / 2).translate(0, y, 0))
+/* an open tyre: outer face, side walls and the inside of the rim */
+const tyreOf = (inner, r, half, color = '#23211f', s = RUBBER) => band([[inner, -half * 0.86], [inner + (r - inner) * 0.45, -half], [r * 0.95, -half * 0.84], [r, -half * 0.45], [r, half * 0.45], [r * 0.95, half * 0.84], [inner + (r - inner) * 0.45, half], [inner, half * 0.86], [inner, -half * 0.86]], color, s)
+const WHEELS = {
+  /* five licks of fire for spokes, and a tread of arrows */
+  'rims-lava': () => [
+    tyreOf(0.18, 0.258, 0.115),
+    ...ring(14, (i) => [-1, 1].map((k) => stock(new THREE.BoxGeometry(0.036, 0.13, 0.04).rotateX(k * 0.62).translate(0.264, k * 0.052, 0), '#35302c', RUBBER))),
+    ...twice((k) => [hoop(0.184, 0.014, k * 0.1, '#ff7a1a', shineBy(0.9)), disc(0.03, 0.06, 0.05, k * 0.1, '#ffd23a', GOLD, 16)]),
+    ...ring(6, () => twice((k) => [spoke([[0.02, -0.035], [0.08, -0.06], [0.125, -0.05], [0.186, -0.012], [0.15, 0.0], [0.17, 0.045], [0.12, 0.025], [0.09, 0.055], [0.02, 0.035]], 0.02, '#ff3a10', shineBy(0.6), k * 0.082), spoke([[0.03, -0.014], [0.08, -0.03], [0.14, -0.014], [0.1, 0.012], [0.03, 0.014]], 0.026, '#ffc23a', shineBy(1.1), k * 0.082)])),
+  ],
+  /* the helm of a ship, rope around the side walls */
+  'rims-sea': () => [
+    tyreOf(0.17, 0.256, 0.112, '#1b2a33'),
+    ...many(30, (i) => { const a = (i / 30) * TAU; return stock(new THREE.BoxGeometry(0.034, 0.05, 0.036), i % 2 ? '#24404c' : '#2f5664', RUBBER).translate(0.264, Math.sin(a * 5) * 0.07, 0).rotateY(a) }),
+    ...twice((k) => [
+      hoop(0.165, 0.021, k * 0.098, '#19a8d8', LACQUER), hoop(0.095, 0.013, k * 0.098, '#ffd24a', GOLD),
+      ...many(26, (i) => stock(new THREE.SphereGeometry(0.019, 7, 5).scale(0.8, 0.7, 1.4).rotateX(0.5), '#e8d8b0', MATT).translate(0.222, k * 0.116, 0).rotateY((i / 26) * TAU)),
+      ...ring(8, () => [rod(0.011, 0.015, 0.16, '#2fe0ff', LACQUER, 8).rotateZ(Math.PI / 2).translate(0.09, k * 0.098, 0), stock(new THREE.SphereGeometry(0.022, 8, 6), '#d8f8ff', LACQUER).translate(0.125, k * 0.098, 0)]),
+      disc(0.035, 0.05, 0.05, k * 0.106, '#ffd24a', GOLD, 16),
+    ]),
+  ],
+  /* a fat doughnut with ube icing and sprinkles */
+  'rims-ube': () => [
+    stock(new THREE.TorusGeometry(0.175, 0.11, 18, 44).rotateX(Math.PI / 2), '#c98a4a', [0.75, 0, 0, 0]),
+    ...twice((k) => {
+      const g = new THREE.TorusGeometry(0.175, 0.118, 14, 60, TAU).rotateX(Math.PI / 2)
+      const p = g.attributes.position
+      /* the icing runs down in waves, whatever lies below it stays inside the dough */
+      for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)]; const a = Math.atan2(z, x); const r = Math.hypot(x, z); if (y * k < 0.03 + 0.024 * Math.sin(a * 9) + 0.012 * Math.sin(a * 4)) { const q = 0.175 + (r - 0.175) * 0.8; p.setXYZ(i, Math.cos(a) * q, y * 0.8, Math.sin(a) * q) } }
+      g.computeVertexNormals()
+      return [stock(g, '#8a3ff0', [0.16, 0.05, 0, 0.14]), ...many(34, (i) => { const a = i * 2.4; const t = 0.25 + ((i * 0.618) % 1) * 2.1; return rod(0.011, 0.011, 0.044, ['#ffffff', '#ffd23a', '#ff6ab0', '#4fe0c8'][i % 4], LACQUER, 6).rotateX(Math.PI / 2).rotateY(i * 1.7).translate(0.175 + Math.cos(t) * 0.121, k * Math.sin(t) * 0.121, 0).rotateY(a) }), hoop(0.062, 0.016, k * 0.05, '#fff0d0', LACQUER), disc(0.04, 0.05, 0.05, k * 0.055, '#ffd23a', GOLD, 14)]
+    }),
+    ...ring(5, () => rod(0.016, 0.016, 0.06, '#fff0d0', LACQUER, 8).rotateZ(Math.PI / 2).translate(0.05, 0, 0)),
+  ],
+  /* an old roadster: crossed wire spokes, a white wall and a winged nut */
+  'rims-gold': () => [
+    tyreOf(0.196, 0.272, 0.1, '#201d1b'),
+    ...[-0.05, 0, 0.05].map((y) => hoop(0.272, 0.012, y, '#35312d', RUBBER)),
+    ...twice((k) => [
+      band([[0.212, k * 0.092], [0.226, k * 0.106], [0.25, k * 0.096]], '#fff6e4', LACQUER), band([[0.25, k * 0.096], [0.226, k * 0.106], [0.212, k * 0.092]], '#fff6e4', LACQUER),
+      hoop(0.198, 0.017, k * 0.092, '#ffc21a', GOLD, 40),
+      ...ring(16, (i) => rod(0.0055, 0.0055, 0.2, '#ffd24a', GOLD, 5).rotateZ(Math.PI / 2).rotateY(i % 2 ? 0.55 : -0.55).translate(0.1, k * 0.05, i % 2 ? 0.045 : -0.045).rotateZ(k * 0.2)),
+      disc(0.045, 0.045, 0.06, k * 0.09, '#ffc21a', GOLD, 18),
+      ...ring(3, () => stock(new THREE.BoxGeometry(0.085, 0.03, 0.03).rotateZ(k * 0.3).translate(0.05, k * 0.125, 0), '#ffe08a', GOLD)),
+      blob(0, k * 0.125, 0, 0.03, '#d3142a', GEM),
+    ]),
+  ],
+  /* a lollipop: one thick twisted disc with gumballs set into its rim */
+  'tire-candy': () => {
+    const twist = (x, y, z, c) => { const a = Math.atan2(z, x) * 5 + Math.hypot(x, z) * 26; c.set('#ff3f96').lerp(TMP_C.set('#fff6fa'), smooth(-0.3, 0.3, Math.sin(a))) }
+    const side = many(15, (i) => { const a = (i / 14) * Math.PI / 2; return [[0.25 * Math.sin(a) ** 0.9, 0.115 * Math.cos(a) ** 0.55]] })
+    return [
+      band([...side.map(([x, y]) => [x, -y]), ...side.slice(0, -1).reverse()], '#ffffff', [0.12, 0, 0, 0.1], 100, twist),
+      ...many(20, (i) => twice((k) => blob(0.25, k * 0.038, 0, 0.037, ['#ff3a4a', '#ffd23a', '#3ad06a', '#3ab0ff', '#b86aff'][(i + (k > 0 ? 2 : 0)) % 5], GEM).rotateY(((i + (k > 0 ? 0.5 : 0)) / 20) * TAU))),
+      /* a wrapped sweet for a hub */
+      ...twice((k) => [blob(0, k * 0.12, 0, 0.05, '#3ad8c8', GEM, 0.7), ...ring(8, (i) => stock(new THREE.ConeGeometry(0.02, 0.055, 4).rotateZ(Math.PI / 2).scale(1, 0.4, 1).translate(0.065, k * 0.122, 0), i % 2 ? '#ffffff' : '#3ad8c8', LACQUER))]),
+    ]
+  },
+  /* a bare drum with hooked talons, and five more for spokes */
+  'tire-claw': () => [
+    band([[0.17, -0.085], [0.222, -0.1], [0.236, -0.05], [0.228, 0], [0.236, 0.05], [0.222, 0.1], [0.17, 0.085], [0.17, -0.085]], '#2c3038', [0.45, 0.7, 0, 0]),
+    ...[-0.072, 0, 0.072].flatMap((y, j) => ring(11, () => spoke([[0.215, -0.045], [0.262, -0.035], [0.292, 0.0], [0.298, 0.05], [0.274, 0.018], [0.244, 0.018], [0.215, 0.03]], 0.03, j === 1 ? '#eef3f8' : '#b8c4d0', CHROME, y)).map((g) => g.rotateY(j === 1 ? 0.285 : 0))),
+    ...twice((k) => [
+      hoop(0.18, 0.016, k * 0.085, '#8a96a4', CHROME),
+      ...ring(5, () => spoke([[0.02, -0.04], [0.09, -0.05], [0.15, -0.02], [0.186, 0.05], [0.13, 0.03], [0.08, 0.025], [0.02, 0.04]], 0.03, '#c8d2dc', CHROME, k * 0.07)),
+      stock(new THREE.ConeGeometry(0.05, 0.11, 8), '#eef3f8', CHROME).rotateX(k > 0 ? 0 : Math.PI).translate(0, k * 0.125, 0),
+      ...ring(5, () => stock(new THREE.ConeGeometry(0.016, 0.05, 6), '#8a96a4', CHROME).rotateX(k > 0 ? 0 : Math.PI).translate(0.2, k * 0.11, 0)),
+    ]),
+  ],
+  /* no hub worth mentioning: a thin black ring, hollow in the middle, drawn in light */
+  'tire-neon': () => [
+    tyreOf(0.222, 0.272, 0.096, '#14161f', [0.3, 0.4, 0, 0]),
+    hoop(0.274, 0.01, 0, '#3affd0', shineBy(2), 44),
+    ...twice((k) => [
+      hoop(0.222, 0.016, k * 0.088, '#3affd0', shineBy(2), 44), hoop(0.25, 0.007, k * 0.094, '#ff4fd8', shineBy(2), 44),
+      ...ring(18, (i) => stock(new THREE.BoxGeometry(0.01, 0.045, 0.04).rotateX(k * 0.5).translate(0.272, k * 0.05, 0), i % 2 ? '#ff4fd8' : '#3affd0', shineBy(1.8))),
+      /* a triangle inside the ring, turning with it */
+      ...ring(3, () => [rod(0.0085, 0.0085, 0.375, '#ff4fd8', shineBy(2), 6).rotateX(Math.PI / 2).translate(0.108, k * 0.05, 0), rod(0.006, 0.006, 0.1, '#eafffa', shineBy(1.6), 6).rotateZ(Math.PI / 2).translate(0.06, k * 0.05, 0)]),
+      hoop(0.032, 0.01, k * 0.06, '#3affd0', shineBy(2), 18),
+    ]),
+    disc(0.03, 0.03, 0.13, 0, '#14161f', CHROME, 14),
+  ],
+  /* broken rock that only just holds together around the fire inside */
+  'tire-lava': () => {
+    const r = seeded(19)
+    const stone = (k) => stock(new THREE.DodecahedronGeometry(k).scale(0.62 + r() * 0.25, 1, 1.1 + r() * 0.3).rotateX(r() * 3), ['#1a1210', '#2a1f1a', '#382a24'][Math.floor(r() * 3)], ROCK)
+    return [
+      band([[0.06, -0.08], [0.17, -0.094], [0.225, -0.076], [0.242, 0], [0.225, 0.076], [0.17, 0.094], [0.06, 0.08]], '#ff5a10', shineBy(1.5), 24, (x, y, z, c) => c.lerp(TMP_C.set('#ffc83a'), 0.5 + 0.5 * Math.sin(Math.atan2(z, x) * 7 + y * 30))),
+      ...[-0.068, 0.0, 0.068].flatMap((y, j) => many(11, (i) => stone(0.05 + r() * 0.012).translate(0.248 - Math.abs(y) * 0.2, y, 0).rotateY(((i + j * 0.5) / 11) * TAU))),
+      ...twice((k) => [
+        ...many(7, (i) => stone(0.046 + r() * 0.012).rotateZ(Math.PI / 2).translate(0.155, k * 0.09, 0).rotateY(((i + 0.3 * k) / 7) * TAU)),
+        stock(new THREE.DodecahedronGeometry(0.062), '#2a1f1a', ROCK).translate(0, k * 0.085, 0),
+        ...ring(3, () => stock(new THREE.ConeGeometry(0.02, 0.09, 5), '#ffb03a', shineBy(1.8)).rotateX(k > 0 ? 0 : Math.PI).translate(0.075, k * 0.115, 0)),
+      ]),
+    ]
+  },
+}
+function shopWheels(id) {
+  const parts = twice((side) => WHEELS[id]().map((g) => g.rotateZ(Math.PI / 2).translate(side * 0.62, 0, 0)))
+  parts.push(rod(0.024, 0.024, 1.1, '#c2c8d0', [0.3, 0.9, 0, 0], 8).rotateZ(Math.PI / 2))
+  const g = mergeGeometries(parts.map((g) => (g.index ? g : g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)))))
+  /* mud sticks to rubber and rock, not to sugar, metal or light */
+  const { position, aMat } = g.attributes
+  return g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(position.count * 2).map((_, i) => (i % 2 || (aMat.getX(i / 2) > 0.48 && !aMat.getW(i / 2)) ? 0 : 6)), 2))
+}
+
+/* wheels from the shop, cut once and then shared */
 const RIMS = {}
 const wheelsOf = (def, id) => {
   const g = GOODS.find((q) => q.id === id)
-  return g ? (RIMS[id] ??= wheelPair(g.color, 0.55)) : animalParts(def).wheels
+  return g ? (RIMS[id] ??= shopWheels(id)) : animalParts(def).wheels
 }
+
+/* ---------- hats from the Gold Shop ----------
+   Modelled around a rim with a radius of 1 at height 0, facing +z; every head has its own place and size for them.
+   still = what stays put, moving + turn = what spins. */
+const MATT = [0.82, 0, 0, 0]
+const GOLD = [0.22, 0.85, 0, 0.12]
+const GEM = [0.08, 0.2, 0, 0.45]
+const lathe = (pts, color, s = MATT, n = 28, shade) => stock(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), n), color, s, shade)
+const blob = (x, y, z, r, color, s = MATT, squash = 1) => stock(new THREE.SphereGeometry(r, 14, 10).scale(1, squash, 1).translate(x, y, z), color, s)
+const flat = (pts, deep, color, s, place) => {
+  const shape = new THREE.Shape()
+  pts.forEach(([x, y], i) => shape[i ? 'lineTo' : 'moveTo'](x, y))
+  const g = place(new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }).translate(0, 0, -deep / 2))
+  g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i))
+  return stock(g, color, s)
+}
+const starPts = (R, q, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = (i / n) * Math.PI + Math.PI / 2; const k = i % 2 ? R * q : R; return [Math.cos(a) * k, Math.sin(a) * k] })
+const heartPts = (k) => Array.from({ length: 28 }, (_, i) => { const a = (i / 28) * TAU; return [16 * Math.sin(a) ** 3 * k / 17, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * k / 17] })
+/* stands something flat on the surface of an upright cylinder, facing outwards */
+const onSide = (a, r, y, lean = 0) => (g) => g.rotateX(lean).translate(0, y, r).rotateY(a)
+/* a brim: under side, edge and upper side in one */
+const brim = (from, to, y0, y1, thick = 0.05) => [[from, y0], [lerp(from, to, 0.5), lerp(y0, y1, 0.35)], [to, y1], [to + 0.03, y1 + thick / 2], [to, y1 + thick], [lerp(from, to, 0.5), lerp(y0, y1, 0.35) + thick]]
+/* a bent, tapering cone, as on witches, wizards and Santa */
+const pointed = (high, bend, color, s, wide = 1, shade) => {
+  const g = new THREE.CylinderGeometry(0.05, wide, high, 26, 14, true).translate(0, high / 2, 0)
+  const p = g.attributes.position
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) / high
+    const wave = 1 + 0.035 * Math.sin(t * 24)
+    p.setXYZ(i, p.getX(i) * wave + bend[0] * t * t, p.getY(i) - bend[2] * t * t * t, p.getZ(i) * wave + bend[1] * t * t)
+  }
+  g.computeVertexNormals()
+  return stock(g, color, s, shade)
+}
+const tipOf = (high, bend) => [bend[0], high - bend[2], bend[1]]
+const flowerOn = (a, r, y, k, petal, core) => [
+  ...Array.from({ length: 5 }, (_, i) => { const q = (i / 5) * TAU; return stock(onSide(a, r, y, -0.35)(new THREE.SphereGeometry(k * 0.52, 9, 6).scale(1, 1, 0.42).translate(Math.cos(q) * k * 0.58, Math.sin(q) * k * 0.58, 0)), petal, MATT) }),
+  stock(onSide(a, r, y, -0.35)(new THREE.SphereGeometry(k * 0.34, 9, 6).translate(0, 0, k * 0.16)), core, MATT),
+]
+const leafOn = (a, r, y, len, wide, color, up, s = MATT) => stock(new THREE.SphereGeometry(1, 9, 6).scale(wide, len, wide * 0.3).translate(0, len * 0.8, 0).rotateX(up).translate(0, y, r).rotateY(a), color, s)
+const spinY = (m, t) => { m.rotation.y = t * 9 }
+
+const SHOP_HATS = {
+  'hat-snap': () => ({ still: [
+    lathe([[0.99, 0], [1.04, 0.25], [1.0, 0.6], [0.78, 0.92], [0.4, 1.08], [0, 1.12]], '#14161c', FABRIC, 30, (x, y, z, c) => { if (z > 0.1 && Math.abs(Math.atan2(x, z)) < 0.95) c.set('#ff5a4a') }),
+    blob(0, 1.13, 0, 0.09, '#ffd21a', FABRIC, 0.6),
+    flat([[-0.94, 0], [-0.98, 0.55], [-0.8, 0.95], [-0.4, 1.12], [0.4, 1.12], [0.8, 0.95], [0.98, 0.55], [0.94, 0]], 0.06, '#14161c', FABRIC, (g) => g.rotateX(Math.PI / 2 + 0.06).translate(0, 0.06, 0.5)),
+    flat([[-0.4, 0.3], [-0.26, 0.3], [-0.17, -0.06], [-0.06, 0.24], [0.06, 0.24], [0.17, -0.06], [0.26, 0.3], [0.4, 0.3], [0.24, -0.32], [0.1, -0.32], [0, -0.02], [-0.1, -0.32], [-0.24, -0.32]], 0.07, '#ffffff', FABRIC, (g) => g.rotateX(-0.12).translate(0, 0.5, 1.03)),
+  ] }),
+  'hat-bucket': () => ({ still: [
+    lathe([...brim(1.0, 1.55, 0.06, -0.24), [1.02, 0.12], [0.9, 0.82], [0.8, 0.9], [0, 0.92]], '#6ab03a', FABRIC, 32, (x, y, z, c) => { const a = Math.atan2(x, z); if (Math.sin(a * 7 + y * 9) * Math.sin(y * 8 - a * 5) > 0.5) c.set('#ffe03a'); if (y > 0.13 && y < 0.3) c.set('#1f5a2a') }),
+  ] }),
+  'hat-salakot': () => ({ still: [
+    lathe([[0.86, 0.02], [1.35, -0.12], [1.98, -0.34], [2.03, -0.3], [1.98, -0.25], [1.72, -0.05], [1.4, 0.18], [1.05, 0.42], [0.68, 0.64], [0.3, 0.8], [0, 0.86]], '#d8a850', MATT, 40, (x, y, z, c) => {
+      const r = Math.hypot(x, z)
+      const a = Math.atan2(x, z)
+      if (r > 1.88) c.set('#5a3210')
+      else if (r > 1.3 && r < 1.6) c.set(Math.sin(a * 20) > 0 ? '#8a1f14' : '#e8c070')
+      else c.multiplyScalar(0.84 + 0.2 * Math.sin(a * 40))
+    }),
+    lathe([[0.34, 0.76], [0.32, 0.86], [0.15, 0.95], [0.12, 1.06], [0.2, 1.14], [0.1, 1.3], [0, 1.5]], '#ffc83a', GOLD, 18),
+  ] }),
+  'hat-prop': () => ({
+    still: [
+      lathe([[0.99, 0], [1.03, 0.22], [0.94, 0.55], [0.68, 0.83], [0.34, 0.97], [0, 1.0]], '#ffffff', FABRIC, 48, (x, y, z, c) => c.set(['#e8321f', '#ffd21a', '#1f7ae8', '#2fb04a'][Math.floor(((Math.atan2(x, z) / TAU + 1) % 1) * 8) % 4])),
+      stock(new THREE.CylinderGeometry(0.035, 0.035, 0.36, 8).translate(0, 1.14, 0), '#d8dee6', [0.25, 0.9, 0, 0]),
+      flat([[-0.8, 0], [-0.82, 0.38], [-0.5, 0.74], [0, 0.86], [0.5, 0.74], [0.82, 0.38], [0.8, 0]], 0.06, '#e8321f', FABRIC, (g) => g.rotateX(Math.PI / 2 + 0.2).translate(0, 0.08, 0.62)),
+    ],
+    moving: [...[0, Math.PI].map((a) => stock(new THREE.SphereGeometry(1, 12, 6).scale(0.42, 0.03, 0.15).rotateX(0.45).translate(0.46, 1.32, 0).rotateY(a), a ? '#ffd21a' : '#e8321f', [0.3, 0, 0, 0.1])), blob(0, 1.33, 0, 0.09, '#ffffff')],
+    turn: spinY,
+  }),
+  'hat-sun': () => ({
+    still: [],
+    moving: [
+      stock(new THREE.TorusGeometry(1.5, 0.07, 8, 48), '#ffc21a', [0.2, 0.7, 0, 0.7]), stock(new THREE.TorusGeometry(1.24, 0.03, 6, 44), '#fff0a8', [0.2, 0.4, 0, 0.9]),
+      ...Array.from({ length: 8 }, (_, i) => [[-0.17, 0.44], [0, 0.72], [0.17, 0.44]].map(([d, long]) => flat([[-0.08, 0], [0.08, 0], [0, long]], 0.05, d ? '#ffb01a' : '#ffd84a', [0.2, 0.5, 0, 0.8], (g) => g.translate(0, 1.56, 0).rotateZ((i / 8) * TAU + d)))).flat(),
+    ],
+    turn: (m, t) => { m.rotation.set(0.1, 0, t * 0.6); m.position.set(0, 0.35, -1.5) },
+  }),
+  'hat-crown': () => ({ still: [
+    lathe([[0.9, -0.02], [1.04, -0.02], [1.08, 0.04], [1.04, 0.1], [1.04, 0.36], [1.08, 0.42], [1.04, 0.48], [0.92, 0.48], [0.9, -0.02]], '#ffc21a', GOLD, 40),
+    ...Array.from({ length: 8 }, (_, i) => {
+      const a = (i / 8) * TAU
+      const big = i % 2 === 0
+      return [
+        flat([[-0.36, 0], [0.36, 0], [0.1, big ? 0.6 : 0.38], [0, big ? 0.86 : 0.56], [-0.1, big ? 0.6 : 0.38]], 0.09, '#ffc21a', GOLD, onSide(a, 1.0, 0.44, 0.12)),
+        blob(Math.sin(a) * (big ? 1.12 : 1.07), big ? 1.32 : 1.02, Math.cos(a) * (big ? 1.12 : 1.07), big ? 0.12 : 0.09, big ? '#fff3c8' : '#ffc21a', GOLD),
+        blob(Math.sin(a) * 1.06, 0.23, Math.cos(a) * 1.06, 0.1, ['#e8142f', '#1f6aff', '#19c46a', '#1f6aff'][i % 4], GEM),
+        big && blob(Math.sin(a) * 1.05, 0.72, Math.cos(a) * 1.05, 0.085, '#e8142f', GEM),
+      ].filter(Boolean)
+    }).flat(),
+    lathe([[0.94, 0.3], [0.86, 0.66], [0.5, 0.86], [0, 0.92]], '#a80f2a', FABRIC, 24),
+  ] }),
+  'hat-m1': () => ({ still: [
+    lathe([[0.98, -0.05], [1.08, 0], [1.08, 0.34], [0.98, 0.4]], '#8a0f1c', FABRIC, 36, (x, y, z, c) => { const k = Math.sin(Math.atan2(x, z) * 14); if (Math.abs(k * 0.12 + 0.17 - y) < 0.06) c.set('#ffd21a') }),
+    ...Array.from({ length: 15 }, (_, i) => {
+      const a = ((i - 7) / 7) * 1.5
+      const tone = ['#ff3a2a', '#ffd21a', '#19b8e8', '#ff7a1a', '#3ac84a'][i % 5]
+      const len = 2.5 - Math.abs(i - 7) * 0.13
+      return feather([Math.sin(a) * 0.95, 0.15, -0.1 - Math.cos(a) * 0.35 + 0.25], [Math.sin(a) * 0.85, Math.cos(a) * 0.95 + 0.25, -0.3], [Math.cos(a), -Math.sin(a), 0], len, 0.24, { paint: (t, u, c) => { c.set(tone); if (t > 0.8) c.set('#ffffff'); else if (t > 0.68) c.set('#14161c') } })
+    }),
+    ...Array.from({ length: 9 }, (_, i) => { const a = ((i - 4) / 4) * 1.15; return blob(Math.sin(a) * 1.08, 0.46, Math.cos(a) * 1.08, 0.13, i % 2 ? '#ffd21a' : '#19b8e8', GOLD) }),
+    stock(new THREE.CylinderGeometry(0.26, 0.26, 0.08, 20).rotateX(Math.PI / 2).translate(0, 0.3, 1.12), '#ffc83a', GOLD),
+  ] }),
+  'hat-m2': () => ({ still: [
+    stock(new THREE.TorusGeometry(1.02, 0.07, 8, 30, Math.PI), '#ff3a7a', FABRIC),
+    ...[-1, 1].flatMap((k) => [
+      ...Array.from({ length: 7 }, (_, i) => stock(new THREE.TorusGeometry(0.07, 0.022, 6, 12).rotateX(Math.PI / 2 + 0.2).translate(k * (0.42 + i * 0.045), 1.0 + i * 0.09, 0), '#d8dee6', [0.25, 0.9, 0, 0])),
+      flat(heartPts(0.42), 0.2, '#ff2a4a', [0.18, 0.05, 0, 0.3], (g) => g.rotateZ(-k * 0.25).translate(k * 0.78, 1.95, 0)),
+    ]),
+  ] }),
+  'hat-m3': () => ({ still: [
+    lathe([[0.98, -0.02], [1.02, 0.2], [0.9, 0.55], [0, 0.62]], '#1a2a6a', FABRIC),
+    stock(new THREE.BoxGeometry(2.3, 0.08, 2.3).rotateY(Math.PI / 4).translate(0, 0.68, 0), '#22348a', FABRIC),
+    blob(0, 0.74, 0, 0.1, '#ffd21a', GOLD, 0.6),
+    stock(new THREE.CylinderGeometry(0.03, 0.03, 1.35, 6).rotateZ(Math.PI / 2).translate(0.66, 0.75, 0).rotateY(-0.5), '#ffd21a', GOLD),
+    stock(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6).translate(1.33, 0.45, 0).rotateY(-0.5), '#ffd21a', GOLD),
+    stock(new THREE.CylinderGeometry(0.05, 0.12, 0.42, 10).translate(1.33, 0.02, 0).rotateY(-0.5), '#ffc21a', FABRIC),
+  ] }),
+  'hat-m4': () => ({ still: [
+    lathe([...brim(1.0, 2.15, 0.04, -0.14), [1.02, 0.1], [0.96, 0.62], [0.74, 0.86], [0, 0.9]], '#e8c878', MATT, 44, (x, y, z, c) => { const r = Math.hypot(x, z); c.multiplyScalar(0.86 + 0.16 * Math.sin(r * 40 + y * 40) * Math.sin(Math.atan2(x, z) * 34)); if (y > 0.12 && y < 0.36 && r < 1.03) c.set('#ff5a7a') }),
+    ...flowerOn(0.9, 1.04, 0.3, 0.36, '#ffffff', '#ffd21a'), ...flowerOn(1.35, 1.04, 0.24, 0.26, '#ff9a3a', '#ffe06a'),
+  ] }),
+  'hat-m5': () => ({ still: [
+    stock(new THREE.TorusGeometry(1.03, 0.09, 8, 36).rotateX(Math.PI / 2).translate(0, 0.1, 0), '#3a8a3a', MATT),
+    ...Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * TAU; return [...flowerOn(a, 1.06, 0.16 + (i % 2) * 0.08, i % 2 ? 0.3 : 0.38, ['#ff5a9a', '#ffffff', '#ffb01a', '#c07aff', '#ff4a4a'][i % 5], i % 5 === 2 ? '#a8480a' : '#ffd84a'), leafOn(a + 0.28, 1.0, 0.12, 0.26, 0.13, '#4aa04a', i % 2 ? 0.9 : 2)] }).flat(),
+  ] }),
+  'hat-m6': () => ({ still: [
+    lathe([...brim(0.98, 1.55, 0.02, 0.06), [1.0, 0.1], [0.96, 0.8], [1.08, 1.6], [1.04, 1.66], [0, 1.68]], '#ffffff', FABRIC, 48, (x, y, z, c) => {
+      if (y < 0.12 && Math.hypot(x, z) > 1.03) return c.set('#0a3fa8')
+      if (y < 0.42) return c.set('#0a3fa8')
+      c.set(Math.sin(Math.atan2(x, z) * 10) > 0 ? '#d3142a' : '#ffffff')
+    }),
+    ...[[0, 0.42], ...Array.from({ length: 8 }, (_, i) => [(i / 8) * TAU, 0.62])].map(([a, long], i) => (i ? flat([[-0.09, 0.2], [0.09, 0.2], [0, long]], 0.06, '#ffc21a', GOLD, (g) => g.rotateZ(a).translate(0, 0.95, 1.05)) : stock(new THREE.CylinderGeometry(0.27, 0.27, 0.12, 24).rotateX(Math.PI / 2).translate(0, 0.95, 1.05), '#ffc21a', GOLD))),
+  ] }),
+  'hat-m7': () => {
+    const n = 8
+    const g = new THREE.ConeGeometry(2.5, 0.85, n, 1, true).toNonIndexed().translate(0, 2.0, 0)
+    const inside = g.clone()
+    const p = inside.attributes.position.array
+    for (let i = 0; i < p.length; i += 9) for (let k = 0; k < 3; k++) [p[i + k], p[i + 3 + k]] = [p[i + 3 + k], p[i + k]]
+    inside.computeVertexNormals()
+    for (const q of [g, inside]) q.setIndex(Array.from({ length: q.attributes.position.count }, (_, i) => i))
+    const panel = (x, y, z, c) => c
+    const dye = (q) => { stock(q, '#ffffff', [0.4, 0, 0, 0], panel); const col = q.attributes.color; for (let i = 0; i < col.count; i++) { const c = new THREE.Color(Math.floor(i / 3) % 2 ? '#ffd21a' : '#1f8ae8'); if (q === inside) c.multiplyScalar(0.6); c.toArray(col.array, i * 3) } return q }
+    return { still: [
+      dye(g), dye(inside),
+      lathe([[0.98, 0], [1.05, 0.03], [1.05, 0.24], [0.98, 0.27]], '#d3142a', FABRIC),
+      stock(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 8).translate(0, 1.55, 0), '#d8dee6', [0.25, 0.9, 0, 0]),
+      ...[0, 1, 2, 3].map((i) => stock(new THREE.CylinderGeometry(0.035, 0.035, 1.24, 6).translate(0, 0.6, 0).rotateX(-0.98).translate(0, 0.16, 1.0).rotateY((i / 4) * TAU + 0.785), '#d8dee6', [0.25, 0.9, 0, 0])),
+      blob(0, 2.46, 0, 0.1, '#d3142a'),
+    ] }
+  },
+  'hat-m8': () => ({ still: [
+    lathe([[0.94, -0.04], [1.08, 0.12], [1.12, 0.5], [0.98, 0.92], [0.6, 1.18], [0, 1.24]], '#f0a81f', MATT, 40, (x, y, z, c) => { const a = Math.atan2(x, z); const [p, q] = [Math.sin(a * 7 + y * 9), Math.sin(a * 7 - y * 9)]; if (Math.min(Math.abs(p), Math.abs(q)) < 0.24) c.set('#a8620f'); else if (p * q > 0.6) c.set('#ffd05a') }),
+    ...[0, 1, 2].flatMap((k) => Array.from({ length: 9 - k * 2 }, (_, i) => { const a = (i / (9 - k * 2)) * TAU + k * 0.4; return feather([Math.sin(a) * 0.2, 1.12, Math.cos(a) * 0.2], [Math.sin(a) * (0.75 - k * 0.27), 1, Math.cos(a) * (0.75 - k * 0.27)], [Math.cos(a), 0, -Math.sin(a)], 1.15 + k * 0.32, 0.16, { bend: -0.12, slim: 0.5, paint: (t, u, c) => c.set('#1f7a3a').lerp(new THREE.Color('#9ad84a'), t) }) })),
+  ] }),
+  'hat-m9': () => ({ still: [
+    stock(new THREE.TorusGeometry(1.04, 0.045, 8, 40).rotateX(Math.PI / 2).translate(0, 0.08, 0), '#ffc21a', GOLD),
+    ...[-1, 1].flatMap((k) => Array.from({ length: 9 }, (_, i) => { const a = k * (Math.PI - 0.25 - i * 0.29); return [0.75, 2.05].map((up) => leafOn(a, 1.05, 0.1, 0.3, 0.13, i % 2 ? '#ffd84a' : '#f0a81a', up, GOLD).rotateY(0)) }).flat()),
+    ...[-0.2, 0.2].map((a) => blob(Math.sin(a) * 1.06, 0.14, Math.cos(a) * 1.06, 0.09, '#fff0b8', GOLD)),
+  ] }),
+  'hat-m10': () => ({ still: [
+    lathe([...brim(0.96, 2.0, 0.02, -0.1), [1.0, 0.06]], '#241434', FABRIC, 36),
+    pointed(2.7, [0.55, -0.75, 0.5], '#2c1840', FABRIC),
+    lathe([[1.0, 0.08], [1.03, 0.1], [0.95, 0.36], [0.9, 0.38]], '#ff7a1a', FABRIC),
+    flat([[-0.24, -0.18], [0.24, -0.18], [0.24, 0.18], [-0.24, 0.18]], 0.1, '#ffc21a', GOLD, (g) => g.rotateX(-0.12).translate(0, 0.24, 1.0)),
+    flat([[-0.13, -0.09], [0.13, -0.09], [0.13, 0.09], [-0.13, 0.09]], 0.12, '#241434', FABRIC, (g) => g.rotateX(-0.12).translate(0, 0.24, 1.01)),
+  ] }),
+  'hat-m11': () => {
+    const bend = [-0.3, -0.5, 0.2]
+    const tip = tipOf(3, bend)
+    return { still: [
+      pointed(3, bend, '#1f2a8a', FABRIC, 1.02, (x, y, z, c) => { if (y < 0.24) c.set('#ffc21a') }),
+      ...[[0, 0.72, 0.34], [0.95, 1.05, 0.26], [-0.9, 1.0, 0.28], [2.1, 0.7, 0.3], [-2.1, 0.75, 0.3], [3.1, 1.2, 0.3], [0.2, 1.65, 0.24], [-1.6, 1.7, 0.2], [1.7, 1.75, 0.2]].map(([a, y, k]) => { const t = y / 3; return flat(starPts(k, 0.42), 0.06, '#ffe88a', [0.4, 0, 0, 1.1], (g) => onSide(a, 1.02 * (1 - t * 0.95) + 0.02, y, -0.32)(g).translate(bend[0] * t * t, 0, bend[1] * t * t)) }),
+      flat(starPts(0.36, 0.42), 0.12, '#fff0a8', [0.3, 0, 0, 1.2], (g) => g.translate(tip[0], tip[1] + 0.2, tip[2])),
+    ] }
+  },
+  'hat-m12': () => {
+    const bend = [1.15, -0.5, 1.15]
+    const tip = tipOf(2.5, bend)
+    return { still: [
+      pointed(2.5, bend, '#d3142a', FABRIC, 1.02),
+      ...Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * TAU; return blob(Math.sin(a) * 1.05, 0.1, Math.cos(a) * 1.05, 0.23, i % 2 ? '#ffffff' : '#eef3f7', KNIT) }),
+      blob(...tip, 0.3, '#ffffff', KNIT),
+    ] }
+  },
+}
+const HATTED = {}
+const hatParts = (id) => (HATTED[id] ??= (() => {
+  const { still, moving, turn } = SHOP_HATS[id]()
+  const whole = (list) => {
+    if (!list?.length) return null
+    const g = mergeGeometries(list)
+    return g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 6)), 2))
+  }
+  return { still: whole(still), moving: whole(moving), turn: turn && ((m, t) => m && turn(m, t)) }
+})())
 
 class Trail {
   constructor(n = 80) {
@@ -6423,6 +7685,221 @@ class Trail {
       this.pos[i * 3 + 2] = p.z + right.z * x + up.z * 0.06
     })
     this.mesh.geometry.attributes.position.needsUpdate = true
+  }
+}
+
+/* ---------- boost trails from the Gold Shop ----------
+   Each has a body of its own behind the rear wheels, and solid little things that fly off it:
+   walls of flame, twisted paper streamers, a carpet of gold, forked lightning, a ribbon of seven colours. */
+const WAKE_ROWS = 30
+const WAKE_COLS = 7
+const WAKE_STEP = 0.24
+const wakeCoin = () => {
+  const g = mergeGeometries([new THREE.CylinderGeometry(1, 1, 0.16, 18).rotateX(Math.PI / 2).toNonIndexed(), new THREE.TorusGeometry(0.94, 0.13, 6, 18).toNonIndexed(), ...[-1, 1].map((k) => new THREE.ExtrudeGeometry(new THREE.Shape(starPts(0.62, 0.45).map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.1, bevelEnabled: false }).translate(0, 0, k * 0.08 - 0.05))].map((q) => { q.deleteAttribute('uv'); return q }))
+  return g
+}
+const cutOut = (pts, deep) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), { depth: deep, bevelEnabled: false }).translate(0, 0, -deep / 2)
+/* place(k, u, lane, s, t): sideways, up; k runs from the wheels (0) to the end (1), u across from -1 to 1 */
+const WAKES = {
+  'trail-fire': {
+    code: 0, lanes: 2, long: 5.4, rate: 26, tones: ['#ff5a10', '#ffb02a', '#ff8a1a'], fall: -2.6, size: [0.07, 0.15], life: [0.3, 0.6], up: [1.2, 3], wide: 1.4,
+    place: (k, u, lane, s, t) => { const y = (u + 1) / 2; return [lane * (0.6 + y * 0.62 * (0.4 + k)) + Math.sin(s * 2.6 - t * 7) * 0.1 * k, 0.02 + y * (0.55 + 0.85 * Math.sin(Math.min(1, k * 1.6 + 0.16) * Math.PI * 0.72))] },
+    bit: () => new THREE.LatheGeometry([[0, -1], [0.42, -0.55], [0.5, -0.1], [0.28, 0.6], [0, 1.5]].map(([r, y]) => new THREE.Vector2(r, y)), 7), look: 'glow',
+  },
+  'trail-fiesta': {
+    code: 1, lanes: 2, long: 6.4, rate: 30, tones: ['#ff3a5a', '#ffd21a', '#2fd06a', '#3aa8ff', '#ff7ad0', '#ffffff'], fall: 3, size: [0.11, 0.18], life: [0.7, 1.2], up: [1.6, 4], wide: 2.2,
+    place: (k, u, lane, s, t) => { const a = s * 2.3 * lane + lane; const r = 0.1 + k * 0.34; return [lane * 0.62 + Math.cos(a) * r + Math.sin(a * 0.5) * u * 0.14, 0.34 + k * 0.45 + Math.sin(a) * r + Math.cos(a * 0.5) * u * 0.14] },
+    bit: () => cutOut([[-0.8, 1], [0.8, 1], [0.8, -0.5], [0.4, -0.15], [0, -1], [-0.4, -0.15], [-0.8, -0.5]], 0.07), look: 'paper',
+  },
+  'trail-gold': {
+    code: 2, lanes: 1, long: 6, rate: 20, tones: ['#ffc83a', '#ffd95a', '#ffb81a'], fall: 11, size: [0.085, 0.14], life: [0.6, 1.05], up: [2.4, 5.2], wide: 2.1,
+    place: (k, u, lane, s, t) => [u * (0.74 - k * 0.3) + Math.sin(s * 1.1 - t * 2.6) * 0.14 * k, 0.07 + k * 0.5 + Math.sin(s * 1.7 - t * 5 + u * 1.6) * 0.1 * (0.3 + k)],
+    bit: wakeCoin, look: 'metal',
+  },
+  'trail-storm': {
+    code: 3, lanes: 3, long: 5.6, rate: 24, tones: ['#bfe4ff', '#6ab4ff', '#ffffff'], fall: 0, size: [0.16, 0.34], life: [0.1, 0.22], up: [0.2, 1.4], wide: 1.6,
+    place: (k, u, lane, s, t) => {
+      /* the bolt jumps to another path fifteen times a second */
+      const row = Math.round(k * 15)
+      const q = Math.floor(t * 15)
+      const jag = (n) => { const h = Math.sin(row * 127.1 + q * 311.7 + lane * 74.7 + n * 19.3) * 43758.5453; return (h - Math.floor(h)) * 2 - 1 }
+      const far = Math.min(1, k * 5)
+      return [lane * (0.6 + k * 0.3) + jag(0) * 0.3 * far + u * 0.17, (lane ? 0.3 : 0.95) + jag(1) * 0.3 * far + u * 0.1]
+    },
+    bit: () => cutOut([[0.1, 1], [0.5, 1], [0.16, 0.25], [0.5, 0.25], [-0.3, -1], [-0.06, -0.1], [-0.4, -0.1]], 0.12), look: 'glow',
+  },
+  'trail-rainbow': {
+    code: 4, lanes: 1, long: 7, rate: 18, tones: ['#ff5a6a', '#ffb02a', '#fff05a', '#5ae07a', '#5ab8ff', '#b07aff'], fall: 0.6, size: [0.09, 0.17], life: [0.6, 1.1], up: [0.8, 2.6], wide: 1.9,
+    place: (k, u, lane, s, t) => [u * (0.78 + k * 0.24), 0.1 + (1 - u * u) * 0.16 + Math.sin(s * 1.25 - t * 4.4) * 0.24 * k + k * k * 0.9],
+    bit: () => cutOut(starPts(1, 0.5), 0.3), look: 'paper',
+  },
+}
+class Wake {
+  constructor() {
+    this.group = new THREE.Group()
+    this.group.visible = false
+    const n = 3 * WAKE_ROWS * WAKE_COLS
+    this.pos = new Float32Array(n * 3)
+    this.at = new Float32Array(n * 3)
+    const idx = []
+    for (let l = 0; l < 3; l++) for (let i = 0; i < WAKE_ROWS - 1; i++) for (let j = 0; j < WAKE_COLS - 1; j++) {
+      const a = (l * WAKE_ROWS + i) * WAKE_COLS + j
+      idx.push(a, a + 1, a + WAKE_COLS, a + 1, a + WAKE_COLS + 1, a + WAKE_COLS)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3))
+    g.setAttribute('aAt', new THREE.BufferAttribute(this.at, 3))
+    g.setIndex(idx)
+    this.uniforms = { uT: { value: 0 }, uA: { value: 0 }, uKind: { value: 0 } }
+    this.body = new THREE.Mesh(g, new THREE.ShaderMaterial({
+      uniforms: this.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      vertexShader: 'attribute vec3 aAt; varying vec3 vAt; void main(){ vAt = aAt; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform float uT; uniform float uA; uniform int uKind; varying vec3 vAt;
+        float h2(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+        float n2(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x), mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x), f.y); }
+        void main(){
+          float k = vAt.x, u = vAt.y, s = vAt.z, end = smoothstep(1., .55, k), a = 1., cover = 1.; vec3 c;
+          if (uKind == 0) {
+            /* tongues that climb, lean back and tear off */
+            float y = (u+1.)*.5, t = uT*4.6;
+            float n = n2(vec2(s*2.1+y*1.3, y*1.9-t))*.62 + n2(vec2(s*5.2, y*4.6-t*1.7))*.38;
+            float top = (.3+.85*n2(vec2(s*1.7, uT*2.2)))*(.55+.45*end);
+            float heat = (top-y)*1.5 + (n-.5)*1.15;
+            a = smoothstep(.02, .3, heat)*end;
+            c = mix(vec3(.8,.05,.0), vec3(1.,.28,.015), smoothstep(.05,.4,heat)); c = mix(c, vec3(1.,.74,.2), smoothstep(.42,.9,heat)); c = mix(c, vec3(1.,.95,.7), smoothstep(.95,1.4,heat));
+            cover = .5;
+          } else if (uKind == 1) {
+            /* crinkled paper in broad stripes, with a pale border */
+            float b = mod(floor(s*1.6), 5.);
+            c = b < 1. ? vec3(1.,.05,.12) : b < 2. ? vec3(1.,.6,.01) : b < 3. ? vec3(.02,.6,.14) : b < 4. ? vec3(.03,.32,1.) : vec3(1.,.16,.6);
+            if (abs(u) > .74) c = vec3(1.,.96,.86);
+            c *= .78+.22*sin(s*46.)+.12*u; a = smoothstep(1., .8, k);
+          } else if (uKind == 2) {
+            /* gold leaf: folds that catch the light, and glitter */
+            float fold = .5+.5*sin(s*3.1-uT*5.+u*3.), edge = smoothstep(1., .72, abs(u)+.22*n2(vec2(s*3., uT)));
+            vec2 p = vec2(s*9., u*6.), i = floor(p); float z = h2(i), tw = pow(.5+.5*sin(uT*(5.+z*9.)+z*40.), 6.);
+            float dotty = smoothstep(.34, .05, length(fract(p)-.5))*step(.45, z)*tw;
+            c = mix(vec3(.72,.3,.01), vec3(1.,.72,.12), fold) + vec3(1.,.9,.55)*dotty*1.6;
+            a = edge*end*(.52+.34*fold) + dotty*end; a = min(a, 1.);
+          } else if (uKind == 3) {
+            float d = abs(u), core = smoothstep(.2, .05, d), halo = exp(-d*d*9.);
+            c = mix(vec3(.1,.34,1.), vec3(.86,.95,1.), core); a = max(core, halo*.5)*end*(.72+.28*h2(vec2(floor(uT*22.), floor(s)))); cover = .35;
+          } else {
+            float b = floor((u+1.)*3.4999);
+            c = b < 1. ? vec3(.34,.06,.85) : b < 2. ? vec3(.05,.12,.95) : b < 3. ? vec3(.02,.5,1.) : b < 4. ? vec3(.04,.72,.16) : b < 5. ? vec3(1.,.82,.03) : b < 6. ? vec3(1.,.3,.01) : vec3(1.,.02,.07);
+            float sheen = pow(.5+.5*sin(s*1.9-uT*7.), 8.); c = mix(c, vec3(1.), sheen*.45);
+            a = end*.9*smoothstep(1., .97, abs(u));
+          }
+          a *= uA; if (a < .01) discard; gl_FragColor = vec4(c,1.);
+          #include <colorspace_fragment>
+          gl_FragColor = vec4(gl_FragColor.rgb*a, a*cover); }`,
+    }))
+    this.body.frustumCulled = false
+    this.body.renderOrder = 2
+    this.group.add(this.body)
+    this.bits = {}
+    this.fly = Array.from({ length: 34 }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), q: new THREE.Euler(), w: 0, t: 0, life: 1, k: 1 }))
+    this.next = 0
+    this.owed = 0
+    this.power = 0
+    this.run = 0
+    this.past = []
+  }
+  clear() {
+    this.past.length = 0
+    this.power = this.owed = 0
+    this.fly.forEach((b) => { b.t = 0 })
+    this.group.visible = false
+  }
+  /* the solid things of one kind, made when they are first needed */
+  flock(id) {
+    return (this.bits[id] ??= (() => {
+      const w = WAKES[id]
+      const m = w.look === 'metal' ? new THREE.MeshStandardMaterial({ metalness: 0.6, roughness: 0.25, envMap: GEAR.envMap, envMapIntensity: 1.1, emissive: '#5a3400' })
+        : w.look === 'glow' ? new THREE.MeshBasicMaterial() : new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, emissive: '#2a2420' })
+      const mesh = new THREE.InstancedMesh(w.bit(), m, this.fly.length)
+      mesh.frustumCulled = false
+      this.fly.forEach((_, i) => mesh.setColorAt(i, TMP_C.set(w.tones[i % w.tones.length])))
+      this.group.add(mesh)
+      return mesh
+    })())
+  }
+  /* P stands on the ground under the board, F points ahead, R to the right, N up; drift: how fast the ground slides by on its own */
+  update(dt, id, on, P, F, R, N, v, time, drift = 0) {
+    if (id !== this.id) { this.clear(); this.id = id }
+    const w = WAKES[id]
+    this.power = damp(this.power, w && on ? 1 : 0, on ? 9 : 5, dt)
+    if (!w || this.power < 0.02) { if (this.group.visible) this.clear(); return }
+    this.group.visible = true
+    /* where the wheels have been */
+    const { past } = this
+    const tail = TMP_V.copy(P).addScaledVector(F, -AXLE_Z - 0.16)
+    if (past.length && past[0].p.distanceTo(tail) > 7) past.length = 0
+    for (const h of past) h.p.addScaledVector(F, -drift * dt)
+    if (!past.length) past.push({ p: tail.clone(), r: R.clone(), n: N.clone(), s: this.run })
+    const gap = past[0].p.distanceTo(tail)
+    const from = past[0]
+    for (let i = 1; i <= Math.floor(gap / WAKE_STEP); i++) {
+      const h = past.length >= WAKE_ROWS ? past.pop() : { p: new THREE.Vector3(), r: new THREE.Vector3(), n: new THREE.Vector3() }
+      h.p.copy(from.p).lerp(tail, (i * WAKE_STEP) / gap)
+      h.r.copy(R)
+      h.n.copy(N)
+      this.run = h.s = this.run + WAKE_STEP
+      past.unshift(h)
+    }
+    const live = past[0].p.distanceTo(tail)
+    let n = 0
+    for (let l = 0; l < 3; l++) {
+      const lane = w.lanes === 1 ? 0 : [-1, 1, 0][l]
+      for (let i = 0; i < WAKE_ROWS; i++) {
+        const h = past[Math.min(past.length, i) - 1] || { p: tail, r: R, n: N, s: this.run + live }
+        const k = l < w.lanes ? Math.min(1, (this.run + live - h.s) / w.long) : 1
+        for (let j = 0; j < WAKE_COLS; j++) {
+          const u = (j / (WAKE_COLS - 1)) * 2 - 1
+          const [x, y] = l < w.lanes ? w.place(k, u, lane, h.s, time) : [0, 0]
+          this.pos[n] = h.p.x + h.r.x * x + h.n.x * y
+          this.pos[n + 1] = h.p.y + h.r.y * x + h.n.y * y
+          this.pos[n + 2] = h.p.z + h.r.z * x + h.n.z * y
+          this.at[n] = k
+          this.at[n + 1] = u
+          this.at[n + 2] = h.s
+          n += 3
+        }
+      }
+    }
+    const a = this.body.geometry.attributes
+    a.position.needsUpdate = a.aAt.needsUpdate = true
+    this.uniforms.uT.value = time % 300
+    this.uniforms.uA.value = this.power
+    this.uniforms.uKind.value = w.code
+    /* what flies off */
+    const flock = this.flock(id)
+    for (const k in this.bits) this.bits[k].visible = k === id
+    this.owed = on ? Math.min(3, this.owed + w.rate * dt) : 0
+    for (; this.owed >= 1; this.owed--) {
+      const b = this.fly[this.next = (this.next + 1) % this.fly.length]
+      const side = (Math.random() > 0.5 ? 0.6 : -0.6) + rand(-0.15, 0.15)
+      b.p.copy(tail).addScaledVector(R, side).addScaledVector(N, rand(0.1, 0.45)).addScaledVector(F, -rand(0, 0.7))
+      b.v.copy(F).multiplyScalar(v * 0.78 - drift * 0.6).addScaledVector(R, rand(-w.wide, w.wide)).addScaledVector(N, rand(...w.up))
+      b.q.set(rand(0, TAU), rand(0, TAU), rand(0, TAU))
+      b.w = rand(5, 13) * (Math.random() > 0.5 ? 1 : -1)
+      b.t = b.life = rand(...w.life)
+      b.k = rand(...w.size)
+    }
+    this.fly.forEach((b, i) => {
+      b.t -= dt
+      if (b.t > 0) {
+        b.v.addScaledVector(N, -w.fall * dt)
+        b.p.addScaledVector(b.v, dt)
+        /* flames stand upright, everything else tumbles */
+        if (w.code) { b.q.x += b.w * dt; b.q.y += b.w * 0.7 * dt } else b.q.set(0, 0, b.w * 0.03)
+      }
+      const size = b.t > 0 ? b.k * Math.min(1, (b.t / b.life) * 2.4) : 0
+      COIN_M.makeRotationFromEuler(b.q).scale(COIN_S.setScalar(size)).setPosition(b.p)
+      flock.setMatrixAt(i, COIN_M)
+    })
+    flock.instanceMatrix.needsUpdate = true
   }
 }
 
@@ -9141,12 +10618,137 @@ const SHOTS = {
 }
 
 /* seconds between two tricks shown on the menu */
+/* ---------- what each animal stands on in the menu: a small piece of its own world ----------
+   It rests on the ground at 0 and is level at 0.47, where the feet and the wheels are. */
+const TOP = 0.47
+const lump = (amp, n) => (x, z) => { const a = Math.atan2(z, x); return 1 + amp * (Math.sin(a * 3 + n) * 0.5 + Math.sin(a * 7 + n * 2.3) * 0.3 + Math.sin(a * 13 + n * 4.1) * 0.2) }
+/* a round layer with an uneven edge */
+const layer = (r0, r1, y0, y1, color, s, amp = 0, seed = 1, n = 44, shade) => {
+  const g = new THREE.CylinderGeometry(r1, r0, y1 - y0, n, 1).translate(0, (y0 + y1) / 2, 0)
+  const p = g.attributes.position
+  const f = lump(amp, seed)
+  for (let i = 0; i < p.count; i++) { const k = f(p.getX(i), p.getZ(i)); p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k) }
+  g.computeVertexNormals()
+  return stock(g, color, s, shade)
+}
+/* stands things on a circle; 0 is in front, and a quarter of the way round is the right-hand side */
+const circle = (list, r, make) => list.flatMap((a, i) => [make(a, i)].flat().map((g) => g.translate(0, 0, r).rotateY(a * TAU)))
+const evenly = (n, from = 0, to = 1) => Array.from({ length: n }, (_, i) => from + ((to - from) * i) / n)
+const grass = (n, high, tones, r) => many(n, (i) => stock(new THREE.ConeGeometry(0.03, high * (0.75 + r() * 0.55), 3).translate(0, high * 0.36, 0).rotateX((r() - 0.5) * 0.7).rotateZ((r() - 0.5) * 0.8), tones[i % tones.length], MATT).translate((r() - 0.5) * 0.16, 0, (r() - 0.5) * 0.16))
+const boulder = (k, tone, r) => stock(new THREE.DodecahedronGeometry(k).scale(1, 0.62 + r() * 0.3, 0.8 + r() * 0.3).rotateY(r() * 6), tone, ROCK)
+const STAGES = {
+  /* a savanna rock in dry grass, with an acacia behind */
+  dash: (r) => [
+    layer(2.02, 1.96, 0, 0.13, '#8a5a30', ROCK, 0.035, 2), layer(1.92, 1.9, 0.13, 0.27, '#c98c4a', ROCK, 0.035, 5), layer(1.87, 1.84, 0.27, 0.38, '#a86a36', ROCK, 0.03, 3), layer(1.82, 1.76, 0.38, TOP, '#e0aa62', ROCK, 0.03, 7),
+    ...circle(evenly(17), 1.86, (a, i) => grass(i % 3 ? 9 : 14, i % 3 ? 0.34 : 0.5, ['#f0d060', '#d8a83a', '#fbe894'], r).map((g) => g.scale(1.5, 1, 1.2).translate(0, 0.02, 0.16))),
+    ...circle([0.07, 0.2, 0.33, 0.62, 0.9], 1.98, (a, i) => boulder(0.13 + (i % 2) * 0.06, ['#b87a42', '#8f5f34'][i % 2], r).translate(0, 0.07, 0)),
+    ...circle([0.4], 1.62, () => [pipe([[0, TOP - 0.05, 0], [0.04, TOP + 0.3, 0], [-0.03, TOP + 0.62, 0.02]], 0.035, '#6a4526', MATT), ...[[-0.2, 0.66, 0.2], [0.14, 0.74, 0.25], [-0.02, 0.84, 0.2]].map(([x, y, k]) => blob(x, TOP + y, 0, k, ['#7a8a2e', '#96a23a'][k > 0.21 ? 1 : 0], MATT, 0.34))]),
+    ...circle([0.03, 0.965], 1.93, () => blob(0, 0.16, 0.06, 0.05, '#2a1a10', MATT)),
+  ],
+  /* a drum of bamboo tied with rope */
+  rusty: (r) => [
+    ...circle(evenly(46), 1.78, (a, i) => { const h = 0.44 + ((i * 7) % 5) * 0.022; return [rod(0.12, 0.125, h, ['#6fae3a', '#86c24a', '#5c9a34'][i % 3], BAMBOO, 10).translate(0, h / 2, 0), rod(0.105, 0.105, 0.012, '#d8e8a0', BAMBOO, 10).translate(0, h + 0.002, 0), stock(new THREE.TorusGeometry(0.124, 0.012, 5, 10).rotateX(Math.PI / 2), '#4a7a2a', BAMBOO).translate(0, 0.2 + ((i * 3) % 4) * 0.04, 0)] }),
+    ...[0.11, 0.35].flatMap((y) => [-0.022, 0.022].map((d) => hoop(1.895, 0.024, y + d, '#c8a060', MATT, 60))),
+    layer(1.72, 1.72, 0.38, TOP - 0.02, '#a8743a', MATT),
+    ...many(13, (i) => { const x = -1.56 + i * 0.26; const long = Math.sqrt(1.7 * 1.7 - x * x) * 2; return [stock(new THREE.CylinderGeometry(0.128, 0.128, long, 8).scale(1, 1, 0.24).rotateX(Math.PI / 2).rotateZ(0), i % 2 ? '#d9b45a' : '#c9a04a', BAMBOO).scale(1, 0.24, 1).translate(x, TOP - 0.022, 0)] }),
+    ...circle([0.36, 0.41, 0.45], 1.7, (a, i) => [rod(0.045, 0.05, 1 + i * 0.16, '#6fae3a', BAMBOO, 9).translate(0, 0.9, 0), ...many(4, (k) => stock(new THREE.TorusGeometry(0.05, 0.01, 5, 9).rotateX(Math.PI / 2), '#4a7a2a', BAMBOO).translate(0, 0.6 + k * 0.22, 0)), ...many(9, (k) => quill(0.32, 0.07, 0.006, -0.1, k % 2 ? '#58b04a' : '#8ad05a', LACQUER).rotateZ(0.3).rotateY(k * 2.2).translate(0, 0.86 + k * 0.07, 0))]),
+    ...circle([0.1, 0.9], 1.98, () => [boulder(0.12, '#8a8f86', r).translate(0, 0.07, 0), ...many(5, (k) => quill(0.2, 0.05, 0.006, 0.05, '#58b04a', LACQUER).rotateZ(0.7).rotateY(k * 1.26).translate(0.16, 0.02, 0))]),
+  ],
+  /* a cold cliff with crystals, pines and the moon */
+  blaze: (r) => [
+    layer(2.04, 1.9, 0, 0.16, '#2c3446', ROCK, 0.05, 1, 30), layer(1.94, 1.84, 0.16, 0.34, '#3d4860', ROCK, 0.05, 4, 30), layer(1.86, 1.74, 0.34, TOP, '#586682', ROCK, 0.04, 6, 30),
+    ...circle([0.045, 0.12, 0.19, 0.3, 0.68, 0.79, 0.87, 0.95], 1.9, (a, i) => many(3, (k) => stock(new THREE.ConeGeometry(0.085 - k * 0.012, 0.46 - k * 0.08 + (i % 3) * 0.08, 5).translate(0, 0.17, 0).rotateZ((k - 1) * 0.5).rotateX(0.25), ['#b48aff', '#7ac8ff', '#d8c0ff'][(i + k) % 3], shineBy(0.9)).translate((k - 1) * 0.11, 0.02, 0.16))),
+    ...circle([0.35, 0.405, 0.455, 0.6], 1.66, (a, i) => [rod(0.03, 0.04, 0.2, '#4a3424', MATT, 7).translate(0, TOP + 0.06, 0), ...many(4, (k) => stock(new THREE.ConeGeometry(0.24 - k * 0.048, 0.26, 8).translate(0, TOP + 0.26 + k * (0.14 + (i % 2) * 0.03), 0), k % 2 ? '#2a5a5a' : '#1f4648', MATT))]),
+    ...circle(evenly(11, 0.08, 1.02), 2.0, (a, i) => boulder(0.1 + (i % 3) * 0.045, ['#3d4860', '#2c3446'][i % 2], r).translate(0, 0.06, 0)),
+    /* a paw print carved in the front */
+    ...circle([0], 1.95, () => [[0, 0.16, 0.062], [-0.085, 0.25, 0.03], [-0.03, 0.285, 0.032], [0.035, 0.285, 0.032], [0.09, 0.25, 0.03]].map(([x, y, k]) => blob(x, y, -0.04, k, '#c8a8ff', shineBy(1.1)))),
+  ],
+  /* blocks from a lost temple, taken back by the jungle */
+  tank: (r) => [
+    layer(1.82, 1.82, 0, 0.44, '#4a4a40', ROCK),
+    ...[0, 1].flatMap((row) => circle(evenly(row ? 15 : 17), row ? 1.72 : 1.8, (a, i) => block((row ? 0.66 : 0.64), 0.21, 0.3, 0, 0.115 + row * 0.225, (((i * 5 + row * 2) % 4) - 1.5) * 0.022, ['#8c8a78', '#767463', '#9c9a86', '#68665a'][(i * 3 + row) % 4], ROCK))),
+    layer(1.78, 1.76, 0.42, TOP, '#a09e8a', ROCK, 0, 1, 40, (x, y, z, c) => c.multiplyScalar(0.9 + 0.1 * Math.sin(x * 9) * Math.sin(z * 9))),
+    /* the face on the front stone */
+    ...circle([0], 1.97, () => [block(0.62, 0.36, 0.1, 0, 0.21, 0, '#b0ae98', ROCK), ...twice((s) => [block(0.13, 0.07, 0.05, s * 0.14, 0.28, 0.05, '#2a2a24', ROCK), block(0.2, 0.04, 0.07, s * 0.15, 0.34, 0.05, '#8c8a78', ROCK), block(0.045, 0.1, 0.06, s * 0.1, 0.1, 0.055, '#f0ead0', LACQUER)]), block(0.13, 0.09, 0.09, 0, 0.2, 0.06, '#8c8a78', ROCK), block(0.34, 0.05, 0.05, 0, 0.11, 0.045, '#2a2a24', ROCK)]),
+    ...circle([0.1, 0.17, 0.27, 0.34, 0.6, 0.72, 0.83, 0.9], 1.93, (a, i) => [pipe([[0, TOP + 0.03, -0.2], [0.02, TOP, 0.03], [(i % 2 ? 1 : -1) * 0.07, 0.26, 0.05], [0, 0.03, 0.09]], 0.022, '#3a6a24', MATT), ...many(6, (k) => quill(0.17, 0.1, 0.008, -0.05, k % 2 ? '#3f9a3a' : '#62b84a', LACQUER).rotateY(k * 2.3).translate(0, 0.06 + k * 0.078, 0.05))]),
+    ...circle([0.06, 0.945], 2.02, () => many(6, (k) => pipe([[0, 0.02, 0], [0.015, 0.1, 0.08], [0.02, 0.13, 0.18], [0.015, 0.1, 0.26]], 0.034, '#ffdc2a', LACQUER).rotateY((k - 2.5) * 0.32))),
+    ...circle([0.39, 0.44], 1.68, () => many(8, (k) => quill(0.5, 0.13, 0.01, -0.22, k % 2 ? '#2f8a34' : '#4faa40', LACQUER).rotateZ(0.85).rotateY(k * 0.785).translate(0, TOP, 0))),
+  ],
+  /* the biggest bowl a dog ever had */
+  coby: (r) => [
+    band([[2.0, 0], [2.03, 0.05], [1.92, 0.36], [1.9, 0.47], [1.84, 0.51], [1.77, 0.47], [1.76, 0.4]], '#e0303a', LACQUER, 60),
+    hoop(1.995, 0.03, 0.09, '#ffffff', LACQUER, 60), hoop(1.9, 0.02, 0.44, '#ffd23a', GOLD, 60),
+    layer(1.78, 1.78, 0.3, TOP - 0.03, '#8a5226', MATT),
+    ...many(150, (i) => { const a = i * 2.4; const q = 1.7 * Math.sqrt((i + 0.5) / 150); return stock(new THREE.SphereGeometry(0.105, 7, 5).scale(1, 0.38, 1), ['#a8662e', '#8f5224', '#c07a3a'][i % 3], MATT).translate(Math.sin(a) * q, TOP - 0.035, Math.cos(a) * q) }),
+    /* a bone and a paw on the front */
+    ...circle([0], 2.0, () => [rod(0.055, 0.055, 0.42, '#fff6e4', LACQUER).rotateZ(Math.PI / 2).translate(0, 0.235, 0), ...twice((s) => twice((k) => blob(s * 0.23, 0.235 + k * 0.055, 0, 0.075, '#fff6e4', LACQUER)))].map((g) => g.rotateX(-0.25).translate(0, 0.01, 0.01))),
+    ...circle([0.11, 0.89, 0.22, 0.78], 1.985, () => [[0, 0.19, 0.06], [-0.08, 0.27, 0.03], [-0.03, 0.3, 0.031], [0.03, 0.3, 0.031], [0.08, 0.27, 0.03]].map(([x, y, k]) => blob(x, y, -0.02, k, '#ffffff', LACQUER))),
+    ...[[0.055, 2.28], [0.94, 2.22], [0.16, 2.2]].flatMap(([a, q]) => circle([a], q, () => [blob(0, 0.13, 0, 0.13, '#d8f03a', MATT), stock(new THREE.TorusGeometry(0.128, 0.009, 5, 24).rotateX(0.7).rotateY(r() * 3), '#ffffff', MATT).translate(0, 0.13, 0)])),
+  ],
+  /* a landing stage in the swamp: planks on posts, lilies and reeds */
+  croc: (r) => [
+    layer(2.1, 2.1, 0, 0.07, '#1f5a4a', [0.12, 0.1, 0, 0.05], 0.03, 2, 54), layer(1.98, 1.98, 0.07, 0.075, '#3a8a6a', [0.1, 0.1, 0, 0.06], 0.04, 5, 54),
+    ...circle(evenly(10, 0.05, 1.05), 1.66, (a, i) => [rod(0.1, 0.11, 0.5 + (i % 3) * 0.05, '#6a4a2a', MATT, 9).translate(0, 0.25, 0), hoop(0.107, 0.018, 0.33, '#c8a060', MATT, 12)]),
+    ...many(13, (i) => { const x = -1.56 + i * 0.26; const long = Math.sqrt(1.74 * 1.74 - x * x) * 2 + (((i * 7) % 5) - 2) * 0.05; return [block(0.235, 0.075, long, x, TOP - 0.038, (((i * 3) % 5) - 2) * 0.018, ['#a8743c', '#8f6030', '#b98448', '#9a6a36'][i % 4], MATT), ...twice((s) => blob(x, TOP + 0.002, s * (long / 2 - 0.14), 0.018, '#3a3a3a', CHROME, 0.4))] }),
+    ...twice((s) => block(3, 0.09, 0.12, 0, TOP - 0.12, s * 0.86, '#6a4a2a', MATT)),
+    ...circle([0.06, 0.16, 0.25, 0.77, 0.86, 0.95], 1.98, (a, i) => [stock(new THREE.CylinderGeometry(0.2, 0.17, 0.02, 20, 1, false, 0.3, TAU - 0.6), i % 2 ? '#4fa83a' : '#68c04a', LACQUER).translate(0, 0.09, 0), ...(i % 2 ? shift(bloom(0.1, '#ff9ad0', '#ffe03a', 8).map((g) => g), 0, 0.11, 0) : [])]),
+    ...circle([0.33, 0.37, 0.41, 0.45, 0.62, 0.66], 1.92, (a, i) => many(4, (k) => { const h = 0.75 + ((i + k) % 3) * 0.16; return [pipe([[k * 0.055, 0.05, 0], [k * 0.06, h * 0.6, 0], [k * 0.075, h, 0.03]], 0.011, '#6a9a3a', MATT, false, 5), rod(0.03, 0.03, 0.17, '#6a3a1a', MATT, 8).translate(k * 0.074, h + 0.06, 0.03)] })),
+    ...circle([0.005], 2.0, () => [blob(0, 0.09, 0, 0.1, '#4a8a3a', LACQUER, 0.6), ...twice((s) => [blob(s * 0.05, 0.15, 0.03, 0.033, '#6ab04a', LACQUER), blob(s * 0.052, 0.155, 0.055, 0.016, '#141414', GEM)])]),
+  ],
+  /* an eyrie of branches on a crag */
+  eagle: (r) => [
+    layer(1.96, 1.6, 0, 0.3, '#6a6258', ROCK, 0.07, 3, 22),
+    ...many(150, (i) => { const a = r() * TAU; const q = 1.52 + r() * 0.32; const y = 0.14 + r() * 0.35; const long = 0.65 + r() * 0.55; return rod(0.014 + r() * 0.012, 0.03, long, ['#8a6238', '#6e4a28', '#a87e4c', '#5a3c20'][i % 4], MATT, 5).rotateZ(Math.PI / 2 + (r() - 0.5) * 0.45).rotateY((r() - 0.5) * 0.7).translate(0, y, q).rotateY(a) }),
+    layer(1.6, 1.62, 0.3, TOP - 0.01, '#b8924e', MATT, 0.02, 2, 40, (x, y, z, c) => c.multiplyScalar(0.82 + 0.3 * Math.abs(Math.sin(x * 31 + Math.sin(z * 17) * 2)))),
+    ...many(70, (i) => { const a = i * 2.4; const q = 1.5 * Math.sqrt((i + 0.5) / 70); return stock(new THREE.BoxGeometry(0.42, 0.014, 0.022), i % 2 ? '#e0bc72' : '#cfa458', MATT).rotateY(i * 1.9).translate(Math.sin(a) * q, TOP - 0.006, Math.cos(a) * q) }),
+    ...circle([0.37, 0.4, 0.43], 1.36, (a, i) => stock(new THREE.SphereGeometry(0.13, 16, 12).scale(0.8, 1.1, 0.8), '#f4ead4', LACQUER, (x, y, z, c) => { if (Math.sin(x * 60) * Math.sin(y * 52) * Math.sin(z * 57) > 0.3) c.set('#a87a4a') }).translate(0, TOP + 0.11, 0)),
+    ...circle([0.05, 0.14, 0.87, 0.96], 1.9, (a, i) => [quill(0.44, 0.11, 0.01, 0.06, '#f6f2ea', LACQUER, (x, y, z, c) => { if (x > 0.27) c.set('#5a3a22') }).rotateZ(0.3 + (i % 2) * 0.3).rotateY(i % 2 ? 0.5 : 2.5).translate(0, 0.3, 0.02)]),
+    ...circle([0.02, 0.09, 0.2, 0.75, 0.82, 0.92], 1.92, (a, i) => boulder(0.15 + (i % 3) * 0.04, ['#7a7266', '#5c554c'][i % 2], r).translate(0, 0.08, 0)),
+  ],
+  /* rice terraces from the mountains of its island */
+  tamaraw: (r) => [
+    ...[[2.1, 0, 0.13, 3], [1.94, 0.13, 0.27, 6], [1.82, 0.27, 0.4, 9]].flatMap(([q, y0, y1, n]) => [
+      layer(q, q - 0.02, y0, y1, '#7a5a34', ROCK, 0.045, n, 60), layer(q - 0.03, q - 0.03, y1, y1 + 0.008, '#7ac0d8', [0.06, 0.2, 0, 0.1], 0.045, n, 60),
+      ...evenly(26).flatMap((a, i) => { const t = a * TAU; const k = lump(0.045, n)(Math.sin(t), Math.cos(t)); return grass(5, 0.17, ['#7ad04a', '#4fae3a', '#a8e05a'], r).map((g) => g.translate(Math.sin(t) * (q - 0.07) * k, y1, Math.cos(t) * (q - 0.07) * k)) }),
+    ]),
+    layer(1.68, 1.66, 0.38, TOP, '#5aa83a', MATT, 0.04, 9, 60, (x, y, z, c) => c.multiplyScalar(0.86 + 0.22 * Math.abs(Math.sin(x * 7 + z * 3) * Math.sin(z * 8)))),
+    ...circle([0.36, 0.4, 0.44, 0.6], 1.5, (a, i) => grass(16, 0.62, ['#e8c04a', '#a8c83a', '#d8b03a'], r).map((g) => g.translate(0, TOP, 0))),
+    /* a little hut on stilts */
+    ...circle([0.32], 1.52, () => [...twice((s) => twice((k) => rod(0.014, 0.014, 0.26, '#6a4a2a', MATT, 6).translate(s * 0.11, TOP + 0.12, k * 0.09))), block(0.3, 0.16, 0.25, 0, TOP + 0.3, 0, '#c8a060', MATT), block(0.08, 0.11, 0.01, 0, TOP + 0.28, 0.128, '#4a3018', MATT), stock(new THREE.ConeGeometry(0.29, 0.24, 4).rotateY(Math.PI / 4), '#a87a3a', MATT).translate(0, TOP + 0.49, 0)]),
+    ...circle([0.04, 0.13, 0.9, 0.97], 2.06, (a, i) => boulder(0.11 + (i % 2) * 0.05, '#8a8478', r).translate(0, 0.07, 0)),
+  ],
+  /* an enormous leaf among flowers, with a branch curled like a tail */
+  chameleon: (r) => {
+    const leafy = new THREE.CircleGeometry(1.86, 72).rotateX(-Math.PI / 2)
+    const p = leafy.attributes.position
+    for (let i = 1; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)); const k = 1 + 0.035 * Math.sin(a * 18); p.setXYZ(i, p.getX(i) * k, Math.sin(a * 9) * 0.022, p.getZ(i) * k) }
+    return [
+      layer(1.5, 1.72, 0, 0.4, '#2a6a2a', MATT, 0.05, 2), stock(leafy, '#4fd04a', LACQUER).translate(0, TOP - 0.012, 0),
+      ...many(13, (i) => pipe([[0, 0, 0], [0.9, 0.004, 0], [1.76, 0.0, 0]], 0.014, '#b8f07a', LACQUER, false, 5).rotateY((i / 13) * TAU).translate(0, TOP - 0.01, 0)),
+      hoop(1.88, 0.028, TOP - 0.012, '#9ae85a', LACQUER, 64),
+      ...circle(evenly(15), 1.72, (a, i) => quill(0.62, 0.34, 0.016, -0.3, ['#2f9a3a', '#46b84a', '#1f7a3a'][i % 3], LACQUER).rotateY(-Math.PI / 2).translate(0, 0.33, 0)),
+      ...circle([0.04, 0.13, 0.22, 0.3, 0.7, 0.79, 0.88, 0.965], 2.0, (a, i) => bloom(0.2, ['#ff4fa0', '#ffb01a', '#7a5aff', '#2fd0e8'][i % 4], '#fff0a0', 6).map((g) => g.rotateX(0.75).translate(0, 0.17, 0.02))),
+      ...circle([0.4], 1.6, () => [pipe(many(26, (i) => { const t = i / 25; const a = t * 9.4; const q = 0.3 * (1 - t) + 0.035; return [[Math.sin(a) * q * -1, TOP + 0.95 + Math.cos(a) * q - 0.3 * (t === 0 ? 1 : 0), 0]] }), 0.045, '#8a5a30', MATT, false, 90), pipe([[0, TOP - 0.1, 0], [0.05, TOP + 0.4, 0], [0, TOP + 0.95, 0]], 0.06, '#8a5a30', MATT), ...many(4, (k) => quill(0.3, 0.15, 0.01, -0.08, ['#58d04a', '#2f9a3a'][k % 2], LACQUER).rotateZ(0.4).rotateY(k * 1.7).translate(0.03, TOP + 0.25 + k * 0.14, 0))]),
+      ...circle([0.6, 0.64], 1.72, (a, i) => [rod(0.05, 0.065, 0.3 + i * 0.1, '#fff0dc', LACQUER, 10).translate(0, TOP + 0.1, 0), band([[0, 0.15], [0.1, 0.13], [0.18, 0.05], [0.2, -0.01], [0.05, 0]].reverse(), '#ff3a5a', LACQUER, 20).translate(0, TOP + 0.26 + i * 0.05, 0), ...many(6, (k) => blob(Math.sin(k * 1.05) * 0.13, TOP + 0.355 + i * 0.05, Math.cos(k * 1.05) * 0.13, 0.026, '#ffffff', LACQUER, 0.6))]),
+    ]
+  },
+}
+function stageOf(id) {
+  const g = mergeGeometries(STAGES[id](seeded(id.length * 31 + id.charCodeAt(0))).map((g) => (g.index ? g : g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)))))
+  return g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 6)), 2))
+}
+
 const DEMO = 4.6
+/* how the camera looks at one thing in the Gold Shop: [sideways, height, distance, how far above] */
+const SHOP_VIEW = { board: [-0.5, 2.05, 7.1, 0.7], hat: [0, 0, 5.6, 0.3], fit: [0, 1.75, 6.6, 0.4], wheels: [0.1, 1.25, 5.5, 0.8], trail: [-0.9, 1.35, 8, 2.3] }
 const DEMO_MOVES = [[0], [1], [2], [3]]
 
 /* The four tricks used so far this round, as W-I-L-D letters. */
 const count = (used) => used.filter(Boolean).length
 
+const WAKE_F = new THREE.Vector3()
+const WAKE_R = new THREE.Vector3()
+const TMP_Q = new THREE.Quaternion()
 class Game {
   constructor(host, cb) {
     this.host = host
@@ -9183,7 +10785,7 @@ class Game {
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1600)
     this.cam = { x: 0, h: 0, dist: 9, fov: 62, look: 0 }
     this.owned = new Set()
-    this.wears = { wheels: '', trail: '' }
+    this.wears = {}
     this.turn = 0
   }
 
@@ -9284,10 +10886,15 @@ class Game {
     })
     this.enter(this.stable.slice(0, 4))
     this.coins = layCoins().map((c) => ({ ...c, at: this.track.point(c.s, c.x, ground(c.s, c.x) + 1.05, new THREE.Vector3()), t: 0 }))
+    this.wake = new Wake()
+    sc.add(this.wake.group)
     this.coinMesh = coinMesh()
     sc.add(this.coinMesh)
     this.paper = ['#ff2e88', '#ffe11a', '#19d3ff', '#7be33a', '#ff6a1a', '#b36bff'].map((c) => new THREE.Color(c))
     this.goldSpark = new THREE.Color('#ffc63a')
+    this.voltBlue = new THREE.Color('#5aa8ff')
+    this.stormCloud = new THREE.Color('#4a5a78')
+    this.sevenHues = ['#ff2a3a', '#ff8a1a', '#ffe11a', '#3ad84a', '#1fc8ff', '#4a5aff', '#c84aff'].map((c) => new THREE.Color(c))
     this.white = new THREE.Color('#ffffff')
     this.soil = ['#c79b70', '#dcb78c', '#a97a50', '#e8cba4'].map((c) => new THREE.Color(c))
     this.dirt.earth = this.soil
@@ -9380,7 +10987,8 @@ class Game {
     sc.add(tower)
     this.menuSpark = new Particles(700, true)
     this.menuDust = new Particles(260, false)
-    sc.add(this.menuSpark.points, this.menuDust.points)
+    this.menuWake = new Wake()
+    sc.add(this.menuSpark.points, this.menuDust.points, this.menuWake.group)
     /* a padlock hangs over every animal that is still for sale */
     const bow = new THREE.TorusGeometry(0.17, 0.05, 8, 18, Math.PI).translate(0, 0.2, 0)
     const legs = [-1, 1].map((k) => new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8).translate(k * 0.17, 0.13, 0))
@@ -9389,11 +10997,13 @@ class Game {
     const tint = (g, c) => g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).map((_, k) => new THREE.Color(c).toArray()[k % 3]), 3))
     const padlock = mergeGeometries([tint(bow, '#cfd6dd'), ...legs.map((g) => tint(g, '#cfd6dd')), tint(box, '#ffc21a'), ...hole.map((g) => tint(g, '#2a1508'))])
     const brass = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.5, roughness: 0.3, envMap: GEAR.envMap, envMapIntensity: 1, emissive: '#3a2400' })
+    const world = gearMaterial({ value: 0 })
     this.menuRigs = ANIMALS.map((def) => {
       const rig = buildAnimal(def)
-      const stage = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.95, 0.4, 14), solid('#7a4e2b'))
-      stage.receiveShadow = true
-      const rim = new THREE.Mesh(new THREE.CylinderGeometry(1.79, 1.79, 0.1, 14), neon(def.color, 0.8))
+      const stage = new THREE.Mesh(stageOf(def.id), world)
+      stage.castShadow = stage.receiveShadow = true
+      /* a ring of light in the colour of the animal lies around it */
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.22, 0.035, 6, 64).rotateX(Math.PI / 2), neon(def.color, 1.1))
       const lock = new THREE.Mesh(padlock, brass)
       sc.add(rig.root, stage, rim, lock)
       return { rig, stage, rim, lock, sel: 0, fx: def.fx.map((c) => new THREE.Color(c)), bits: def.bits.map((c) => new THREE.Color(c)) }
@@ -9402,9 +11012,13 @@ class Game {
 
   /* ---------- public API used by React ---------- */
 
+  /* slots = how far a finger or the mouse has pulled the ring away from the chosen animal */
+  slide(slots) { this.pull = slots }
+
   select(i) {
     this.selected = i
     this.selectT = 0
+    this.dress()
   }
 
   /* show one signature trick on the menu */
@@ -9437,6 +11051,7 @@ class Game {
     this.stable.forEach((r) => r.rig.root.scale.setScalar(1))
     this.dirt.clear()
     this.spark.clear()
+    this.wake.clear()
     const others = this.stable.map((r) => r.id).filter((k) => k !== i)
     for (let k = others.length - 1; k > 0; k--) {
       const j = Math.floor(Math.random() * (k + 1))
@@ -9487,9 +11102,9 @@ class Game {
   }
 
   /* what the player owns and wears; tryOn shows something from the shop on the menu without buying it */
-  outfit({ owned, wheels, trail }) {
+  outfit({ owned, ...worn }) {
     this.owned = new Set(owned)
-    this.wears = { wheels, trail }
+    this.wears = worn
     this.dress()
   }
   tryOn(look) {
@@ -9499,26 +11114,36 @@ class Game {
   has(id) { return this.owned.has(id) }
   dress() {
     this.look = { ...this.wears, ...this.fitting }
-    const put = (rig, id) => rig.axles.forEach((a) => { a.geometry = wheelsOf(rig.def, id) })
-    this.menuRigs.forEach((m) => {
-      put(m.rig, this.look.wheels)
+    const put = (rig, look) => dressRig(rig, look, this.wears.board)
+    /* on the menu only the chosen animal is dressed up; the others show their own boards and clothes */
+    this.menuRigs.forEach((m, i) => {
+      put(m.rig, i === this.selected ? this.look : {})
       m.lock.visible = !!m.rig.def.price && !this.has(m.rig.def.id)
+      m.bare = !(i === this.selected && this.look.board)
     })
-    for (const r of this.stable) put(r.rig, r === this.player ? this.look.wheels : '')
+    for (const r of this.stable) put(r.rig, r === this.player ? this.look : {})
   }
 
   /* boost trails from the Gold Shop */
   shopTrail(kind, times, wheel, put) {
     const any = (list) => list[Math.floor(Math.random() * list.length)]
     if (kind === 'trail-fire') {
-      for (let i = times(85); i > 0; i--) put('spark', wheel(0.5), [rand(-0.5, 0.5), rand(0.6, 2.2), rand(1, 3.6)], 0.86, this.fire[0], rand(0.5, 1), rand(0.22, 0.42), -3, 0.95, FIRE)
+      for (let i = times(34); i > 0; i--) put('spark', wheel(0.5), [rand(-0.5, 0.5), rand(0.6, 2.2), rand(1, 3.6)], 0.86, this.fire[0], rand(0.5, 1), rand(0.22, 0.42), -3, 0.95, FIRE)
       for (let i = times(36); i > 0; i--) put('spark', wheel(), [rand(-1.8, 1.8), rand(1.5, 4.4), rand(1, 4)], 0.7, any(this.fire), rand(0.05, 0.1), rand(0.4, 0.9), 1.5, 1)
     } else if (kind === 'trail-fiesta') {
-      for (let i = times(80); i > 0; i--) put('dirt', wheel(), [rand(-2.6, 2.6), rand(1.8, 5.2), rand(0, 2)], 0.66, any(this.paper), rand(0.16, 0.32), rand(0.7, 1.3), 4, 1, FROND)
-      for (let i = times(18); i > 0; i--) put('dirt', wheel(0.9), [rand(-1, 1), rand(0.5, 1.8), rand(0, 1.4)], 0.54, any(this.paper), rand(0.7, 1.3), rand(0.4, 0.8), -0.3, 0.42)
+      for (let i = times(34); i > 0; i--) put('dirt', wheel(), [rand(-2.6, 2.6), rand(1.8, 5.2), rand(0, 2)], 0.66, any(this.paper), rand(0.16, 0.32), rand(0.7, 1.3), 4, 1, FROND)
+      for (let i = times(7); i > 0; i--) put('dirt', wheel(0.9), [rand(-1, 1), rand(0.5, 1.8), rand(0, 1.4)], 0.54, any(this.paper), rand(0.7, 1.3), rand(0.4, 0.8), -0.3, 0.42)
+    } else if (kind === 'trail-storm') {
+      for (let i = times(120); i > 0; i--) put('spark', wheel(0.4), [rand(-3.4, 3.4), rand(0.4, 4.8), rand(0, 4)], 0.7, Math.random() > 0.35 ? this.voltBlue : this.white, rand(0.05, 0.12), rand(0.12, 0.34), 1, 1)
+      for (let i = times(26); i > 0; i--) put('spark', wheel(0.6), [rand(-0.6, 0.6), rand(0.4, 1.4), rand(0, 2)], 0.84, this.voltBlue, rand(0.5, 1), rand(0.1, 0.2), 0, 0.7)
+      for (let i = times(30); i > 0; i--) put('dirt', wheel(0.9), [rand(-0.9, 0.9), rand(0.5, 1.6), rand(0, 1.4)], 0.55, this.stormCloud, rand(0.8, 1.6), rand(0.5, 1), -0.4, 0.4)
+    } else if (kind === 'trail-rainbow') {
+      const hue = this.sevenHues[Math.floor(this.time * 9) % 7]
+      for (let i = times(20); i > 0; i--) put('dirt', wheel(0.7), [rand(-0.9, 0.9), rand(0.3, 1.1), rand(0, 1.4)], 0.5, this.white, rand(0.6, 1.2), rand(0.7, 1.2), -0.2, 0.62)
+      for (let i = times(50); i > 0; i--) put('spark', wheel(), [rand(-1.8, 1.8), rand(1, 4), rand(0.4, 3)], 0.72, hue, rand(0.07, 0.15), rand(0.5, 0.9), 3, 1)
     } else {
-      for (let i = times(95); i > 0; i--) put('spark', wheel(), [rand(-1.6, 1.6), rand(1, 3.8), rand(0.5, 3)], 0.74, Math.random() > 0.25 ? this.goldSpark : this.white, rand(0.05, 0.12), rand(0.5, 1), 4, 1)
-      for (let i = times(26); i > 0; i--) put('dirt', wheel(0.9), [rand(-1, 1), rand(0.4, 1.6), rand(0, 1.4)], 0.56, this.goldSpark, rand(0.7, 1.4), rand(0.5, 0.9), -0.3, 0.34)
+      for (let i = times(55); i > 0; i--) put('spark', wheel(), [rand(-1.6, 1.6), rand(1, 3.8), rand(0.5, 3)], 0.74, Math.random() > 0.25 ? this.goldSpark : this.white, rand(0.05, 0.12), rand(0.5, 1), 4, 1)
+      for (let i = times(8); i > 0; i--) put('dirt', wheel(0.9), [rand(-1, 1), rand(0.4, 1.6), rand(0, 1.4)], 0.56, this.goldSpark, rand(0.7, 1.4), rand(0.5, 0.9), -0.3, 0.34)
     }
   }
 
@@ -10083,7 +11708,7 @@ class Game {
     }
     for (const k of RAILS) {
       const d = k.a - r.s
-      if (d > 2 && d < 60 && Math.abs(k.x0 - r.x) < 8 && (Math.round(k.a / 2) + r.id) % 3 < 2) {
+      if (d > 2 && d < 60 && Math.abs(k.x0 - r.x) < 8 && (Math.round(k.a / 2) + Math.floor(r.mood)) % 3 < 2) {
         target = k.x0
         if (d < 15 && Math.abs(r.x - k.x0) < 2 && r.state === 'ground') this.launch(r, 11)
       }
@@ -10125,7 +11750,7 @@ class Game {
     }
 
     /* speed */
-    let top = 24 + r.def.speed * 0.8
+    let top = 24.8 + r.def.speed * 0.6
     const down = r.crashT > 0
     if (inp.tuck && r.state === 'ground') top += 4.5
     if (inp.brake && r.state === 'ground') top *= 0.5
@@ -10724,34 +12349,53 @@ class Game {
         if (Math.abs(b.s - a.s) > 2.6 || Math.abs(dx) > 1.6 || Math.abs(b.h - a.h) > 2.2) continue
         const dir = Math.sign(dx) || 1
         const me = a.isPlayer ? a : b.isPlayer ? b : null
-        if (!me || me.finished) {
-          a.pushV -= dir * 26 * dt
-          b.pushV += dir * 26 * dt
+        const o = me === a ? b : a
+        /* side by side, or still shaken by the last one: they only keep each other off, and the heavier one gives way less */
+        if (!me || me.finished || o.finished || o.shoveCd > 0 || me.shoveCd > 0 || me.crashT > 0 || o.crashT > 0 || me.safeT > 0 || this.raceTime < 0.6) {
+          const all = a.def.shove + b.def.shove
+          a.pushV -= dir * 52 * dt * (b.def.shove / all)
+          b.pushV += dir * 52 * dt * (a.def.shove / all)
           continue
         }
-        const o = me === a ? b : a
-        if (o.shoveCd > 0 || me.crashT > 0 || this.raceTime < 0.6) continue
+        /* A shove is won by weight and by who drives into whom. The rules are the same for the player and the rivals. */
         const away = Math.sign(o.x - me.x) || 1
-        const force = (10 + me.def.shove * 2.6) * (1.25 - o.def.shove * 0.07)
-        me.hitT = 0.42
-        me.hitDir = away
-        o.pushV = away * force
-        o.wobT = 0.9
-        o.slowT = 0.5 + me.def.shove * 0.1
-        o.shoveCd = 1.6
-        if (o.state === 'rail') {
-          o.state = 'air'
-          o.rail = null
-          o.tricks = []
-        }
-        me.pushV -= away * (5 - me.def.shove * 0.7)
-        me.score += 250
-        me.boost = Math.min(100, me.boost + 10)
+        const drive = (r, to) => r.def.shove * 0.7 + clamp(r.vx * to * 0.3, 0, 3)
+        const edge = drive(me, away) - drive(o, -away)
+        me.shoveCd = o.shoveCd = 2.4
         sound.shove()
+        if (Math.abs(edge) < 0.5) {
+          me.pushV -= away * 8
+          o.pushV += away * 8
+          me.hitT = o.hitT = 0.42
+          me.hitDir = away
+          o.hitDir = -away
+          this.shake = Math.max(this.shake, 0.15)
+          this.pop('BUMP!', `${o.def.name} holds on`, 'ring')
+          continue
+        }
+        const [won, lost, to] = edge > 0 ? [me, o, away] : [o, me, -away]
+        const k = Math.min(4, Math.abs(edge))
+        won.hitT = 0.42
+        won.hitDir = to
+        won.pushV -= to * 3
+        lost.pushV = to * (11 + k * 2.6)
+        lost.wobT = 0.9
+        lost.slowT = 0.4 + k * 0.1
+        if (lost.state === 'rail') {
+          lost.state = 'air'
+          lost.rail = null
+          lost.tricks = []
+        }
         this.shake = Math.max(this.shake, 0.3)
-        this.pop('SHOVE! +250', `${o.def.name} knocked aside`, 'shove')
-        const c = o.rig.root.position
-        for (let k = 0; k < 16; k++) this.spark.emit(c.x, c.y + 1, c.z, rand(-7, 7), rand(1, 8), rand(-7, 7), this.fire[k % 3], 0.5, 0.45, 12)
+        if (won === me) {
+          me.score += 250
+          me.boost = Math.min(100, me.boost + 10)
+          this.pop('SHOVE! +250', `${o.def.name} knocked aside`, 'shove')
+        } else this.pop('SHOVED!', `${o.def.name} was stronger`, 'bad')
+        {
+          const c = lost.rig.root.position
+          for (let n = 0; n < 16; n++) this.spark.emit(c.x, c.y + 1, c.z, rand(-7, 7), rand(1, 8), rand(-7, 7), this.fire[n % 3], 0.5, 0.45, 12)
+        }
       }
     }
   }
@@ -10814,7 +12458,7 @@ class Game {
       letGo: p.uberT >= 0 && p.uberOut < 0 && p.uberHeld && p.ttl < OUT_TIME + 0.34 && (p.uberSet + 1 - p.uberT) * p.def.tricks[p.moves[p.uberSet]].time > p.ttl - 0.1,
       used: p.used.map((u) => u || p.wildT > 0), doing: p.uberT >= 0 ? p.moves[p.uberSet] : -1,
       tip: this.phase === 'race' && p.landed < 3 && p.wildT <= 0 && p.uberT < 0 && p.state === 'air' && p.ttl > 0.55,
-      racers: this.riders.map((r) => ({ id: r.id, color: r.def.color, me: r.isPlayer, p: clamp(r.s / FINISH, 0, 1) })),
+      racers: this.riders.map((r) => ({ id: r.id, n: this.rank(r), color: r.def.color, me: r.isPlayer, p: clamp(r.s / FINISH, 0, 1) })),
     }
   }
 
@@ -10951,6 +12595,7 @@ class Game {
   updateVisuals(dt) {
     const t = this.time
     if (this.phase === 'podium') {
+      this.wake.clear()
       this.results.forEach((r, i) => {
         const { x, top: h } = STEPS[i]
         const root = r.rig.root
@@ -11027,6 +12672,7 @@ class Game {
     const c = r.rig.root.position
     const { F, R, N } = r.frame
     const near = Math.abs(r.s - this.player.s) < 110
+    if (r.isPlayer) this.wake.update(dt, this.look.trail, r.uberT < 0 && (r.boosting || r.wildT > 0), c, F, R, N, r.v, this.time)
     const aura = r.rig.aura
     aura.visible = r.wildT > 0
     if (aura.visible) {
@@ -11259,16 +12905,23 @@ class Game {
     /* the podiums stand in a ring that turns the short way round to the chosen one */
     const many = this.menuRigs.length
     const wrap = (a) => ((((a + many / 2) % many) + many) % many) - many / 2
-    this.turn += wrap(this.selected - this.turn) * (1 - Math.exp(-7 * dt))
+    const fitting = this.fitting || {}
+    const kind = ['wheels', 'trail', 'board', 'hat', 'fit'].find((k) => fitting[k])
+    /* tires and trails are shown on the move */
+    const rides = kind === 'wheels' || kind === 'trail'
+    this.zoom = damp(this.zoom || 0, kind ? 1 : 0, 5, dt)
+    const wide = 3.75 * (1 + this.zoom * 0.3)
+    const held = this.pull !== undefined
+    this.turn += wrap(this.selected + (this.pull || 0) - this.turn) * (1 - Math.exp(-(held ? 22 : 7) * dt))
     this.menuRigs.forEach((m, i) => {
       const on = i === this.selected
       const slot = wrap(i - this.turn)
       const near = smooth(3.45, 3.05, Math.abs(slot))
       m.sel = damp(m.sel, on ? 1 : 0, 7, dt)
-      m.x = slot * 3.75
+      m.x = slot * wide
       m.z = m.sel * 2.2 - slot * slot * 0.3
-      m.stage.position.set(m.x, 0.2, m.z)
-      m.rim.position.set(m.x, 0.42, m.z)
+      m.stage.position.set(m.x, 0, m.z)
+      m.rim.position.set(m.x, 0.04, m.z)
       m.lock.position.set(m.x, (m.rig.dims.hipY + m.rig.dims.headY) * m.rig.dims.scale * (1 + m.sel * 0.12) + 1.38 + m.sel * 0.42, m.z)
       m.lock.rotation.y = Math.sin(t * 1.3 + i) * 0.5
       m.lock.scale.setScalar(near * (1 + m.sel * 0.25))
@@ -11276,22 +12929,37 @@ class Game {
       m.rig.root.position.set(m.x, 0.47, m.z)
       if (near <= 0.02) return
       m.stage.scale.setScalar(near)
-      m.rim.scale.setScalar(near)
+      m.rim.scale.setScalar(near * (0.96 + m.sel * 0.04))
       m.rig.detail(0, on ? this.furCap : Math.min(this.furCap, Math.abs(slot) < 1.6 ? 10 : 7))
+      /* the colours flow in when it is bought */
+      const { grey, deck } = m.rig.wear
+      grey.value = m.lock.visible ? 1 : damp(grey.value, 0, 2.2, dt)
+      deck.value = m.bare ? grey.value : 0
       const loop = this.selectT % DEMO
       const act = Math.floor(this.selectT / DEMO) % 4
       const { time } = m.rig.def.tricks[act]
       const long = time + OUT_TIME + 0.1
-      const show = on && loop > 1.6 && loop < 1.6 + long
+      const model = on && !!kind
+      const show = on && !model && loop > 1.6 && loop < 1.6 + long
       const u = show ? (loop - 1.6) / long : -1
       const sets = (loop - 1.65) / time
       const hop = show ? Math.sin(u * Math.PI) * 1.5 : 0
       m.rig.root.position.set(m.x, 0.47 + hop, m.z)
-      m.rig.root.rotation.y = show ? 0.75 : Math.sin(t * 0.7 + i) * 0.28
+      const turns = model && (kind === 'hat' || kind === 'fit')
+      m.spun = turns ? (m.spun || 0) + dt * 0.9 : damp(((m.spun || 0) + Math.PI) % TAU - Math.PI, model && rides ? (kind === 'wheels' ? -1.72 + Math.sin(t * 0.5) * 0.42 : -2.05 + Math.sin(t * 0.4) * 0.16) : 0, 6, dt)
+      m.rig.root.rotation.y = (show ? 0.75 : Math.sin(t * 0.7 + i) * (model ? 0.08 : 0.28)) + m.spun
       m.rig.root.scale.setScalar((0.92 + m.sel * 0.16) * near)
       const clock = t + i * 1.7
-      if (!show) poseRig(m.rig, { time: clock, stand: 1, cheer: on && loop < 0.7 ? 1 : 0 })
+      if (model && rides) poseRig(m.rig, { time: clock, speed: kind === 'wheels' ? 0.1 : 0.6, tuck: 0.25, lean: Math.sin(t * 1.3) * 0.18 })
+      else if (!show) poseRig(m.rig, { time: clock, stand: 1, cheer: on && loop < 0.7 ? 1 : 0 })
       else poseRig(m.rig, { time: clock, uber: clamp(sets, 0, 1), moves: DEMO_MOVES[act], out: clamp(((sets - 1) * time) / OUT_TIME, 0, 1), air: 1, speed: 0.5 })
+      /* a board turns by itself next to its rider, so that every side can be seen */
+      if (model && kind === 'board') {
+        m.twirl = (m.twirl || 0) + dt * 1.05
+        m.rig.board.position.x -= 0.34
+        m.rig.board.position.y += 0.14
+        m.rig.board.quaternion.premultiply(TMP_Q.setFromAxisAngle(UP_Y, m.twirl))
+      } else m.twirl = 2.5
       m.soul = damp(m.soul || 0, show && u > 0.05 && u < 0.85 ? 1 : 0, 6, dt)
       showSpirit(m.rig, m.soul, t, cam, true)
       const id = m.rig.def.id
@@ -11310,22 +12978,41 @@ class Game {
       }
     })
     CAMERA_MOVE.value.set(0, 0, 0)
-    /* a boost trail shown in the shop: it streams past the feet of the chosen animal */
-    if (this.fitting?.trail) {
-      const p = this.menuRigs[this.selected].rig.root.position
-      const pools = { spark: this.menuSpark, dirt: this.menuDust }
-      const times = (rate) => Math.floor(rate * dt * 1.2 + Math.random())
-      const wheel = () => [(Math.random() > 0.5 ? 1.7 : -1.7) + rand(-0.12, 0.12), rand(0, 0.3), rand(-0.3, 0.6)]
-      this.shopTrail(this.fitting.trail, times, wheel, (pool, [x, y, z], [vx, vy, vz], _, ...rest) => pools[pool].emit(p.x + x, p.y + y, p.z + z, vx, vy * 1.5, vz * 0.3, ...rest))
+    /* a boost trail shown in the shop streams away behind the chosen animal */
+    {
+      const { root } = this.menuRigs[this.selected].rig
+      const p = root.position
+      const a = root.rotation.y
+      const ahead = WAKE_F.set(-Math.sin(a), 0, -Math.cos(a))
+      const right = WAKE_R.set(Math.cos(a), 0, -Math.sin(a))
+      this.menuWake.update(dt, fitting.trail, !!fitting.trail, p, ahead, right, UP_Y, 0, t, 9)
+      if (fitting.trail) {
+        const pools = { spark: this.menuSpark, dirt: this.menuDust }
+        const times = (rate) => Math.floor(rate * dt + Math.random())
+        const wheel = (back = 0.5) => [(Math.random() > 0.5 ? 0.6 : -0.6) + rand(-0.12, 0.12), rand(0.05, 0.35), AXLE_Z + rand(0, back)]
+        this.shopTrail(fitting.trail, times, wheel, (pool, [x, y, z], [vx, vy, vz], carry, ...rest) => {
+          const on = -9 * (1 - carry) - vz
+          pools[pool].emit(p.x + right.x * x - ahead.x * z, p.y + y, p.z + right.z * x - ahead.z * z, ahead.x * on + right.x * vx, vy, ahead.z * on + right.z * vx, ...rest)
+        })
+      }
     }
     this.menuSpark.update(dt)
     this.menuDust.update(dt)
     const dist = narrow ? 13.5 : clamp(24 / this.camera.aspect, 12.8, 28)
     cam.up.set(0, 1, 0)
-    cam.position.set(Math.sin(t * 0.3) * 0.5, 3.4, dist + 2.2)
-    cam.lookAt(0, 2, 0)
+    /* walk up to whatever is being tried on */
+    if (kind) this.view = SHOP_VIEW[kind]
+    const [vx, vy, vd, vh] = this.view || SHOP_VIEW.fit
+    const { dims } = this.menuRigs[this.selected].rig
+    const z = this.zoom * this.zoom * (3 - 2 * this.zoom)
+    const goal = this.viewAt ??= [vx, vy, vd, vh]
+    ;[vx, vy || (dims.hipY + dims.headY) * dims.scale * 1.08 + 0.72, vd, vh].forEach((v, i) => { goal[i] = damp(goal[i], v, this.zoom < 0.1 ? 60 : 6, dt) })
+    const sway = Math.sin(t * 0.3) * 0.5
+    cam.position.set(lerp(sway, goal[0] + sway * 0.3, z), lerp(3.4, goal[1] + goal[3], z), 2.2 + lerp(dist, goal[2], z))
+    cam.lookAt(goal[0] * z, lerp(2, goal[1], z), 2.2 * z)
     cam.fov = this.cam.fov = 44
-    this.viewShift(0, narrow ? 0.2 : 0.07)
+    this.slotPx = (this.h * wide) / (2 * Math.tan((22 * Math.PI) / 180) * (cam.position.z - 2.2))
+    this.viewShift(0, lerp(narrow ? 0.2 : 0.07, 0.16, z))
     cam.updateProjectionMatrix()
   }
 }
@@ -11356,12 +13043,14 @@ const EMPTY_HUD = { time: 0, count: 3, letters: 0, wildT: 0, score: 0, gold: 0, 
 
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
 const SAVE = 'wildbeast-tricky'
-const NEW_BANK = { gold: 0, owned: [], wheels: '', trail: '' }
+const NEW_BANK = { gold: 0, owned: [], ...Object.fromEntries(WORN.map((k) => [k, ''])) }
 function loadBank() {
   try {
     const b = JSON.parse(localStorage.getItem(SAVE)) || {}
-    const owned = (Array.isArray(b.owned) ? b.owned : []).filter((id, i, list) => priceOf(id) && list.indexOf(id) === i)
-    return { gold: Math.max(0, Math.floor(Number(b.gold) || 0)), owned, wheels: owned.includes(b.wheels) ? b.wheels : '', trail: owned.includes(b.trail) ? b.trail : '' }
+    const had = (Array.isArray(b.owned) ? b.owned : []).filter((id, i, list) => list.indexOf(id) === i)
+    const owned = had.filter((id) => priceOf(id))
+    const back = had.reduce((sum, id) => sum + (SHELVED[id] || 0), 0)
+    return { gold: Math.max(0, Math.floor(Number(b.gold) || 0)) + back, owned, ...Object.fromEntries(WORN.map((k) => [k, owned.includes(b[k]) ? b[k] : ''])) }
   } catch {
     return NEW_BANK
   }
@@ -11556,12 +13245,12 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
                   return (
                     <button
                       key={n.id} type="button" role="radio" aria-checked={on} onClick={() => onSelect(i)} onDoubleClick={shut ? undefined : onStart}
-                      className={`${CARD} px-2 py-1.5 lg:px-3 lg:py-2 short:px-1.5 short:py-1`}
+                      className={`${CARD} px-2 py-1.5 lg:px-3 lg:py-2 short:px-1 short:py-1 min-[760px]:short:px-1.5`}
                       style={{ borderColor: on ? n.color : 'transparent', background: on ? '#6b3d1c' : undefined }}
                     >
                       <span className="display block text-lg uppercase lg:text-2xl short:text-base" style={{ color: on ? n.color : shut ? '#d8bd96' : '#fff5e4' }}>{n.name}</span>
-                      <span className="num flex h-5 items-center gap-1 text-xs font-bold lg:text-sm short:h-4">
-                        {shut ? <><Lock size={13} aria-label="Locked" /><Coin />{n.price.toLocaleString('en-US')}</> : <span className="h-1.5 w-full -skew-x-12" style={{ background: n.color }} />}
+                      <span className="num flex h-5 items-center gap-0.5 text-xs font-bold lg:gap-1 lg:text-sm short:h-4">
+                        {shut ? <><Lock size={13} className="hidden shrink-0 lg:block" aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{n.price.toLocaleString('en-US')}</> : <span className="h-1.5 w-full -skew-x-12" style={{ background: n.color }} />}
                       </span>
                     </button>
                   )
@@ -11576,48 +13265,68 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
 }
 
 /* ---------- the Gold Shop: it opens in place of the animal list, with the goods shown on the animal above ---------- */
-const COUNTERS = [['animals', 'Animals'], ['wheels', 'Wheels'], ['trail', 'Boost trails'], ['upgrade', 'Upgrades']]
+const COUNTERS = [['animals', 'Animals'], ['rare', 'Monthly rares'], ['board', 'Boards'], ['hat', 'Headwear'], ['fit', 'Outfits'], ['wheels', 'Tires'], ['trail', 'Trails']]
+/* a rare thing is sold on its own counter for one month; afterwards only its owners still see it, among its kind */
+const goodsAt = (kind, owned) => (kind === 'animals' ? ANIMALS.filter((a) => a.price) : kind === 'rare' ? GOODS.filter((g) => g.month !== undefined && onSale(g)) : GOODS.filter((g) => g.kind === kind && (g.month === undefined || owned.includes(g.id))))
 function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }) {
   const kind = shop.kind
-  const goods = kind === 'animals' ? ANIMALS.filter((a) => a.price) : GOODS.filter((g) => g.kind === kind)
+  const goods = goodsAt(kind, bank.owned)
   const item = goods.find((g) => g.id === (kind === 'animals' ? ANIMALS[selected].id : shop.id)) || goods[0]
   const mine = bank.owned.includes(item.id)
-  const worn = bank[kind] === item.id
+  const worn = bank[item.kind] === item.id
+  const rank = RANKS[item.rank]
   const big = 'cta display flex shrink-0 items-center gap-2.5 px-8 py-3 text-2xl uppercase sm:text-3xl short:py-2.5 short:text-xl'
+  const tabs = useRef(null)
+  const row = useRef(null)
+  /* keep the open counter and the chosen card in sight when a row is longer than the screen */
+  useEffect(() => {
+    for (const [box, pick] of [[tabs.current, '[aria-selected=true]'], [row.current, '[aria-checked=true]']]) {
+      const at = box?.querySelector(pick)
+      if (at) box.scrollTo({ left: at.offsetLeft - (box.clientWidth - at.offsetWidth) / 2, behavior: 'smooth' })
+    }
+  }, [item.id, kind])
   return (
     <>
-      <div className="flex flex-wrap gap-1.5 sm:gap-2" role="tablist" aria-label="Gold Shop">
+      <div ref={tabs} className="bare relative flex gap-1.5 overflow-x-auto sm:gap-2" role="tablist" aria-label="Gold Shop">
         {COUNTERS.map(([id, name]) => (
           <button
             key={id} type="button" role="tab" aria-selected={id === kind} onClick={() => onShop(id)}
-            className={`display -skew-x-6 rounded px-3.5 py-1.5 text-base uppercase sm:text-xl short:py-1 short:text-base ${id === kind ? 'bg-sun text-night' : 'bg-dusk/90 hover:bg-[#6b3d1c]'}`}
+            className={`display shrink-0 -skew-x-6 rounded px-3.5 py-1.5 text-base uppercase sm:text-xl short:px-2.5 short:py-1 short:text-base ${id === kind ? 'bg-sun text-night' : 'bg-dusk/90 hover:bg-[#6b3d1c]'}`}
+            style={id === 'rare' && id !== kind ? { color: RANKS.rare.color } : undefined}
           >{name}</button>
         ))}
       </div>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 short:flex-nowrap">
         {kind === 'animals' ? <AnimalInfo a={item} onShow={onShow} /> : (
           <div className="min-w-0" key={item.id}>
+            {rank && (
+              <p className="mb-2 flex flex-wrap items-center gap-x-3 text-sm font-bold short:mb-1.5 short:text-xs">
+                <span className="display -skew-x-6 rounded px-2 py-0.5 text-base uppercase text-night short:text-sm" style={{ background: rank.color }}>{rank.name}</span>
+                {item.month !== undefined && <span style={{ color: rank.color }}>{onSale(item) ? `Only in ${MONTHS[item.month]}: ${lastChance()}` : `From ${MONTHS[item.month]}`}</span>}
+              </p>
+            )}
             <p className="display rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: item.color }}>{item.name}</p>
-            <p className="mt-1 text-sm sm:text-base short:text-sm">{item.text}</p>
+            <p className="mt-1 text-sm sm:text-base short:mt-0 short:text-sm">{item.text}</p>
           </div>
         )}
         {!mine ? <BuyButton price={item.price} gold={bank.gold} verb="Buy" onBuy={() => onBuy(item.id)} />
           : kind === 'animals' ? <button type="button" onClick={() => onShop(null)} className={`${big} bg-flare text-white hover:bg-hot`}><Flag size={24} />Ride {item.name}</button>
-            : kind === 'upgrade' ? <p className="display flex shrink-0 items-center gap-2 py-3 text-2xl uppercase text-volt short:text-xl"><Check size={26} strokeWidth={3.5} />Always on</p>
-              : <button type="button" onClick={() => onUse(kind, worn ? '' : item.id)} className={`${big} ${worn ? 'bg-[#6b3d1c] hover:bg-[#85502a]' : 'bg-flare text-white hover:bg-hot'}`}>{worn ? 'Take off' : 'Put on'}</button>}
+            : <button type="button" onClick={() => onUse(item.kind, worn ? '' : item.id)} className={`${big} ${worn ? 'bg-[#6b3d1c] hover:bg-[#85502a]' : 'bg-flare text-white hover:bg-hot'}`}>{worn ? 'Take off' : 'Put on'}</button>}
       </div>
-      <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5 sm:gap-2 short:grid-cols-5" role="radiogroup" aria-label="Choose an item">
+      <div ref={row} className="bare relative -mt-1 grid auto-cols-[minmax(9.5rem,1fr)] grid-flow-col gap-1.5 overflow-x-auto pt-1 sm:gap-2 lg:auto-cols-[minmax(11.5rem,1fr)] short:auto-cols-[minmax(8.75rem,1fr)]" role="radiogroup" aria-label="Choose an item">
         {goods.map((g) => {
           const on = g === item
           const have = bank.owned.includes(g.id)
+          const tone = RANKS[g.rank]?.color
           return (
             <button
               key={g.id} type="button" role="radio" aria-checked={on} onClick={() => (kind === 'animals' ? onSelect(ANIMALS.indexOf(g)) : onShop(kind, g.id))}
-              className={`${CARD} px-3 py-1.5 lg:py-2 short:px-2 short:py-1`} style={{ borderColor: on ? g.color : 'transparent', background: on ? '#6b3d1c' : undefined }}
+              className={`${CARD} whitespace-nowrap px-3 py-1.5 lg:py-2 short:px-2 short:py-1`} style={{ borderColor: on ? tone || g.color : 'transparent', background: on ? '#6b3d1c' : undefined, boxShadow: tone ? `inset 0 -4px 0 ${tone}` : undefined }}
             >
-              <span className="display block text-lg uppercase lg:text-2xl short:text-base" style={{ color: on ? g.color : '#fff5e4' }}>{g.name}</span>
-              <span className="num flex h-5 items-center gap-1.5 text-sm font-bold short:text-xs">
-                {have ? <><Check size={15} strokeWidth={3.5} className="text-volt" aria-hidden="true" />{bank[kind] === g.id ? 'Wearing it' : 'Yours'}</> : <><Coin />{g.price.toLocaleString('en-US')}</>}
+              <span className="display block text-lg uppercase lg:text-xl short:text-base" style={{ color: on ? tone || g.color : '#fff5e4' }}>{g.name}</span>
+              <span className="num mb-0.5 flex h-5 items-center gap-1.5 text-sm font-bold short:text-xs">
+                {have ? <><Check size={15} strokeWidth={3.5} className="text-volt" aria-hidden="true" />{bank[g.kind] === g.id ? 'Wearing it' : 'Yours'}</> : <><Lock size={13} className="shrink-0 short:hidden" aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{g.price.toLocaleString('en-US')}</>}
+                {tone && <span className="ml-auto text-xs" style={{ color: tone }}>{RANKS[g.rank].name}</span>}
               </span>
             </button>
           )
@@ -11690,6 +13399,45 @@ function WeatherSign({ id }) {
   )
 }
 
+const ARROW = { right: 'polygon(0 12%, 58% 12%, 100% 50%, 58% 88%, 0 88%)', left: 'polygon(100% 14%, 42% 14%, 0 50%, 42% 86%, 100% 86%)' }
+/* The gaps are small next to the whole course, so the distance to the player is drawn a little larger than it is. */
+function RaceLine({ hud, touch }) {
+  const me = hud.racers.find((r) => r.me)
+  if (!me) return null
+  const at = (r) => clamp(r.p + (r.me ? 0 : Math.tanh((r.p - me.p) * 150) * 0.065), 0, 1)
+  const rivals = hud.racers.filter((r) => !r.me).sort((a, b) => b.p - a.p)
+  let last = 9
+  let out = 0
+  const ends = (
+    <svg viewBox="0 0 24 24" className="absolute left-1/2 size-6 -translate-x-1/2 short:size-5" aria-hidden="true"><path d="M6.5 2h11L23 12l-5.5 10h-11L1 12z" fill="rgba(33,19,10,.72)" stroke="#dff6ff" strokeWidth="1.8" /></svg>
+  )
+  return (
+    <div className="flex h-full w-20 flex-col pb-3 items-center short:w-16">
+      <p className="display title-ink -skew-x-6 whitespace-nowrap leading-none" aria-label={`Position ${hud.pos} of ${hud.racers.length}`}>
+        <span className={`inline-block text-sun ${touch ? 'text-5xl short:text-4xl' : 'text-7xl short:text-5xl'}`}>{hud.pos}</span>
+        <span className={touch ? 'text-2xl short:text-xl' : 'text-4xl short:text-2xl'}>/{hud.racers.length}</span>
+      </p>
+      <div className="relative mt-4 w-full flex-1 short:mt-3" aria-hidden="true">
+        <span className="absolute left-1/2 top-0 h-0 w-0"><span className="absolute -top-3 short:-top-2.5">{ends}</span></span>
+        <span className="absolute inset-y-2.5 left-1/2 w-[9px] -translate-x-1/2 border-x-2 border-[#dff6ff]/85 bg-night/45" />
+        <span className="absolute inset-y-2.5 left-1/2 flex w-[3px] -translate-x-1/2 items-end bg-night/60"><span className="block w-full" style={{ height: `${me.p * 100}%`, background: me.color }} /></span>
+        <div className="absolute inset-x-0 inset-y-3">
+          {rivals.map((r) => {
+            const y = at(r)
+            out = last - y < 0.055 ? out + 1 : 0
+            last = y
+            return (
+              <span key={r.id} className="display absolute left-1/2 ml-[5px] grid h-6 w-8 translate-y-1/2 place-items-center pl-2.5 text-base short:h-5 short:w-7 short:text-sm leading-none text-night transition-[bottom] duration-100 ease-linear" style={{ bottom: `${y * 100}%`, marginLeft: 5 + out * 22, background: r.color, clipPath: ARROW.left }}>{r.n}</span>
+            )
+          })}
+          <span className="display absolute right-1/2 mr-[5px] grid h-7 w-9 translate-y-1/2 place-items-center pr-2.5 text-lg leading-none text-night transition-[bottom] duration-100 ease-linear" style={{ bottom: `${me.p * 100}%`, background: '#ffd21a', clipPath: ARROW.right }}>{me.n}</span>
+        </div>
+        <span className="absolute bottom-0 left-1/2 h-0 w-0"><span className="absolute -top-3 short:-top-2.5">{ends}</span></span>
+      </div>
+    </div>
+  )
+}
+
 function Hud({ hud, pops, phase, touch, animal }) {
   const trick = pops.filter((p) => p.kind === 'trick').slice(-1)[0]
   const late = pops.filter((p) => p.kind !== 'trick').at(-1)?.kind === 'bad'
@@ -11751,7 +13499,7 @@ function Hud({ hud, pops, phase, touch, animal }) {
         </div>
       )}
 
-      <div className={`absolute ${touch ? 'safe-l left-3 top-[10.5rem] w-32 sm:left-6 sm:top-[4.5rem] sm:w-40' : 'bottom-4 left-3 w-40 sm:bottom-6 sm:left-6 sm:w-64'} ${dim}`}>
+      <div className={`absolute ${touch ? 'safe-l left-24 top-[10.5rem] w-32 sm:left-28 sm:top-[4.5rem] sm:w-40 short:left-[6.25rem] short:top-[4.25rem] short:w-32' : 'bottom-4 left-3 w-40 sm:bottom-6 sm:left-6 sm:w-64'} ${dim}`}>
         <p className={`display ink num ${touch ? 'text-3xl' : 'text-5xl sm:text-7xl'}`}>{hud.kmh}<span className={`ml-1.5 ${touch ? 'text-base' : 'text-lg sm:text-2xl'}`}>KM/H</span></p>
         <div className="mt-1 flex items-center gap-2">
           <Zap size={20} className={hud.boosting ? 'text-sun' : 'text-volt'} fill="currentColor" />
@@ -11761,17 +13509,8 @@ function Hud({ hud, pops, phase, touch, animal }) {
         </div>
       </div>
 
-      <div className={`absolute ${touch ? 'safe-l left-3 top-[14.5rem] w-32 sm:left-6 sm:top-[8.5rem] sm:w-40' : 'bottom-4 right-3 w-40 text-right sm:bottom-6 sm:right-6 sm:w-64'} ${dim}`}>
-        <p className={`display ink ${touch ? 'text-3xl' : 'text-5xl sm:text-7xl'}`}>{ordinal(hud.pos)}<span className={touch ? 'ml-1 text-lg' : 'ml-1 text-2xl sm:text-3xl'}> / 4</span></p>
-        <div className="relative mt-2 h-3 bg-night/75">
-          <div className="absolute inset-y-0 right-0 w-1.5 bg-ice" />
-          {hud.racers.map((r) => (
-            <span
-              key={r.id} className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-              style={{ left: `${r.p * 100}%`, width: r.me ? 22 : 14, height: r.me ? 22 : 14, background: r.color, borderColor: r.me ? '#fff' : '#21130a', zIndex: r.me ? 2 : 1 }}
-            />
-          ))}
-        </div>
+      <div className={`absolute ${touch ? 'safe-l left-2 top-[10.5rem] h-[38vh] sm:left-5 sm:top-[4.5rem] sm:h-[44vh] short:bottom-[8.75rem] short:left-2 short:top-[4.25rem] short:h-auto' : 'bottom-36 left-4 top-28 max-h-[30rem] sm:bottom-40 sm:left-7 short:bottom-28 short:top-20'} ${dim}`}>
+        <RaceLine hud={hud} touch={touch} />
       </div>
     </div>
   )
@@ -11998,12 +13737,13 @@ export default function App() {
   const buy = useCallback((id) => {
     sound.init()
     const price = priceOf(id)
-    if (bank.owned.includes(id)) return
+    const good = GOODS.find((g) => g.id === id)
+    if (bank.owned.includes(id) || (good && !onSale(good))) return
     if (bank.gold < price) return sound.deny()
     sound.buy()
-    /* wheels and trails are put on at once */
-    const kind = GOODS.find((g) => g.id === id)?.kind
-    setBank((b) => (b.owned.includes(id) || b.gold < price ? b : { ...b, gold: b.gold - price, owned: [...b.owned, id], ...(kind === 'wheels' || kind === 'trail' ? { [kind]: id } : {}) }))
+    /* what can be worn is put on at once */
+    const kind = good?.kind
+    setBank((b) => (b.owned.includes(id) || b.gold < price ? b : { ...b, gold: b.gold - price, owned: [...b.owned, id], ...(WORN.includes(kind) ? { [kind]: id } : {}) }))
   }, [bank])
 
   const wear = useCallback((kind, id) => {
@@ -12020,6 +13760,62 @@ export default function App() {
   }, [])
 
   /* walk to a counter of the shop and look at one thing there; no counter means leaving */
+  const sliding = useRef(null)
+  const pick = useRef(null)
+  /* a pull on the picture turns the ring of podiums: the animal in the middle is the chosen one */
+  useEffect(() => {
+    pick.current = { selected, choose, only: shop?.kind === 'animals' }
+  }, [selected, choose, shop])
+  useEffect(() => {
+    if (!ready || phase !== 'menu') return
+    const many = ANIMALS.length
+    const at = (i) => ((i % many) + many) % many
+    const down = (e) => {
+      if (sliding.current || (e.pointerType === 'mouse' && e.button) || e.target.closest?.('button, input, a, .bare, .slab')) return
+      sliding.current = { id: e.pointerId, x: e.clientX, t: performance.now(), from: pick.current.selected, step: 0 }
+    }
+    const go = (d, step) => {
+      const i = at(d.from + step)
+      if (step === d.step || (pick.current.only && !ANIMALS[i].price)) return
+      d.step = step
+      choose(i)
+    }
+    const move = (e) => {
+      const d = sliding.current
+      if (d?.id !== e.pointerId) return
+      const px = e.clientX - d.x
+      if (!d.on && Math.abs(px) < 8) return
+      d.on = true
+      document.body.style.cursor = 'grabbing'
+      const pull = clamp(-px / game.current.slotPx, -4, 4)
+      go(d, Math.round(pull))
+      game.current.slide(pull - d.step)
+    }
+    const up = (e) => {
+      const d = sliding.current
+      if (d?.id !== e.pointerId) return
+      sliding.current = null
+      document.body.style.cursor = ''
+      const px = e.clientX - d.x
+      /* a short quick flick is enough for the next one */
+      if (e.type === 'pointerup' && d.on && !d.step && Math.abs(px) > 24 && performance.now() - d.t < 450) go(d, px < 0 ? 1 : -1)
+      game.current?.slide()
+    }
+    window.addEventListener('pointerdown', down)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      sliding.current = null
+      document.body.style.cursor = ''
+      game.current?.slide()
+      window.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [ready, phase, choose])
+
   const visit = useCallback((kind, id) => {
     sound.init()
     sound.click()
@@ -12027,10 +13823,10 @@ export default function App() {
       setShop(null)
       return game.current?.tryOn(null)
     }
-    const first = GOODS.find((g) => g.kind === kind)?.id
-    const at = id || bank[kind] || first
+    const at = id || bank[kind] || goodsAt(kind, bank.owned)[0].id
+    const shown = GOODS.find((g) => g.id === at)
     setShop({ kind, id: at })
-    game.current?.tryOn(kind === 'wheels' || kind === 'trail' ? { [kind]: at } : null)
+    game.current?.tryOn(WORN.includes(shown?.kind) ? { [shown.kind]: at } : null)
     if (kind === 'animals' && !ANIMALS[selected].price) {
       const i = Math.max(0, ANIMALS.findIndex((a) => locked(a, bank)))
       const to = ANIMALS[i].price ? i : ANIMALS.findIndex((a) => a.price)
@@ -12167,7 +13963,7 @@ export default function App() {
 
   return (
     <main className="relative h-full w-full overflow-hidden">
-      <div ref={host} className="absolute inset-0" />
+      <div ref={host} className={`absolute inset-0 ${ready && phase === 'menu' ? 'cursor-grab' : ''}`} />
 
       {!ready && !error && <p role="status" className="display absolute inset-0 flex flex-col items-center justify-center gap-4 text-3xl text-ice">Pumping up the tyres...
         <span className="block h-3 w-64 -skew-x-12 bg-dusk p-0.5" aria-hidden="true"><span className="block h-full bg-sun transition-[width] duration-200" style={{ width: `${load * 100}%` }} /></span>

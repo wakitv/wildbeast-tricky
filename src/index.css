@@ -178,3 +178,11 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .speedlines, .wildframe, .pop, .lit, .rise, .results, .result { animation: none; }
 }
+
+/* rows that slide sideways, without a bar in the way */
+.bare {
+  scrollbar-width: none;
+}
+.bare::-webkit-scrollbar {
+  display: none;
+}
