@@ -12,8 +12,9 @@
   --color-flare: #ff6a1a;
   --color-hot: #e8431a;
   --color-volt: #19d3ff;
-  --font-display: Impact, Haettenschweiler, 'Arial Narrow Bold', 'Anton', sans-serif;
-  --font-body: 'Trebuchet MS', 'Segoe UI', 'Lucida Grande', sans-serif;
+  /* a clean condensed face that is already on the device: Windows, Apple, Android */
+  --font-display: Bahnschrift, 'Avenir Next Condensed', 'Roboto Condensed', sans-serif-condensed, 'Arial Narrow', 'Segoe UI', sans-serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 html,
@@ -40,27 +41,33 @@ button:focus-visible {
 
 .display {
   font-family: var(--font-display);
-  font-style: italic;
-  letter-spacing: 0.01em;
-  line-height: 0.95;
+  font-weight: 700;
+  font-stretch: condensed;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
+/* small captions next to a number */
+.label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .num {
   font-variant-numeric: tabular-nums;
 }
 .ink {
-  text-shadow: 0 2px 0 #21130a, 0 0 10px rgba(33, 19, 10, 0.75);
+  text-shadow: 0 1px 2px rgba(33, 19, 10, 0.95), 0 0 10px rgba(33, 19, 10, 0.7);
 }
 .title-ink {
-  -webkit-text-stroke: 0.045em #21130a;
-  paint-order: stroke fill;
-  text-shadow: 0.05em 0.06em 0 #d9480f, 0.1em 0.12em 0 #21130a;
+  text-shadow: 0 0.025em 0.02em #21130a, 0 0.04em 0.16em rgba(33, 19, 10, 0.85), 0 0 0.4em rgba(33, 19, 10, 0.45);
 }
 .edition {
-  padding: 0.12em 0.55em 0.16em;
+  padding: 0.3em 0.75em;
+  border-radius: 4px;
   background: #ffb020;
-  -webkit-text-stroke: 0;
   text-shadow: none;
-  transform: skewX(-8deg);
+  letter-spacing: 0.12em;
 }
 .slab {
   background: rgba(33, 19, 10, 0.82);
@@ -109,13 +116,13 @@ button:focus-visible {
 }
 /* keep clear of notches and rounded corners */
 .safe-l {
-  margin-left: env(safe-area-inset-left);
+  margin-left: var(--safe-l, env(safe-area-inset-left));
 }
 .safe-r {
-  margin-right: env(safe-area-inset-right);
+  margin-right: var(--safe-r, env(safe-area-inset-right));
 }
 .safe-b {
-  margin-bottom: env(safe-area-inset-bottom);
+  margin-bottom: var(--safe-b, env(safe-area-inset-bottom));
 }
 
 .speedlines {
@@ -185,4 +192,22 @@ button:focus-visible {
 }
 .bare::-webkit-scrollbar {
   display: none;
+}
+
+/* the first race: whatever is being taught asks to be pressed */
+.glow {
+  animation: glow 0.9s ease-in-out infinite alternate;
+}
+.press {
+  animation: press 0.9s ease-in-out infinite alternate;
+}
+@keyframes glow {
+  to { border-color: #ffe11a; box-shadow: 0 0 0 7px rgba(255, 225, 26, 0.4); }
+}
+@keyframes press {
+  from { transform: none; }
+  60%, to { transform: translateY(3px); border-bottom-width: 1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow, .press { animation: none; }
 }

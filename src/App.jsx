@@ -5,6 +5,7 @@ import {
   ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CloudDrizzle, CloudLightning, Flag, Gamepad2, HelpCircle, Lock, Music, Pause, Play,
   RotateCcw, Sparkles, Store, Sun, Trophy, Users, Volume2, VolumeX, Zap,
 } from 'lucide-react'
+import { inFrame } from './wide.js'
 
 /* ============================================================================
    GRAPHICS LEVEL
@@ -45,7 +46,8 @@ const LEVEL = (() => {
   if (/^[012]$/.test(asked || '')) return Number(asked)
   const weak = /Mali-(4\d\d|T\d|G3\d|G5[12])|Adreno \(TM\) ([345]\d\d|61\d)|PowerVR|Vivante|VideoCore|SwiftShader|llvmpipe|Basic Render/i.test(CHIP)
   const phone = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-  const fits = weak || (phone && navigator.deviceMemory <= 2) ? 2 : phone ? 1 : 0
+  const small = /CrOS/.test(navigator.userAgent) && navigator.deviceMemory <= 4
+  const fits = weak || (phone && navigator.deviceMemory <= 2) ? 2 : phone || small ? 1 : 0
   return Math.max(fits, Math.min(2, SAVED_LEVEL.level))
 })()
 const pick = (computer, phone, weak) => [computer, phone, weak][LEVEL]
@@ -66,7 +68,7 @@ function lowerGraphics() {
 const ANIMALS = [
   {
     id: 'dash', name: 'Dash', species: 'Cheetah', speed: 5, air: 4, shove: 3,
-    blurb: 'The fastest thing on four wheels: flat out like a sprinting cat, steering with the tail.',
+    blurb: 'The fastest rider on the mountain, with the balance to hold any line.',
     tricks: [
       { name: 'Turbo Torpedo', time: 0.75, face: 0 }, { name: 'Cheetah Double Flip', time: 1, face: -0.5 },
       { name: 'Breakdance Spin', time: 0.95, face: 0 }, { name: 'Paw Handstand', time: 0.9, face: 0 },
@@ -75,7 +77,7 @@ const ANIMALS = [
   },
   {
     id: 'rusty', name: 'Rusty', species: 'Panda', speed: 4, air: 5, shove: 3,
-    blurb: 'A chubby breakdancer: spins on that big round head, then swings a bamboo pole.',
+    blurb: 'A heavyweight breakdancer with big air and a bamboo pole.',
     tricks: [
       { name: 'Headspin Helicopter', time: 0.9, face: -0.4 }, { name: 'Panda Cannonball', time: 0.75, face: -0.6 },
       { name: 'Bamboo Whip', time: 0.85, face: 0 }, { name: 'Acrobat Wheel-Grab', time: 0.85, face: -0.7 },
@@ -84,7 +86,7 @@ const ANIMALS = [
   },
   {
     id: 'blaze', name: 'Blaze', species: 'Wolf', speed: 4, air: 4, shove: 4,
-    blurb: 'Leader of the pack: howls at the moon while the board orbits in the mist.',
+    blurb: 'Leader of the pack. Balanced in speed, air and strength.',
     tricks: [
       { name: 'Howling Tornado', time: 0.8, face: -0.9 }, { name: 'Wolf Kickflip', time: 0.8, face: -0.7 },
       { name: 'Wolf Whirlwind', time: 0.95, face: 0 }, { name: 'Paw Tap Rodeo', time: 0.95, face: -0.6 },
@@ -93,16 +95,16 @@ const ANIMALS = [
   },
   {
     id: 'tank', name: 'Tank', species: 'Gorilla', speed: 3, air: 4, shove: 5,
-    blurb: 'Lands the King Kong Slam and the shockwave slows every rival nearby.',
+    blurb: 'Pure strength. The Jungle Slam slows every rival nearby.',
     tricks: [
-      { name: 'King Kong Slam', time: 0.8, face: -0.9 }, { name: 'Barrel Drop', time: 0.8, face: -0.5 },
+      { name: 'Jungle Slam', time: 0.8, face: -0.9 }, { name: 'Barrel Drop', time: 0.8, face: -0.5 },
       { name: 'Silverback Swing', time: 1, face: 0 }, { name: 'Mid-Air Chest Beat', time: 0.8, face: -0.9 },
     ],
     color: '#ffd21a', accent: '#ff3b30', fx: ['#b98f62', '#98714a', '#cdaa7e'], bits: ['#6e5b49', '#4b392b', '#8d7763', '#5a3218'],
   },
   {
     id: 'coby', name: 'Coby', species: 'Jack Russell Terrier', speed: 5, air: 3, shove: 4,
-    blurb: 'Small, fearless and full of springs: chases that stubby tail in mid-air, then shakes your paw.',
+    blurb: 'Small, fast and fearless, with a strong shove for the size.',
     tricks: [
       { name: 'Tail Chase', time: 0.9, face: -0.4 }, { name: 'Barrel Roll', time: 0.85, face: -0.5 },
       { name: 'Super Coby', time: 0.95, face: 0 }, { name: 'Shake a Paw', time: 0.95, face: -0.7 },
@@ -111,7 +113,7 @@ const ANIMALS = [
   },
   {
     id: 'chameleon', name: 'Pixel', species: 'Chameleon', speed: 3, air: 5, shove: 4,
-    blurb: 'Changes colour in mid-air, throws the board out on that long tongue, then melts away altogether.',
+    blurb: 'A master of the air who changes color and vanishes mid-trick.',
     tricks: [
       { name: 'Tongue Snap', time: 1, face: 0 }, { name: 'Color Swirl', time: 0.9, face: -0.4 },
       { name: 'Tail Hang', time: 1, face: 0 }, { name: 'Vanish', time: 1, face: -0.4 },
@@ -120,7 +122,7 @@ const ANIMALS = [
   },
   {
     id: 'croc', name: 'Snapper', species: 'Saltwater Crocodile', speed: 4, air: 3, shove: 5,
-    blurb: 'The heavyweight of the river: a death roll in the air and jaws that carry the whole board.',
+    blurb: 'The heavyweight of the river, famous for the Death Roll.',
     tricks: [
       { name: 'Death Roll', time: 0.95, face: 0 }, { name: 'Tail Whip', time: 0.9, face: -0.4 },
       { name: 'Croc Bite', time: 1, face: 0 }, { name: 'Swamp Dive', time: 0.9, face: -0.4 },
@@ -129,7 +131,7 @@ const ANIMALS = [
   },
   {
     id: 'tamaraw', name: 'Mindo', species: 'Tamaraw', speed: 5, air: 2, shove: 5,
-    blurb: 'The wild buffalo of Mindoro: spins the board on those horns and lands like thunder.',
+    blurb: 'The wild buffalo of Mindoro. Fast, strong and hard to move.',
     tricks: [
       { name: 'Horn Spin', time: 1, face: 0 }, { name: 'Buffalo Roll', time: 0.85, face: -0.5 },
       { name: 'Rodeo Kick', time: 0.95, face: 0 }, { name: 'Thunder Stomp', time: 0.9, face: -0.6 },
@@ -138,7 +140,7 @@ const ANIMALS = [
   },
   {
     id: 'eagle', name: 'Talon', species: 'Philippine Eagle', speed: 5, air: 5, shove: 2,
-    blurb: 'The king of the forest sky: rides the air on two-metre wings and carries the board in its claws.',
+    blurb: 'King of the forest sky. Top speed and air, but easy to shove.',
     tricks: [
       { name: 'Sky Dive', time: 0.95, face: 0 }, { name: 'Wing Over', time: 0.9, face: -0.4 },
       { name: 'Talon Lift', time: 1, face: 0 }, { name: 'Feather Storm', time: 1, face: -0.4 },
@@ -346,7 +348,7 @@ const OBSTACLES = [
 ].map(([s, x, kind, roam = 0]) => ({ s, x, home: x, kind, roam, ...KINDS[kind], hx: KINDS[kind].hx / WIDER })).concat(SURPRISES.map(([s, x, kind, arg = 0]) => (
   { s, x, home: x, kind, roam: 0, arg, wakes: true, ...KINDS[kind], hx: KINDS[kind].hx / (kind === 'fell' ? 1 : WIDER) })))
 
-const GRABS = ['INDY GRAB', 'MELON GRAB', 'METHOD AIR', 'NOSE GRAB', 'STALEFISH', 'JAPAN AIR']
+const GRABS = ['Indy Grab', 'Melon Grab', 'Method Air', 'Nose Grab', 'Stalefish', 'Japan Air']
 
 /* Lanes are measured in x, from -17 to 17. On the hill they lie WIDER apart than a metre; past the edge everything
    just moves outwards. By the podium the ground is back to true size. */
@@ -450,51 +452,51 @@ const RANKS = {
 const WORN = ['board', 'hat', 'fit', 'wheels', 'trail']
 /* Everything in the Gold Shop besides the animals themselves. */
 const GOODS = [
-  { id: 'deck-banig', kind: 'board', rank: 'common', name: 'Banig Weave', price: 600, color: '#ffb84a', text: 'A rolled sleeping mat with bamboo ends and a long fringe.' },
-  { id: 'deck-surf', kind: 'board', rank: 'common', name: 'Siargao Swell', price: 650, color: '#2fd0e8', text: 'A real surfboard with three fins and a wave curling over the nose.' },
-  { id: 'deck-jeep', kind: 'board', rank: 'epic', name: 'Jeepney Art', price: 2400, color: '#ff5a5a', text: 'Chrome grille, headlamps, horns and mud flaps. King of the road.' },
-  { id: 'deck-neon', kind: 'board', rank: 'epic', name: 'Neon City', price: 2600, color: '#ff4fd0', text: 'A night market skyline, light tubes and two jets at the back.' },
-  { id: 'deck-lava', kind: 'board', rank: 'legendary', name: 'Eruption', price: 5999, color: '#ff6a1a', text: 'A slab of Mayon with its own crater and lava in the cracks.' },
-  { id: 'deck-bird', kind: 'board', rank: 'legendary', name: 'Sarimanok', price: 6999, color: '#ffc21a', text: 'The lucky bird itself: head, wings and a fan of golden plumes.' },
-  { id: 'hat-snap', kind: 'hat', rank: 'common', name: 'Snapback', price: 450, color: '#ff5a4a', text: 'A flat peak and a big W.' },
-  { id: 'hat-bucket', kind: 'hat', rank: 'common', name: 'Bucket hat', price: 550, color: '#8fd14f', text: 'Shade all round, even upside down.' },
-  { id: 'hat-salakot', kind: 'hat', rank: 'epic', name: 'Salakot', price: 1900, color: '#e8b860', text: 'A proud old rider hat of split rattan with a brass point.' },
-  { id: 'hat-prop', kind: 'hat', rank: 'epic', name: 'Propeller cap', price: 2100, color: '#4fb0ff', text: 'It spins. Sadly, it does not make you fly any higher.' },
-  { id: 'hat-sun', kind: 'hat', rank: 'legendary', name: 'Sun halo', price: 4999, color: '#ffd21a', text: 'Eight golden rays that turn slowly behind your head.' },
-  { id: 'hat-crown', kind: 'hat', rank: 'legendary', name: 'Royal crown', price: 5999, color: '#ffc21a', text: 'Solid gold with three kinds of jewels. For winners only.' },
-  { id: 'fit-camo', kind: 'fit', rank: 'common', name: 'Jungle camo', price: 650, color: '#9dbb5a', text: 'Now you see me.' },
-  { id: 'fit-banig', kind: 'fit', rank: 'common', name: 'Fiesta weave', price: 750, color: '#ff8a4a', text: 'Bright woven squares from head to hem.' },
-  { id: 'fit-race', kind: 'fit', rank: 'epic', name: 'Checkered racer', price: 2200, color: '#ff5a5a', text: 'Dressed for the finish line before the race has begun.' },
-  { id: 'fit-barong', kind: 'fit', rank: 'epic', name: 'Barong', price: 2400, color: '#f4e4bc', text: 'Fine cream cloth, embroidered by hand. Try to keep it clean.' },
-  { id: 'fit-star', kind: 'fit', rank: 'legendary', name: 'Night sky', price: 5499, color: '#8f8aff', text: 'A suit and cape cut from the sky itself. The stars twinkle.' },
-  { id: 'fit-gold', kind: 'fit', rank: 'legendary', name: 'Champion', price: 6499, color: '#ffc21a', text: 'Golden armour and a long red cape.' },
-  { id: 'rims-lava', kind: 'wheels', rank: 'common', name: 'Flame spokes', price: 250, color: '#ff4a1a', text: 'Six licks of fire for spokes, straight from the crater of Mayon.' },
-  { id: 'rims-sea', kind: 'wheels', rank: 'common', name: 'Ship helm', price: 250, color: '#2fe0ff', text: 'A ship\'s helm in every wheel, with rope around the side.' },
-  { id: 'rims-ube', kind: 'wheels', rank: 'common', name: 'Ube doughnut', price: 300, color: '#a45bff', text: 'A fat doughnut with ube icing and sprinkles. Do not lick them.' },
-  { id: 'rims-gold', kind: 'wheels', rank: 'common', name: 'Gold wires', price: 400, color: '#ffc21a', text: 'Crossed golden wires, a white wall and a winged nut.' },
-  { id: 'tire-candy', kind: 'wheels', rank: 'epic', name: 'Lollipop', price: 1900, color: '#ff7ac0', text: 'A whole lollipop with gumballs for grip.' },
-  { id: 'tire-claw', kind: 'wheels', rank: 'epic', name: 'Claw tires', price: 2200, color: '#c8d2dc', text: 'Hooked talons all the way round. They bite into any slope.' },
-  { id: 'tire-neon', kind: 'wheels', rank: 'legendary', name: 'Neon rings', price: 4999, color: '#3affd0', text: 'Hollow in the middle and drawn in pure light.' },
-  { id: 'tire-lava', kind: 'wheels', rank: 'legendary', name: 'Magma tires', price: 5499, color: '#ff7a1a', text: 'Broken rock that only just holds the fire inside.' },
-  { id: 'trail-fire', kind: 'trail', rank: 'common', name: 'Fire trail', price: 450, color: '#ff7a1f', text: 'Two walls of flame rise behind the rear wheels.' },
-  { id: 'trail-fiesta', kind: 'trail', rank: 'common', name: 'Fiesta trail', price: 500, color: '#ff5aa8', text: 'Twisted paper streamers and a shower of little banners.' },
-  { id: 'trail-gold', kind: 'trail', rank: 'common', name: 'Gold dust', price: 700, color: '#ffc21a', text: 'A carpet of gold leaf that spills real coins.' },
-  { id: 'trail-storm', kind: 'trail', rank: 'epic', name: 'Storm trail', price: 2400, color: '#7ab8ff', text: 'Forked lightning snaps at your heels all the way down.' },
-  { id: 'trail-rainbow', kind: 'trail', rank: 'legendary', name: 'Rainbow', price: 4999, color: '#ff7ad8', text: 'A waving ribbon of seven colours, scattering stars.' },
+  { id: 'deck-banig', kind: 'board', rank: 'common', name: 'Banig Weave', price: 600, color: '#ffb84a', text: 'Woven mat deck with bamboo ends and a long fringe.' },
+  { id: 'deck-surf', kind: 'board', rank: 'common', name: 'Siargao Swell', price: 650, color: '#2fd0e8', text: 'Surfboard deck with three fins and a curling wave.' },
+  { id: 'deck-jeep', kind: 'board', rank: 'epic', name: 'Jeepney Art', price: 2400, color: '#ff5a5a', text: 'Chrome grille, headlamps, horns and mud flaps.' },
+  { id: 'deck-neon', kind: 'board', rank: 'epic', name: 'Neon City', price: 2600, color: '#ff4fd0', text: 'City skyline with light tubes and twin rear jets.' },
+  { id: 'deck-lava', kind: 'board', rank: 'legendary', name: 'Eruption', price: 5999, color: '#ff6a1a', text: 'Volcanic rock with a crater and glowing lava.' },
+  { id: 'deck-bird', kind: 'board', rank: 'legendary', name: 'Sarimanok', price: 6999, color: '#ffc21a', text: 'The legendary bird, with wings and golden plumes.' },
+  { id: 'hat-snap', kind: 'hat', rank: 'common', name: 'Snapback', price: 450, color: '#ff5a4a', text: 'Flat-brim cap with the W logo.' },
+  { id: 'hat-bucket', kind: 'hat', rank: 'common', name: 'Bucket Hat', price: 550, color: '#8fd14f', text: 'Classic bucket hat with a full brim.' },
+  { id: 'hat-salakot', kind: 'hat', rank: 'epic', name: 'Salakot', price: 1900, color: '#e8b860', text: 'Traditional split rattan hat with a brass point.' },
+  { id: 'hat-prop', kind: 'hat', rank: 'epic', name: 'Propeller Cap', price: 2100, color: '#4fb0ff', text: 'Striped cap with a spinning propeller.' },
+  { id: 'hat-sun', kind: 'hat', rank: 'legendary', name: 'Sun Halo', price: 4999, color: '#ffd21a', text: 'Eight golden rays that turn slowly behind the head.' },
+  { id: 'hat-crown', kind: 'hat', rank: 'legendary', name: 'Royal Crown', price: 5999, color: '#ffc21a', text: 'Solid gold set with three kinds of jewels.' },
+  { id: 'fit-camo', kind: 'fit', rank: 'common', name: 'Jungle Camo', price: 650, color: '#9dbb5a', text: 'Camouflage in deep forest greens.' },
+  { id: 'fit-banig', kind: 'fit', rank: 'common', name: 'Fiesta Weave', price: 750, color: '#ff8a4a', text: 'Bright woven squares from collar to hem.' },
+  { id: 'fit-race', kind: 'fit', rank: 'epic', name: 'Checkered Racer', price: 2200, color: '#ff5a5a', text: 'Racing suit in the finish line pattern.' },
+  { id: 'fit-barong', kind: 'fit', rank: 'epic', name: 'Barong', price: 2400, color: '#f4e4bc', text: 'Fine cream cloth with hand embroidery.' },
+  { id: 'fit-star', kind: 'fit', rank: 'legendary', name: 'Night Sky', price: 5499, color: '#8f8aff', text: 'Suit and cape covered in twinkling stars.' },
+  { id: 'fit-gold', kind: 'fit', rank: 'legendary', name: 'Champion', price: 6499, color: '#ffc21a', text: 'Golden armor with a long red cape.' },
+  { id: 'rims-lava', kind: 'wheels', rank: 'common', name: 'Flame Spokes', price: 250, color: '#ff4a1a', text: 'Six flame-shaped spokes in every wheel.' },
+  { id: 'rims-sea', kind: 'wheels', rank: 'common', name: 'Ship Helm', price: 250, color: '#2fe0ff', text: 'Ship helm rims with a rope sidewall.' },
+  { id: 'rims-ube', kind: 'wheels', rank: 'common', name: 'Ube Donut', price: 300, color: '#a45bff', text: 'Donut wheels with ube icing and sprinkles.' },
+  { id: 'rims-gold', kind: 'wheels', rank: 'common', name: 'Gold Wires', price: 400, color: '#ffc21a', text: 'Golden wire rims with a white sidewall.' },
+  { id: 'tire-candy', kind: 'wheels', rank: 'epic', name: 'Lollipop', price: 1900, color: '#ff7ac0', text: 'Swirled candy wheels with gumball grips.' },
+  { id: 'tire-claw', kind: 'wheels', rank: 'epic', name: 'Claw Tires', price: 2200, color: '#c8d2dc', text: 'Hooked talons around the full tread.' },
+  { id: 'tire-neon', kind: 'wheels', rank: 'legendary', name: 'Neon Rings', price: 4999, color: '#3affd0', text: 'Hollow wheels drawn in pure light.' },
+  { id: 'tire-lava', kind: 'wheels', rank: 'legendary', name: 'Magma Tires', price: 5499, color: '#ff7a1a', text: 'Cracked rock with fire glowing inside.' },
+  { id: 'trail-fire', kind: 'trail', rank: 'common', name: 'Fire Trail', price: 450, color: '#ff7a1f', text: 'Two walls of flame behind the rear wheels.' },
+  { id: 'trail-fiesta', kind: 'trail', rank: 'common', name: 'Fiesta Trail', price: 500, color: '#ff5aa8', text: 'Paper streamers and a shower of small banners.' },
+  { id: 'trail-gold', kind: 'trail', rank: 'common', name: 'Gold Dust', price: 700, color: '#ffc21a', text: 'A trail of gold leaf and spilling coins.' },
+  { id: 'trail-storm', kind: 'trail', rank: 'epic', name: 'Storm Trail', price: 2400, color: '#7ab8ff', text: 'Forked lightning that follows every turn.' },
+  { id: 'trail-rainbow', kind: 'trail', rank: 'legendary', name: 'Rainbow', price: 4999, color: '#ff7ad8', text: 'A waving ribbon of seven colors and stars.' },
   /* two rare things for every month: a board and something for the head */
   ...[
-    ['Fireworks', '#ffd23a', 'A rocket with fins, two boosters and a burst at the back.', 'Fiesta feathers', '#ff5a4a', 'A tall fan of feathers for the street dance.'],
-    ['Heartbreaker', '#ff5a8a', 'A heart with an arrow right through it.', 'Love struck', '#ff7aa8', 'Two hearts that bob on springs.'],
-    ['Summer sunset', '#ff9a4a', 'An outrigger boat with a palm on the stern.', 'Top of the class', '#8a9aff', 'A square cap with a golden tassel.'],
-    ['Halo-halo', '#c08aff', 'Three scoops, a cherry, wafers and a very long spoon.', 'Beach hat', '#f0d08a', 'Woven straw, wide enough for two.'],
-    ['Flower parade', '#ff8ac8', 'Petals all round, one huge sunflower and a butterfly.', 'Flower crown', '#ff9ad0', 'Fresh blossoms for the May parade.'],
-    ['Freedom', '#5a8aff', 'A banner with a golden sun and two flags in the wind.', 'Parade hat', '#ff5a5a', 'A tall hat for Independence Day.'],
-    ['Monsoon', '#5ab0ff', 'A bolt of lightning under its own storm cloud.', 'Umbrella hat', '#4fc8ff', 'Both hands free, head perfectly dry.'],
-    ['Fruit stand', '#ffd23a', 'A pineapple that carries the whole fruit stall.', 'Pineapple', '#ffc83a', 'Sweet, spiky and very hard to ignore.'],
-    ['Harvest moon', '#ffe08a', 'The full moon between two horns, ripe rice behind.', 'Golden laurel', '#ffd23a', 'The leaves of a champion.'],
-    ['Haunted ride', '#ff8a2a', 'A coffin with bat wings, candles and a grinning lantern.', 'Witch hat', '#b07aff', 'Tall, crooked and slightly cursed.'],
-    ['Meteor shower', '#8ac8ff', 'A falling star with a planet in tow.', 'Star wizard', '#7a8aff', 'The stars on it glow in the dark.'],
-    ['Parol lights', '#ffd23a', 'A star lantern with paper tassels and lights all round.', 'Santa hat', '#ff5a5a', 'Warm, red and a little too big.'],
+    ['Fireworks', '#ffd23a', 'Rocket deck with fins and two boosters.', 'Fiesta Feathers', '#ff5a4a', 'A tall fan of festival feathers.'],
+    ['Heartbreaker', '#ff5a8a', 'Heart-shaped deck with a golden arrow.', 'Lovestruck', '#ff7aa8', 'Two hearts on springs.'],
+    ['Summer Sunset', '#ff9a4a', 'Outrigger boat deck with a palm tree.', 'Graduation Cap', '#8a9aff', 'A square cap with a golden tassel.'],
+    ['Halo-Halo', '#c08aff', 'Three scoops, a cherry, wafers and a long spoon.', 'Beach Hat', '#f0d08a', 'Woven straw with an extra wide brim.'],
+    ['Flower Parade', '#ff8ac8', 'Petals, a large sunflower and a butterfly.', 'Flower Crown', '#ff9ad0', 'Fresh blossoms for the May parade.'],
+    ['Freedom', '#5a8aff', 'Banner deck with a golden sun and two flags.', 'Parade Hat', '#ff5a5a', 'A tall hat for Independence Day.'],
+    ['Monsoon', '#5ab0ff', 'Lightning bolt deck under a storm cloud.', 'Umbrella Hat', '#4fc8ff', 'Hands-free cover for the rainy season.'],
+    ['Fruit Stand', '#ffd23a', 'Pineapple deck stacked with fresh fruit.', 'Pineapple', '#ffc83a', 'A whole pineapple, leaves included.'],
+    ['Harvest Moon', '#ffe08a', 'Full moon deck with horns and ripe rice.', 'Golden Laurel', '#ffd23a', 'The golden leaves of a champion.'],
+    ['Haunted Ride', '#ff8a2a', 'Coffin deck with bat wings, candles and a lantern.', 'Witch Hat', '#b07aff', 'Tall, pointed and crooked.'],
+    ['Meteor Shower', '#8ac8ff', 'Falling star deck with a planet in tow.', 'Star Wizard', '#7a8aff', 'Wizard hat with glowing stars.'],
+    ['Parol Lights', '#ffd23a', 'Star lantern deck with tassels and lights.', 'Santa Hat', '#ff5a5a', 'Classic red hat with a white trim.'],
   ].flatMap(([a, ca, ta, b, cb, tb], month) => [
     { id: `deck-m${month + 1}`, kind: 'board', rank: 'rare', month, name: a, price: 3999, color: ca, text: ta },
     { id: `hat-m${month + 1}`, kind: 'hat', rank: 'rare', month, name: b, price: 3499, color: cb, text: tb },
@@ -2085,8 +2087,8 @@ const SKY = {
   wet: { value: 0 }, rain: { value: 0 }, gust: { value: 0 }, day: { value: 1 },
 }
 const WEATHERS = [
-  { id: 'sunny', name: 'Sunny day', sky: '#d6e8ff', ground: '#b08a5e', soft: 1.95, sun: '#ffeccb', hard: 2.7, shadow: 1, fog: '#cfe0e6', near: 90, far: 430, cover: 0, wet: 0, rain: 0, gust: 0, day: 1, peaks: 1, shine: 1 },
-  { id: 'drizzle', name: 'Light rain', sky: '#e2ebf2', ground: '#94836c', soft: 1.95, sun: '#f3efe4', hard: 1.05, shadow: 0.6, fog: '#b4c1c6', near: 75, far: 390, cover: 0.9, wet: 0.6, rain: 0.34, gust: 0.25, day: 0.82, peaks: 0.8, shine: 0.85 },
+  { id: 'sunny', name: 'Sunny', sky: '#d6e8ff', ground: '#b08a5e', soft: 1.95, sun: '#ffeccb', hard: 2.7, shadow: 1, fog: '#cfe0e6', near: 90, far: 430, cover: 0, wet: 0, rain: 0, gust: 0, day: 1, peaks: 1, shine: 1 },
+  { id: 'drizzle', name: 'Light Rain', sky: '#e2ebf2', ground: '#94836c', soft: 1.95, sun: '#f3efe4', hard: 1.05, shadow: 0.6, fog: '#b4c1c6', near: 75, far: 390, cover: 0.9, wet: 0.6, rain: 0.34, gust: 0.25, day: 0.82, peaks: 0.8, shine: 0.85 },
   { id: 'storm', name: 'Typhoon', sky: '#b4c4d4', ground: '#64605a', soft: 1.5, sun: '#b9c9dc', hard: 0.5, shadow: 0.4, fog: '#6d7b85', near: 60, far: 350, cover: 1, wet: 1, rain: 1, gust: 1, day: 0.55, peaks: 0.5, shine: 0.6 },
 ]
 const FUR_LAYERS = pick(16, 6, 6)
@@ -6808,7 +6810,8 @@ const STEPS = [
   { x: -3.6, top: 1.5, metal: ['#ffe2c4', '#e08a48', '#8a4418'] },
   { x: -6.5, top: 0.5 },
 ]
-const DISPLAY = 'Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif'
+/* the same clean condensed face as the screens, from whatever the device has */
+const DISPLAY = 'Bahnschrift, "Avenir Next Condensed", "Roboto Condensed", sans-serif-condensed, "Arial Narrow", "Segoe UI", sans-serif'
 
 /* spectator stands left and right of the stage */
 const STANDS = { x: 9.9, rows: 4, deep: 0.85, rise: 0.42, base: 0.3, from: -5.5, to: 2.6 }
@@ -6972,7 +6975,7 @@ function buildStage(parent, track) {
   stage.add(confetti)
 
   const ink = (c, text, x, y, size, width, fill, line = 0) => {
-    c.font = `italic ${size}px ${DISPLAY}`
+    c.font = `condensed 700 ${size}px ${DISPLAY}`
     if (line) {
       c.lineWidth = line
       c.strokeText(text, x, y, width)
@@ -7043,7 +7046,7 @@ function buildStage(parent, track) {
     c.strokeStyle = '#170f3d'
     if (champion) {
       ink(c, champion.name.toUpperCase(), w / 2, h * 0.29, 166, w * 0.8, '#ffe11a', 24)
-      ink(c, 'MOUNTAIN CHAMPION', w / 2, h * 0.12, 54, w * 0.8, '#ffffff', 14)
+      ink(c, 'MOUNTAIN CHAMPION', w / 2, h * 0.115, 50, w * 0.8, '#ffffff', 12)
     } else {
       ink(c, 'WILDBEAST', w / 2, h * 0.33, 210, w * 0.86, '#ffe11a', 26)
       ink(c, 'TRICKY', w / 2, h * 0.68, 210, w * 0.86, '#ffffff', 26)
@@ -10543,7 +10546,7 @@ function buildCourse(track, nature) {
         for (const x of [86, w - 86]) sunburst(c, x, h / 2, 62, fg)
       }
       c.fillStyle = fg
-      c.font = 'italic 116px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif'
+      c.font = `condensed 700 112px ${DISPLAY}`
       c.textAlign = 'center'
       c.textBaseline = 'middle'
       c.fillText(text, w / 2, h / 2 + 6, checker ? 480 : 1090)
@@ -10718,7 +10721,7 @@ function buildCourse(track, nature) {
 
 function nameTag(def) {
   const t = canvasTexture(256, 64, (c, w, h) => {
-    c.font = 'italic 46px Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif'
+    c.font = `condensed 700 44px ${DISPLAY}`
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.lineWidth = 9
@@ -10917,6 +10920,7 @@ class Game {
 
     const r = new THREE.WebGLRenderer({ antialias: LEVEL < 2, powerPreference: 'high-performance' })
     this.renderer = r
+    r.debug.checkShaderErrors = import.meta.env.DEV
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, pick(1.75, 1.35, 1))
     r.setPixelRatio(this.pixelRatio)
     r.shadowMap.enabled = LEVEL < 2
@@ -11220,6 +11224,7 @@ class Game {
     this.paused = false
     this.count = 4.1
     this.lastBeep = 4
+    this.taught = { steer: 0, jump: false }
     this.raceTime = 0
     this.endT = 0
     this.held = {}
@@ -11651,6 +11656,7 @@ class Game {
   /* ---------- simulation ---------- */
 
   step(dt) {
+    if (this.held.left || this.held.right || Math.abs(this.stick.x) > 0.45) this.taught.steer += dt
     if (this.phase === 'countdown') {
       this.count -= dt
       const c = Math.ceil(this.count - 0.1)
@@ -11696,7 +11702,7 @@ class Game {
           if (r.state !== 'ground' && r.tricks.length + Math.abs(r.spin) + Math.abs(r.flip) > 1) this.bank(r)
           sound.finish()
           this.cb.onPhase('finish')
-          this.pop(`${ordinal(this.rank(r))} PLACE!`, fmtTime(r.finishTime), 'wild')
+          this.pop(`${ordinal(this.rank(r))} place`, fmtTime(r.finishTime), 'wild')
         }
       }
     }
@@ -11776,7 +11782,7 @@ class Game {
           o.t = 0
           if (!o.arg) {
             sound.rumble()
-            say('Rockslide!', 'Steer between the boulders')
+            say('Rockslide', 'Steer between the boulders')
           }
         }
         o.t += dt
@@ -11802,7 +11808,7 @@ class Game {
           if (ahead > 142 || ahead < 0) continue
           o.t = 0
           sound.creak()
-          say('Timber!', o.home > 0 ? 'Jump it, or keep left' : 'Jump it, or keep right')
+          say('Falling Tree', o.home > 0 ? 'Jump over or keep left' : 'Jump over or keep right')
         }
         o.t += dt
         const drop = 1.75
@@ -11824,7 +11830,7 @@ class Game {
           o.t = 0
           if (o.x <= 0) {
             sound.steam(0.5)
-            say('Geyser!', 'Ride over it to fly')
+            say('Geyser', 'Ride over it for big air')
           }
         }
         for (let i = 0; i < 3; i++) this.dirt.emit(at.x + rand(-0.3, 0.3), at.y + 0.6, at.z + rand(-0.3, 0.3), rand(-1.6, 1.6), rand(9, 21), rand(-1.6, 1.6), this.steam, rand(0.7, 1.9), rand(0.6, 1.1), 11, 0.42)
@@ -11845,21 +11851,21 @@ class Game {
       r.padT = 2.2
       r.v = Math.max(r.v, 43)
       sound.pad()
-      this.pop('Turbo!', 'Full boost', 'gift')
+      this.pop('Turbo', 'Boost refilled', 'gift')
     } else if (gift === 1) {
       if (r.state === 'ground') this.launch(r, 21)
       else r.vy = Math.max(r.vy, 19)
-      this.pop('Super jump!', 'Time for a signature trick', 'gift')
+      this.pop('Super Jump', 'Perfect for a signature trick', 'gift')
     } else if (gift === 2) {
       r.score += 1500
       sound.bell(100, 0.12, 0.1)
-      this.pop('Jackpot +1500', '', 'gift')
+      this.pop('Jackpot', '+1,500 points', 'gift')
     } else {
       for (const k of this.riders) if (k !== r && !k.finished) {
         k.slowT = 1.8
         k.wobT = 1
       }
-      this.pop('Dust storm!', 'All rivals slowed', 'gift')
+      this.pop('Dust Storm', 'All rivals slowed', 'gift')
     }
   }
 
@@ -12097,7 +12103,7 @@ class Game {
         const side = Math.sign(r.x)
         this.launch(r, 12.5 + out * 0.32 + boost)
         r.vx = -side * 2.6
-        r.tricks.push({ n: 'PIPE AIR', p: 200 })
+        r.tricks.push({ n: 'Pipe Air', p: 200 })
         return
       }
     }
@@ -12114,6 +12120,7 @@ class Game {
         r.charging = true
         r.charge = Math.min(1, r.charge + dt / 0.42)
       } else if (r.charging || inp.jumpHit) {
+        if (r.isPlayer) this.taught.jump = true
         this.launch(r, 10.5 + Math.max(r.charge, 0.4) * 8 + (r.wildT > 0 ? 2.5 : 0))
         return
       }
@@ -12191,7 +12198,7 @@ class Game {
     const next = r.letters + before.filter((k, i) => !r.used[k] && before.indexOf(k) === i).length
     const isNew = !r.used[m] && !before.includes(m)
     sound.uber(r.def.id, m)
-    this.pop(r.def.tricks[m].name.toUpperCase(), r.wildT > 0 ? 'Wild: double points' : isNew ? `New trick! Land it to light ${LETTERS[next].ch}` : 'Used already: points and boost only', 'uber')
+    this.pop(r.def.tricks[m].name, r.wildT > 0 ? 'Double points' : isNew ? `Land it to earn the letter ${LETTERS[next].ch}` : 'Already used: points and boost only', 'uber')
   }
 
   /* uberT counts in sets. Held: on to the next one, in whatever direction is held by then.
@@ -12277,7 +12284,7 @@ class Game {
     r.uberT = -1
     r.moves.slice(0, sets).forEach((m) => {
       const isNew = !r.used[m] && !r.tricks.some((t) => t.m === m)
-      r.tricks.push({ n: r.def.tricks[m].name.toUpperCase(), p: (isNew ? NEW_POINTS : REPEAT_POINTS) * (r.wildT > 0 ? 2 : 1), m })
+      r.tricks.push({ n: r.def.tricks[m].name, p: (isNew ? NEW_POINTS : REPEAT_POINTS) * (r.wildT > 0 ? 2 : 1), m })
       if ((r.def.id === 'tank' && m === 0) || (r.def.id === 'tamaraw' && m === 3)) r.slam = Math.max(r.slam, isNew || r.wildT > 0 ? 1 : 0.45)
     })
   }
@@ -12286,14 +12293,14 @@ class Game {
     const half = Math.round(Math.abs(r.spin) / Math.PI)
     if (half >= 1) {
       const deg = half * 180
-      r.tricks.push({ n: `${deg} SPIN`, p: Math.round(deg * 1.1 + Math.max(0, deg - 360) * 0.6) })
+      r.tricks.push({ n: `${deg} Spin`, p: Math.round(deg * 1.1 + Math.max(0, deg - 360) * 0.6) })
       const dir = Math.sign(r.spin)
       r.spin -= dir * half * Math.PI
       if (half % 2) r.revert = wrap(r.revert - dir * Math.PI * 0.999)
     }
     const n = Math.round(Math.abs(r.flip) / TAU)
     if (n >= 1) {
-      r.tricks.push({ n: `${['', '', 'DOUBLE ', 'TRIPLE ', 'QUAD '][Math.min(4, n)]}${r.flip > 0 ? 'FRONTFLIP' : 'BACKFLIP'}`, p: Math.round(n * 500 * (1 + (n - 1) * 0.3)) })
+      r.tricks.push({ n: `${['', '', 'Double ', 'Triple ', 'Quad '][Math.min(4, n)]}${r.flip > 0 ? 'Front Flip' : 'Backflip'}`, p: Math.round(n * 500 * (1 + (n - 1) * 0.3)) })
       r.flip -= Math.sign(r.flip) * n * TAU
     }
   }
@@ -12321,7 +12328,7 @@ class Game {
     if (r.v < 31 && !r.finished) r.v = damp(r.v, 31, 2, dt)
     const hop = r.isPlayer && inp.jumpHit
     if (r.s < k.b && !hop) return
-    if (r.railD > 6) r.tricks.push({ n: (r.railD > 55 ? 'EPIC ' : '') + ({ arch: 'RAINBOW RAIL', giant: 'GIANT PALM', log: 'PALM GRIND' }[k.kind] || (r.slide ? 'BOARDSLIDE' : '50-50 GRIND')), p: Math.round(r.railD * 11) })
+    if (r.railD > 6) r.tricks.push({ n: (r.railD > 55 ? 'Long ' : '') + ({ arch: 'Rainbow Rail', giant: 'Giant Palm', log: 'Palm Grind' }[k.kind] || (r.slide ? 'Boardslide' : '50-50 Grind')), p: Math.round(r.railD * 11) })
     r.rail = null
     this.launch(r, hop ? 14 : 9)
   }
@@ -12338,7 +12345,7 @@ class Game {
       if (late) {
         r.wobT = 0.9
         r.v *= 0.8
-        if (r.isPlayer) this.pop('HELD TOO LONG!', 'Let go just before you land', 'bad')
+        if (r.isPlayer) this.pop('Held Too Long', 'Release just before landing', 'bad')
       }
     }
     const off = Math.abs(wrap(r.flip))
@@ -12347,7 +12354,7 @@ class Game {
       r.tumble = wrap(r.flip)
       r.revert = wrap(r.spin + r.revert)
       r.flip = r.spin = 0
-      this.crash(r, 'BAILED!')
+      this.crash(r, 'Crashed')
       return
     }
     const hard = r.airT > 0.7
@@ -12397,7 +12404,7 @@ class Game {
         sound.wild = true
         sound.wildStart()
         this.shake = 0.5
-        this.pop('MAX WILD BOOST', 'All 4 tricks landed! Smash through anything', 'wild')
+        this.pop('Wild Boost', 'All 4 signature tricks landed', 'wild')
       }
     } else if (full) {
       r.used.fill(false)
@@ -12425,7 +12432,7 @@ class Game {
     }
   }
 
-  /* the landing of a King Kong Slam: k is 1 for a fresh one, less for a repeat */
+  /* the landing of a Jungle Slam: k is 1 for a fresh one, less for a repeat */
   kong(r, k) {
     this.waves.forEach((w, i) => {
       w.visible = true
@@ -12468,7 +12475,7 @@ class Game {
       o.pushV = (Math.sign(o.x - r.x) || 1) * 8
       hit++
     }
-    if (r.isPlayer) this.pop('SHOCKWAVE!', hit ? `${hit} rival${hit > 1 ? 's' : ''} slowed` : 'Nobody in range', 'shove')
+    if (r.isPlayer) this.pop('Shockwave', hit ? `${hit} rival${hit > 1 ? 's' : ''} slowed` : 'No rivals in range', 'shove')
   }
 
   pickups(r) {
@@ -12504,7 +12511,7 @@ class Game {
         r.score += 200
         r.v = Math.min(48, r.v + 4)
         sound.ring()
-        this.pop('RING +200', '', 'ring')
+        this.pop('Ring +200', '', 'ring')
       }
     }
     if (r.safeT > 0) return
@@ -12517,7 +12524,7 @@ class Game {
         r.score += worth
         r.boost = Math.min(100, r.boost + 8)
         sound.ring()
-        this.pop(`GATE +${worth}`, '', 'ring')
+        this.pop(`Gate +${worth}`, '', 'ring')
         continue
       }
       if (!o.mesh.visible || o.off || (o.kind === 'swing' && Math.abs(o.alt - (r.h - profile(r.s, r.x)) - 1) > 1.8) || Math.abs(o.s - r.s) > o.hz || Math.abs(o.x - r.x) > o.hx + 0.35 || r.h - profile(o.s, o.x) > o.top) continue
@@ -12542,7 +12549,7 @@ class Game {
         if (r.isPlayer) {
           r.score += 100
           sound.grab()
-          this.pop('Coconut dodged! +100', '', 'ring')
+          this.pop('Coconut Dodged +100', '', 'ring')
         }
         continue
       }
@@ -12555,7 +12562,7 @@ class Game {
           r.score += 150
           sound.shove()
           this.shake = Math.max(this.shake, 0.3)
-          this.pop('RICE SACKS! +150', '', 'shove')
+          this.pop('Rice Sacks +150', '', 'shove')
         }
         continue
       }
@@ -12565,7 +12572,7 @@ class Game {
         this.burst(r, 40)
         sound.shove()
         this.shake = 0.4
-        this.pop('SMASH! +500', '', 'shove')
+        this.pop('Smash +500', '', 'shove')
       } else {
         r.pushV = (r.x >= o.x ? 1 : -1) * 9
         if (r.state !== 'ground') {
@@ -12578,7 +12585,7 @@ class Game {
           r.spin = r.flip = 0
           r.h = ground(r.s, r.x)
         }
-        this.crash(r, 'WIPEOUT!')
+        this.crash(r, 'Wipeout')
       }
       return
     }
@@ -12621,7 +12628,7 @@ class Game {
           me.hitDir = away
           o.hitDir = -away
           this.shake = Math.max(this.shake, 0.15)
-          this.pop('BUMP!', `${o.def.name} holds on`, 'ring')
+          this.pop('Blocked', `${o.def.name} held the line`, 'ring')
           continue
         }
         const [won, lost, to] = edge > 0 ? [me, o, away] : [o, me, -away]
@@ -12641,8 +12648,8 @@ class Game {
         if (won === me) {
           me.score += 250
           me.boost = Math.min(100, me.boost + 10)
-          this.pop('SHOVE! +250', `${o.def.name} knocked aside`, 'shove')
-        } else this.pop('SHOVED!', `${o.def.name} was stronger`, 'bad')
+          this.pop('Shove +250', `${o.def.name} pushed aside`, 'shove')
+        } else this.pop('Shoved', `${o.def.name} was stronger`, 'bad')
         {
           const c = lost.rig.root.position
           for (let n = 0; n < 16; n++) this.spark.emit(c.x, c.y + 1, c.z, rand(-7, 7), rand(1, 8), rand(-7, 7), this.fire[n % 3], 0.5, 0.45, 12)
@@ -12691,16 +12698,25 @@ class Game {
     this.cb.onPop({ text, sub, kind })
   }
 
+  /* what to teach next; a lesson that is not taken up makes way for the next one */
+  lesson() {
+    const { raceTime: t, taught, player: p } = this
+    if (p.finished || p.landed > 0 || t > 100) return ''
+    if (taught.steer < 0.3 && t < 12) return 'steer'
+    return !taught.jump && t < 35 ? 'jump' : 'trick'
+  }
+
   hud() {
     const p = this.player
     const live = p.tricks.map((t) => t.n)
     const deg = Math.round(Math.abs(p.spin) / Math.PI) * 180
-    if (p.state === 'air' && deg >= 180) live.push(`${deg} SPIN`)
-    if (p.state === 'air' && Math.abs(p.flip) > Math.PI) live.push(p.flip > 0 ? 'FRONTFLIP' : 'BACKFLIP')
-    if (p.state === 'rail') live.push('GRINDING')
-    if (p.uberT >= 0) live.push(p.def.tricks[p.moves[p.uberSet]].name.toUpperCase())
+    if (p.state === 'air' && deg >= 180) live.push(`${deg} Spin`)
+    if (p.state === 'air' && Math.abs(p.flip) > Math.PI) live.push(p.flip > 0 ? 'Front Flip' : 'Backflip')
+    if (p.state === 'rail') live.push('Grinding')
+    if (p.uberT >= 0) live.push(p.def.tricks[p.moves[p.uberSet]].name)
     return {
       time: p.finished ? p.finishTime : this.raceTime,
+      lesson: this.lesson(),
       weather: WEATHERS[this.weather].id,
       count: this.phase === 'countdown' ? Math.min(3, Math.ceil(this.count - 0.1)) : 0,
       letters: p.wildT > 0 ? 4 : p.letters, wildT: p.wildT, score: p.score, gold: this.purse, live: live.slice(-4),
@@ -13278,19 +13294,19 @@ const KEYMAP = {
 }
 
 const CONTROLS = [
-  { keys: ['←', '→'], alt: 'A D', trail: 'Steer', air: 'Spin 360°' },
-  { keys: ['↑', '↓'], alt: 'W S', trail: '↑ boost, ↓ brake', air: 'Front flip, backflip' },
-  { keys: ['Space'], alt: '', trail: 'Hold, let go to jump', air: 'Tap: grab. Hold: next new trick' },
-  { keys: ['Shift'], alt: 'E', trail: 'Boost', air: '+ ↑ ↓ ← → signature trick. Hold: up to 3' },
+  { keys: ['←', '→'], alt: 'A D', trail: 'Steer', air: 'Spin' },
+  { keys: ['↑', '↓'], alt: 'W S', trail: 'Boost / Brake', air: 'Front flip / Backflip' },
+  { keys: ['Space'], alt: '', trail: 'Hold and release to jump', air: 'Tap: grab. Hold: signature trick' },
+  { keys: ['Shift'], alt: 'E', trail: 'Boost', air: 'Hold + arrow: signature trick' },
 ]
 const TOUCH_CONTROLS = [
-  { keys: ['Drag left side'], trail: 'Steer', air: 'Sideways: spin. Up or down: flip' },
-  { keys: ['Jump'], trail: 'Hold, let go to jump', air: 'Push the stick one way + hold: signature trick' },
-  { keys: ['Boost'], trail: 'Tap once for speed', air: '' },
+  { keys: ['Left thumb'], trail: 'Steer', air: 'Sideways: spin. Up or down: flip' },
+  { keys: ['Jump'], trail: 'Hold and release to jump', air: 'Hold + direction: signature trick' },
+  { keys: ['Boost'], trail: 'Tap to boost', air: '' },
 ]
 const ARROWS = [ArrowUp, ArrowDown, ArrowLeft, ArrowRight]
 
-const EMPTY_HUD = { time: 0, count: 3, letters: 0, wildT: 0, score: 0, gold: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
+const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, score: 0, gold: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
 
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
 const SAVE = 'wildbeast-tricky'
@@ -13354,7 +13370,7 @@ function BuyButton({ price, gold, verb = 'Unlock', onBuy }) {
 }
 
 function Key({ children }) {
-  return <kbd className="inline-block min-w-7 rounded-md border-b-[3px] border-[#c9a67c] bg-ice px-1.5 py-0.5 text-center text-sm font-bold text-night short:border-b-2 short:py-0 short:text-xs">{children}</kbd>
+  return <kbd className="inline-block font-body min-w-7 rounded-md border-b-[3px] border-[#c9a67c] bg-ice px-1.5 py-0.5 text-center text-sm font-bold text-night short:border-b-2 short:py-0 short:text-xs">{children}</kbd>
 }
 
 function ControlsGuide({ touch = false }) {
@@ -13362,8 +13378,8 @@ function ControlsGuide({ touch = false }) {
     <table className="text-left text-sm short:whitespace-nowrap short:text-xs">
       <thead>
         <tr className="text-[#e6cfae]">
-          <th className="pb-1.5 pr-4 font-normal short:pb-0">{touch ? 'Do this' : 'Key'}</th>
-          <th className="pb-1.5 pr-4 font-normal short:pb-0">On the trail</th>
+          <th className="pb-1.5 pr-4 font-normal short:pb-0">Control</th>
+          <th className="pb-1.5 pr-4 font-normal short:pb-0">On the ground</th>
           <th className="pb-1.5 font-normal short:pb-0">In the air</th>
         </tr>
       </thead>
@@ -13434,7 +13450,7 @@ function TrickList({ animal, onShow }) {
           <li key={t.name}>
             <Item
               {...(onShow ? { type: 'button', onClick: () => onShow(i), title: `Show ${t.name}` } : {})}
-              className={`flex items-center gap-1.5 rounded-md bg-dusk/90 py-1 pl-1 pr-2.5 text-sm font-bold sm:text-base short:pr-2 short:text-xs ${onShow ? 'transition-colors hover:bg-ice hover:text-night' : ''}`}
+              className={`flex items-center gap-1.5 display whitespace-nowrap rounded-md bg-dusk/90 py-1 pl-1 pr-2.5 text-base sm:text-lg short:pr-2 short:text-sm ${onShow ? 'transition-colors hover:bg-ice hover:text-night' : ''}`}
             >
               <span className="grid size-6 place-items-center rounded text-night short:size-5" style={{ background: animal.color }}><Arrow size={16} strokeWidth={3.5} aria-hidden="true" /></span>
               {t.name}
@@ -13449,8 +13465,8 @@ function TrickList({ animal, onShow }) {
 function AnimalInfo({ a, onShow }) {
   return (
     <div className="min-w-0" key={a.id}>
-      <p className="display rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: a.color }}>{a.name} the {a.species}</p>
-      <p className="mt-1 text-sm sm:text-base short:hidden">{a.blurb}</p>
+      <p className="display ink rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: a.color }}>{a.name} the {a.species}</p>
+      <p className="ink mt-1 text-sm sm:text-base short:hidden">{a.blurb}</p>
       <div className="mb-2 mt-1.5 flex flex-wrap gap-x-5 gap-y-1 short:mb-1.5 short:mt-0.5">
         <Stat label="Speed" value={a.speed} color={a.color} />
         <Stat label="Air" value={a.air} color={a.color} />
@@ -13470,15 +13486,15 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
       <header className="safe-l safe-r flex items-start justify-between p-4 sm:p-6 short:p-3">
         <div>
-          <h1 className="display title-ink text-5xl uppercase text-sun sm:text-7xl lg:text-8xl short:text-4xl">
-            Wildbeast<br /><span className="ml-[0.5em] text-ice">Tricky</span><span className="sr-only">: </span>
-            <span className="edition mt-2 block w-fit text-xl text-night sm:text-3xl lg:text-4xl short:mt-1 short:text-base">Pinoy Edition</span>
+          <h1 className="display title-ink text-[2rem] uppercase text-sun sm:text-6xl lg:text-7xl short:text-4xl">
+            Wildbeast<br /><span className="text-ice">Tricky</span><span className="sr-only">: </span>
+            <span className="edition mt-3 block w-fit text-sm text-night sm:text-lg lg:text-xl short:mt-1.5 short:text-xs">Pinoy Edition</span>
           </h1>
         </div>
         <div className="flex flex-col items-end gap-3">
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button type="button" onClick={() => onShop(shop ? null : 'animals')} className="cta display pointer-events-auto flex items-center gap-2 bg-sun px-5 py-2 text-lg uppercase text-night hover:bg-ice sm:px-7 sm:text-2xl short:text-lg">
-              {shop ? <><ArrowLeft size={20} strokeWidth={3} aria-hidden="true" />Back</> : <><Store size={20} aria-hidden="true" />Gold Shop</>}
+          <div className="flex flex-wrap items-center justify-end gap-2 sm:flex-nowrap sm:gap-3">
+            <button type="button" onClick={() => onShop(shop ? null : 'animals')} className="cta display pointer-events-auto flex items-center gap-2 whitespace-nowrap bg-sun px-5 py-2 text-lg uppercase text-night hover:bg-ice sm:px-7 sm:text-2xl short:text-lg">
+              {shop ? <><ArrowLeft size={20} strokeWidth={3} aria-hidden="true" />Back</> : <><Store size={20} className="max-sm:hidden" aria-hidden="true" /><span><span className="max-sm:hidden">Gold </span>Shop</span></>}
               <span className="num flex items-center gap-1.5 rounded bg-night px-2 py-0.5 text-sun"><Coin />{bank.gold.toLocaleString('en-US')}<span className="sr-only"> gold</span></span>
             </button>
             <span className="hidden gap-3 sm:flex">
@@ -13497,10 +13513,9 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
             <>
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 short:flex-nowrap">
                 <AnimalInfo a={a} onShow={onShow} />
-                <p className="ink hidden text-sm font-bold text-sun pointer-coarse:portrait:block">Turn your phone sideways to see more of the run.</p>
                 {locked(a, bank) ? <BuyButton price={a.price} gold={bank.gold} onBuy={() => onBuy(a.id)} /> : (
-                  <button type="button" onClick={onStart} className="cta display flex items-center gap-3 shrink-0 bg-flare px-9 py-3 text-3xl uppercase text-white hover:bg-hot short:py-2.5 short:text-2xl">
-                    <Flag size={26} /> Drop in
+                  <button type="button" onClick={onStart} className="cta display flex items-center gap-3 shrink-0 bg-flare px-9 py-3 text-3xl uppercase text-white hover:bg-hot short:px-6 short:py-2.5 short:text-xl">
+                    <Flag size={24} /> Start Race
                   </button>
                 )}
               </div>
@@ -13514,7 +13529,7 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
                       className={`${CARD} px-2 py-1.5 lg:px-3 lg:py-2 short:px-1 short:py-1 min-[760px]:short:px-1.5`}
                       style={{ borderColor: on ? n.color : 'transparent', background: on ? '#6b3d1c' : undefined }}
                     >
-                      <span className="display block text-lg uppercase lg:text-2xl short:text-base" style={{ color: on ? n.color : shut ? '#d8bd96' : '#fff5e4' }}>{n.name}</span>
+                      <span className="display block text-lg uppercase xl:text-2xl short:text-sm min-[760px]:short:text-base" style={{ color: on ? n.color : shut ? '#d8bd96' : '#fff5e4' }}>{n.name}</span>
                       <span className="num flex h-5 items-center gap-0.5 text-xs font-bold lg:gap-1 lg:text-sm short:h-4">
                         {shut ? <><Lock size={13} className="hidden shrink-0 lg:block" aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{n.price.toLocaleString('en-US')}</> : <span className="h-1.5 w-full -skew-x-12" style={{ background: n.color }} />}
                       </span>
@@ -13531,7 +13546,7 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
 }
 
 /* ---------- the Gold Shop: it opens in place of the animal list, with the goods shown on the animal above ---------- */
-const COUNTERS = [['animals', 'Animals'], ['rare', 'Monthly rares'], ['board', 'Boards'], ['hat', 'Headwear'], ['fit', 'Outfits'], ['wheels', 'Tires'], ['trail', 'Trails']]
+const COUNTERS = [['animals', 'Animals'], ['rare', 'Monthly Rare'], ['board', 'Boards'], ['hat', 'Headwear'], ['fit', 'Outfits'], ['wheels', 'Tires'], ['trail', 'Trails']]
 /* a rare thing is sold on its own counter for one month; afterwards only its owners still see it, among its kind */
 const goodsAt = (kind, owned) => (kind === 'animals' ? ANIMALS.filter((a) => a.price) : kind === 'rare' ? GOODS.filter((g) => g.month !== undefined && onSale(g)) : GOODS.filter((g) => g.kind === kind && (g.month === undefined || owned.includes(g.id))))
 function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }) {
@@ -13557,7 +13572,7 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }) 
         {COUNTERS.map(([id, name]) => (
           <button
             key={id} type="button" role="tab" aria-selected={id === kind} onClick={() => onShop(id)}
-            className={`display shrink-0 -skew-x-6 rounded px-3.5 py-1.5 text-base uppercase sm:text-xl short:px-2.5 short:py-1 short:text-base ${id === kind ? 'bg-sun text-night' : 'bg-dusk/90 hover:bg-[#6b3d1c]'}`}
+            className={`display shrink-0 rounded px-3.5 py-1.5 text-base uppercase sm:text-xl short:px-2.5 short:py-1 short:text-base ${id === kind ? 'bg-sun text-night' : 'bg-dusk/90 hover:bg-[#6b3d1c]'}`}
             style={id === 'rare' && id !== kind ? { color: RANKS.rare.color } : undefined}
           >{name}</button>
         ))}
@@ -13567,17 +13582,17 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }) 
           <div className="min-w-0" key={item.id}>
             {rank && (
               <p className="mb-2 flex flex-wrap items-center gap-x-3 text-sm font-bold short:mb-1.5 short:text-xs">
-                <span className="display -skew-x-6 rounded px-2 py-0.5 text-base uppercase text-night short:text-sm" style={{ background: rank.color }}>{rank.name}</span>
-                {item.month !== undefined && <span style={{ color: rank.color }}>{onSale(item) ? `Only in ${MONTHS[item.month]}: ${lastChance()}` : `From ${MONTHS[item.month]}`}</span>}
+                <span className="display rounded px-2 py-0.5 text-base uppercase text-night short:text-sm" style={{ background: rank.color }}>{rank.name}</span>
+                {item.month !== undefined && <span style={{ color: rank.color }}>{onSale(item) ? `${MONTHS[item.month]} only, ${lastChance().toLowerCase()}` : `${MONTHS[item.month]} exclusive`}</span>}
               </p>
             )}
-            <p className="display rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: item.color }}>{item.name}</p>
-            <p className="mt-1 text-sm sm:text-base short:mt-0 short:text-sm">{item.text}</p>
+            <p className="display ink rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: item.color }}>{item.name}</p>
+            <p className="ink mt-1 text-sm sm:text-base short:mt-0 short:text-sm">{item.text}</p>
           </div>
         )}
         {!mine ? <BuyButton price={item.price} gold={bank.gold} verb="Buy" onBuy={() => onBuy(item.id)} />
-          : kind === 'animals' ? <button type="button" onClick={() => onShop(null)} className={`${big} bg-flare text-white hover:bg-hot`}><Flag size={24} />Ride {item.name}</button>
-            : <button type="button" onClick={() => onUse(item.kind, worn ? '' : item.id)} className={`${big} ${worn ? 'bg-[#6b3d1c] hover:bg-[#85502a]' : 'bg-flare text-white hover:bg-hot'}`}>{worn ? 'Take off' : 'Put on'}</button>}
+          : kind === 'animals' ? <button type="button" onClick={() => onShop(null)} className={`${big} bg-flare text-white hover:bg-hot`}><Flag size={24} />Select {item.name}</button>
+            : <button type="button" onClick={() => onUse(item.kind, worn ? '' : item.id)} className={`${big} ${worn ? 'bg-[#6b3d1c] hover:bg-[#85502a]' : 'bg-flare text-white hover:bg-hot'}`}>{worn ? 'Unequip' : 'Equip'}</button>}
       </div>
       <div ref={row} className="bare relative -mt-1 grid auto-cols-[minmax(9.5rem,1fr)] grid-flow-col gap-1.5 overflow-x-auto pt-1 sm:gap-2 lg:auto-cols-[minmax(11.5rem,1fr)] short:auto-cols-[minmax(8.75rem,1fr)]" role="radiogroup" aria-label="Choose an item">
         {goods.map((g) => {
@@ -13591,7 +13606,7 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }) 
             >
               <span className="display block text-lg uppercase lg:text-xl short:text-base" style={{ color: on ? tone || g.color : '#fff5e4' }}>{g.name}</span>
               <span className="num mb-0.5 flex h-5 items-center gap-1.5 text-sm font-bold short:text-xs">
-                {have ? <><Check size={15} strokeWidth={3.5} className="text-volt" aria-hidden="true" />{bank[g.kind] === g.id ? 'Wearing it' : 'Yours'}</> : <><Lock size={13} className="shrink-0 short:hidden" aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{g.price.toLocaleString('en-US')}</>}
+                {have ? <><Check size={15} strokeWidth={3.5} className="text-volt" aria-hidden="true" />{bank[g.kind] === g.id ? 'Equipped' : 'Owned'}</> : <><Lock size={13} className="shrink-0 short:hidden" aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{g.price.toLocaleString('en-US')}</>}
                 {tone && <span className="ml-auto text-xs" style={{ color: tone }}>{RANKS[g.rank].name}</span>}
               </span>
             </button>
@@ -13611,7 +13626,7 @@ function WildMeter({ letters, wildT, used, doing, animal }) {
           return (
             <span
               key={`${l.ch}${on}`}
-              className={`display grid h-11 w-10 -skew-x-6 place-items-center text-3xl sm:h-14 sm:w-13 sm:text-5xl short:h-9 short:w-9 short:text-2xl ${on ? 'lit' : ''}`}
+              className={`display grid h-11 w-10 place-items-center text-3xl sm:h-14 sm:w-13 sm:text-5xl short:h-9 short:w-9 short:text-2xl ${on ? 'lit' : ''}`}
               style={on ? { background: l.color, color: '#21130a', boxShadow: `0 0 22px ${l.color}` } : { background: 'rgba(33,19,10,.72)', color: 'rgba(255,245,228,.4)' }}
             >
               {l.ch}
@@ -13645,20 +13660,20 @@ function WildMeter({ letters, wildT, used, doing, animal }) {
 }
 
 const POP_STYLE = {
-  shove: 'text-flare text-4xl sm:text-5xl',
-  wild: 'text-sun text-5xl sm:text-6xl',
-  uber: 'text-hot text-4xl sm:text-6xl [@media(max-height:500px)]:text-2xl',
-  bad: 'text-[#ff5d5d] text-4xl sm:text-5xl',
+  shove: 'text-flare text-4xl sm:text-5xl short:text-3xl',
+  wild: 'text-sun text-5xl sm:text-6xl short:text-3xl',
+  uber: 'text-ice text-3xl sm:text-6xl [@media(max-height:500px)]:text-2xl',
+  bad: 'text-[#ff5d5d] text-4xl sm:text-5xl short:text-3xl',
   ring: 'text-volt text-2xl sm:text-3xl',
-  warn: 'text-sun text-3xl sm:text-5xl',
-  gift: 'text-volt text-4xl sm:text-6xl',
+  warn: 'text-sun text-3xl sm:text-5xl short:text-3xl',
+  gift: 'text-volt text-4xl sm:text-6xl short:text-3xl',
 }
 
 const WEATHER_ICON = { sunny: Sun, drizzle: CloudDrizzle, storm: CloudLightning }
 function WeatherSign({ id }) {
   const Icon = WEATHER_ICON[id]
   return (
-    <p className="flex items-center gap-2 rounded-full bg-night/75 px-4 py-1.5 text-base font-bold text-ice sm:text-lg short:mt-13 short:px-3 short:py-1 short:text-sm">
+    <p className="flex items-center gap-2 rounded-full bg-night/75 px-4 py-1.5 text-base font-bold text-ice sm:text-lg short:px-3 short:py-1 short:text-sm">
       <Icon size={20} className="text-sun" aria-hidden="true" />
       {WEATHERS.find((w) => w.id === id).name}
     </p>
@@ -13678,8 +13693,8 @@ function RaceLine({ hud, touch }) {
     <svg viewBox="0 0 24 24" className="absolute left-1/2 size-6 -translate-x-1/2 short:size-5" aria-hidden="true"><path d="M6.5 2h11L23 12l-5.5 10h-11L1 12z" fill="rgba(33,19,10,.72)" stroke="#dff6ff" strokeWidth="1.8" /></svg>
   )
   return (
-    <div className="flex h-full w-20 flex-col pb-3 items-center short:w-16">
-      <p className="display title-ink -skew-x-6 whitespace-nowrap leading-none" aria-label={`Position ${hud.pos} of ${hud.racers.length}`}>
+    <div className="flex h-full w-20 flex-col pb-3 items-center short:w-[4.5rem]">
+      <p className="display title-ink whitespace-nowrap leading-none" aria-label={`Position ${hud.pos} of ${hud.racers.length}`}>
         <span className={`inline-block text-sun ${touch ? 'text-5xl short:text-4xl' : 'text-7xl short:text-5xl'}`}>{hud.pos}</span>
         <span className={touch ? 'text-2xl short:text-xl' : 'text-4xl short:text-2xl'}>/{hud.racers.length}</span>
       </p>
@@ -13704,7 +13719,37 @@ function RaceLine({ hud, touch }) {
   )
 }
 
-function Hud({ hud, pops, phase, touch, animal }) {
+/* the first race: a picture of the keys and a few words, gone as soon as the player has done it */
+const LEARNED = SAVE + '-learned'
+const hasLearned = () => { try { return !!localStorage.getItem(LEARNED) } catch { return false } }
+const LESSONS = {
+  steer: { keys: ['←', '→'], text: 'Steer' },
+  jump: { keys: ['Space'], text: 'Hold, then release to jump' },
+  trick: { keys: ['Shift', '←'], text: 'Hold both in the air for a trick' },
+}
+function Coach({ lesson, touch, onSkip }) {
+  const { keys, text } = LESSONS[lesson]
+  /* with the thumbs, the first two lessons are written next to the stick and the Jump button */
+  if (touch && lesson !== 'trick') return null
+  return (
+    <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[25%] short:bottom-[5%]' : 'bottom-[9%]'}`}>
+      <div key={lesson} className="rise flex items-center gap-4 rounded-lg bg-night/85 px-5 py-3 short:gap-2.5 short:px-3 short:py-2" role="status">
+        {!touch && <span className="flex items-center gap-1.5">
+          {keys.map((k, i) => (
+            <span key={k} className="flex items-center gap-1.5">
+              {i > 0 && keys[0] === 'Shift' && <span className="text-lg font-bold text-ice">+</span>}
+              <kbd className="press display grid h-11 min-w-11 place-items-center rounded-md border-b-4 border-[#c9a67c] bg-ice px-2.5 text-xl text-night short:h-8 short:min-w-8 short:text-base">{k}</kbd>
+            </span>
+          ))}
+        </span>}
+        <span className="display text-2xl text-sun short:text-base">{touch ? 'In the air: push the stick and hold Trick' : text}</span>
+        <button type="button" onClick={onSkip} className="pointer-events-auto rounded px-2 py-1 text-sm font-semibold text-[#e6cfae] hover:bg-ice hover:text-night short:text-xs">Skip</button>
+      </div>
+    </div>
+  )
+}
+
+function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
   const trick = pops.filter((p) => p.kind === 'trick').slice(-1)[0]
   const late = pops.filter((p) => p.kind !== 'trick').at(-1)?.kind === 'bad'
   const uber = !late && pops.some((p) => p.kind === 'uber')
@@ -13719,16 +13764,17 @@ function Hud({ hud, pops, phase, touch, animal }) {
         className="absolute inset-0 transition-opacity duration-300"
         style={{ opacity: hud.star ? 1 : 0, background: 'radial-gradient(ellipse at 50% 48%, rgba(33,19,10,0) 42%, rgba(33,19,10,.62) 100%)' }}
       />
-      {hud.tip && !uber && (
+      {lesson && !uber && !hud.star && <Coach lesson={lesson} touch={touch} onSkip={onSkip} />}
+      {hud.tip && !lesson && !uber && (
         <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[25%] [@media(max-height:500px)]:bottom-[5%]' : 'bottom-[17%] sm:bottom-[9%]'}`}>
-          <p className="display ink flex -skew-x-6 items-center gap-3 bg-night/80 px-4 py-2 text-lg uppercase text-sun sm:text-2xl [@media(max-height:500px)]:text-xs">
-            <span className="bg-sun px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'Stick + Trick' : 'Shift + ↑ ↓ ← →'}</span>
+          <p className="display ink flex items-center gap-3 bg-night/80 px-4 py-2 text-lg uppercase text-sun sm:text-2xl [@media(max-height:500px)]:text-xs">
+            <span className="bg-sun px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'Stick + Trick' : 'Shift + Arrow'}</span>
             Signature trick
           </p>
         </div>
       )}
 
-      {hud.letGo && <p className="display title-ink pop absolute inset-x-0 top-[24%] text-center text-6xl uppercase text-volt sm:text-8xl short:top-[27%] short:text-4xl" role="status">Let go!</p>}
+      {hud.letGo && <p className="display title-ink pop absolute inset-x-0 top-[24%] text-center text-6xl uppercase text-volt sm:text-8xl short:top-[27%] short:text-4xl" role="status">Release</p>}
 
       <div className="absolute left-1/2 top-3 -translate-x-1/2 sm:top-5">
         <WildMeter letters={hud.letters} wildT={hud.wildT} used={hud.used} doing={hud.doing} animal={animal} />
@@ -13737,7 +13783,7 @@ function Hud({ hud, pops, phase, touch, animal }) {
 
       <div className="safe-r absolute right-3 top-16 max-w-[42vw] text-right sm:right-6 sm:top-5 sm:max-w-sm short:max-w-[15.5rem]">
         <p className="display ink num text-3xl text-ice sm:text-5xl">{hud.score.toLocaleString('en-US')}</p>
-        <p className="ink text-xs sm:text-sm">Score</p>
+        <p className="label ink">Score</p>
         <p className="display ink num mt-1 flex items-center justify-end gap-1.5 text-xl text-sun sm:text-3xl short:mt-0 short:text-lg"><Coin />{hud.gold}<span className="sr-only"> gold</span></p>
         {trick && hud.live.length === 0 && (
           <div key={trick.key} className="pop mt-2">
@@ -13748,13 +13794,14 @@ function Hud({ hud, pops, phase, touch, animal }) {
         {hud.live.length > 0 && !hud.star && <p className="display ink mt-2 text-xl text-volt sm:text-3xl short:mt-1 short:text-lg">{hud.live.join(' + ')}</p>}
       </div>
 
-      <div className={`absolute inset-x-0 flex flex-col items-center gap-1 px-4 text-center ${uber ? (touch ? 'bottom-[21%] [@media(max-height:500px)]:bottom-[4%]' : 'bottom-[5%] short:bottom-[12%]') : 'top-[21%]'}`}>
+      <div className={`absolute inset-x-0 flex flex-col items-center gap-1 px-4 text-center ${uber ? (touch ? 'bottom-[21%] [@media(max-height:500px)]:bottom-[4%]' : 'bottom-[5%] short:bottom-[12%]') : 'top-[26%] short:top-[40%]'}`}>
         {phase === 'countdown' && hud.weather && <WeatherSign id={hud.weather} />}
+        {phase === 'countdown' && lesson && <p className="display ink text-2xl text-ice short:text-lg">Be first to the finish</p>}
         {phase === 'countdown' && hud.count > 0 && <p key={hud.count} className="display title-ink pop text-[9rem] text-sun sm:text-[13rem] short:text-[7rem]">{hud.count}</p>}
         {centre.map((p) => (
           <div key={p.key} className="pop">
             <p className={`display ink uppercase ${POP_STYLE[p.kind]}`}>{p.text}</p>
-            {p.sub && <p className="ink text-sm font-bold sm:text-lg">{p.sub}</p>}
+            {p.sub && <p className="ink text-sm font-bold sm:text-lg short:text-sm">{p.sub}</p>}
           </div>
         ))}
       </div>
@@ -13766,7 +13813,7 @@ function Hud({ hud, pops, phase, touch, animal }) {
       )}
 
       <div className={`absolute ${touch ? 'safe-l left-24 top-[10.5rem] w-32 sm:left-28 sm:top-[4.5rem] sm:w-40 short:left-[6.25rem] short:top-[4.25rem] short:w-32' : 'bottom-4 left-3 w-40 sm:bottom-6 sm:left-6 sm:w-64'} ${dim}`}>
-        <p className={`display ink num ${touch ? 'text-3xl' : 'text-5xl sm:text-7xl'}`}>{hud.kmh}<span className={`ml-1.5 ${touch ? 'text-base' : 'text-lg sm:text-2xl'}`}>KM/H</span></p>
+        <p className={`display ink num ${touch ? 'text-3xl' : 'text-5xl sm:text-7xl short:text-5xl'}`}>{hud.kmh}<span className={`ml-1.5 ${touch ? 'text-base' : 'text-lg sm:text-2xl'}`}>km/h</span></p>
         <div className="mt-1 flex items-center gap-2">
           <Zap size={20} className={hud.boosting ? 'text-sun' : 'text-volt'} fill="currentColor" />
           <div className="h-4 flex-1 -skew-x-12 bg-night/75 p-0.5 sm:h-5" role="meter" aria-label="Boost" aria-valuenow={Math.round(hud.boost)} aria-valuemin={0} aria-valuemax={100}>
@@ -13800,7 +13847,7 @@ function TouchButton({ name, onPress, className = '', label, on = false, childre
 /* Drag anywhere on the left half of the screen: the stick appears under the thumb and follows it. */
 const STICK = 50
 
-function ThumbStick({ onSteer, hint }) {
+function ThumbStick({ onSteer, hint, glow }) {
   const base = useRef(null)
   const knob = useRef(null)
   const from = useRef(null)
@@ -13840,29 +13887,28 @@ function ThumbStick({ onSteer, hint }) {
       }}
       onPointerMove={move} onPointerUp={end} onPointerCancel={end} onContextMenu={(e) => e.preventDefault()}
     >
-      <div ref={base} className="stick safe-l safe-b absolute bottom-6 left-8 grid size-32 place-items-center rounded-full short:bottom-4 short:size-28" data-on={on}>
+      <div ref={base} className={`stick ${glow ? 'glow' : ''} safe-l safe-b absolute bottom-6 left-8 grid size-32 place-items-center rounded-full short:bottom-4 short:size-28`} data-on={on}>
         <ArrowLeft size={24} className="absolute left-2" /><ArrowRight size={24} className="absolute right-2" />
         <div ref={knob} className="knob size-14 rounded-full" />
-        {hint && !on && <p className="ink absolute -top-8 whitespace-nowrap text-sm font-bold">Drag to steer</p>}
+        {hint && !on && <p className="ink absolute -top-8 whitespace-nowrap text-sm font-bold short:left-full short:top-auto short:ml-3">Drag to steer</p>}
       </div>
     </div>
   )
 }
 
-function TouchControls({ hud, phase, onPress, onSteer }) {
-  const hint = phase === 'countdown' || (phase === 'race' && hud.time < 5)
-  const act = hud.letGo ? 'Let go' : hud.star ? 'Hold' : hud.air ? 'Trick' : 'Jump'
+function TouchControls({ hud, lesson, onPress, onSteer }) {
+  const act = hud.letGo ? 'Release' : hud.star ? 'Hold' : hud.air ? 'Trick' : 'Jump'
   useEffect(() => {
     if (hud.letGo) navigator.vibrate?.(40)
   }, [hud.letGo])
   return (
     <div className="pointer-events-none absolute inset-0">
-      <ThumbStick onSteer={onSteer} hint={hint} />
+      <ThumbStick onSteer={onSteer} hint={lesson === 'steer'} glow={lesson === 'steer' || (lesson === 'trick' && hud.air)} />
       <div className="safe-r safe-b absolute bottom-6 right-5 flex items-end gap-4 short:bottom-4">
         <TouchButton name="boost" label="Boost" on={hud.cruise} onPress={onPress} className="display size-20 text-base uppercase"><span className="grid place-items-center gap-0.5"><Zap size={26} fill="currentColor" />Boost</span></TouchButton>
         <div className="relative">
-          {hint && <p className="ink absolute -top-8 right-0 whitespace-nowrap text-sm font-bold">Hold, let go to jump</p>}
-          <TouchButton name="jump" label="Jump, grab or signature trick" onPress={onPress} className={`display size-30 text-2xl uppercase ${hud.air ? 'touch-trick' : ''}`}>
+          {lesson === 'jump' && <p className="ink absolute -top-8 right-0 whitespace-nowrap text-sm font-bold">Hold and release to jump</p>}
+          <TouchButton name="jump" label="Jump, grab or signature trick" onPress={onPress} className={`display size-30 text-2xl uppercase ${hud.air ? 'touch-trick' : ''} ${lesson === 'jump' || (lesson === 'trick' && hud.air) ? 'glow' : ''}`}>
             <span className="grid place-items-center gap-0.5">{hud.air ? <Sparkles size={30} /> : <ArrowBigUp size={34} fill="currentColor" />}{act}</span>
           </TouchButton>
         </div>
@@ -13876,30 +13922,30 @@ const MEDALS = ['linear-gradient(160deg,#fffbd0,#ffd021 45%,#c27a06)', 'linear-g
 function Podium({ results, pay, bank, onAgain, onMenu, onShop }) {
   const next = ANIMALS.find((a) => locked(a, bank) && a.price <= bank.gold)
   const me = results.find((r) => r.me)
-  const head = ['You won the mountain!', 'So close! Second place.', 'Third, on the podium.', 'Fourth. Shake it off.'][me.place - 1]
+  const head = ['First Place', 'Second Place', 'Third Place', 'Fourth Place'][me.place - 1]
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-3 beside:items-center beside:justify-end beside:p-8">
+    <div className="pointer-events-none absolute inset-0 flex items-end justify-center p-3 beside:items-center beside:justify-end beside:px-8 beside:py-4 short:p-2">
       <section className="results pointer-events-auto max-h-full w-full max-w-md short:max-w-[21rem] overflow-y-auto rounded-xl bg-night/90" aria-label="Race results">
         <div className="h-1.5" style={{ background: MEDALS[me.place - 1] }} />
-        <div className="p-4 sm:p-6 short:p-3">
-          <h2 className="display text-3xl uppercase text-sun sm:text-[2.75rem] short:text-2xl">{head}</h2>
-          <ol className="num mt-3 grid gap-1.5 sm:mt-5 sm:gap-2 short:mt-2 short:gap-1">
+        <div className="p-4 sm:p-5 short:p-2.5">
+          <h2 className="display text-3xl uppercase text-sun sm:text-[2.75rem] short:flex short:items-center short:justify-between short:text-xl">{head}<span className="num hidden font-body text-xs font-normal normal-case text-[#f0dcc0] short:inline">Best combo <strong className="text-ice">{me.best.toLocaleString('en-US')}</strong></span></h2>
+          <ol className="num mt-3 grid gap-1.5 short:mt-1.5 short:gap-1">
             {results.map((r, i) => (
-              <li key={r.id} className={`result flex items-center gap-3 rounded-lg p-1.5 pr-3 sm:p-2 sm:pr-4 short:p-1 short:pr-3 ${r.me ? 'bg-[#7a4520] ring-2 ring-sun' : 'bg-dusk/70'}`} style={{ animationDelay: `${2.6 + i * 0.12}s` }}>
-                <span className={`display grid size-9 shrink-0 place-items-center rounded-md text-2xl sm:size-12 sm:text-3xl short:size-9 short:text-2xl ${r.place < 4 ? 'text-night' : 'text-ice'}`} style={{ background: MEDALS[r.place - 1] }}>
+              <li key={r.id} className={`result flex items-center gap-3 rounded-lg p-1.5 pr-3 sm:pr-4 short:p-0.5 short:pr-3 ${r.me ? 'bg-[#7a4520] ring-2 ring-sun' : 'bg-dusk/70'}`} style={{ animationDelay: `${2.6 + i * 0.12}s` }}>
+                <span className={`display grid size-9 shrink-0 place-items-center rounded-md text-2xl sm:size-12 sm:text-3xl short:size-8 short:text-xl ${r.place < 4 ? 'text-night' : 'text-ice'}`} style={{ background: MEDALS[r.place - 1] }}>
                   <span className="sr-only">{ordinal(r.place)}</span><span aria-hidden="true">{r.place}</span>
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="display flex items-center gap-2 text-xl uppercase sm:text-2xl short:text-lg" style={{ color: r.color }}>
-                    {r.name}{r.place === 1 && <Trophy size={18} className="text-sun" aria-hidden="true" />}{r.me && <span className="font-body text-sm not-italic normal-case text-ice">you</span>}
+                    {r.name}{r.place === 1 && <Trophy size={18} className="text-sun" aria-hidden="true" />}{r.me && <span className="font-body text-sm not-italic normal-case text-ice">You</span>}
                   </span>
-                  <span className="block text-sm text-[#f0dcc0] short:text-xs">{r.score.toLocaleString('en-US')} trick points</span>
+                  <span className="block text-sm text-[#f0dcc0] short:text-[11px] short:leading-3.5">{r.score.toLocaleString('en-US')} trick points</span>
                 </span>
                 <span className="text-right text-lg font-bold sm:text-xl">{i ? `+${Math.max(0, r.time - results[0].time).toFixed(2)}` : fmtTime(r.time)}</span>
               </li>
             ))}
           </ol>
-          <p className="mt-3 flex justify-between text-sm text-[#f0dcc0] sm:mt-4 sm:text-base short:mt-2 short:text-sm"><span>Your best combo</span><strong className="num text-ice">{me.best.toLocaleString('en-US')}</strong></p>
+          <p className="mt-3 flex justify-between text-sm text-[#f0dcc0] sm:mt-4 sm:text-base short:hidden"><span>Best combo</span><strong className="num text-ice">{me.best.toLocaleString('en-US')}</strong></p>
           {pay && (
             <div className="mt-2 flex items-center justify-between gap-3 rounded-lg bg-dusk/70 px-3 py-2 short:mt-1.5 short:py-1">
               <p className="num text-xs leading-snug text-[#f0dcc0] sm:text-sm short:text-xs">
@@ -13909,10 +13955,10 @@ function Podium({ results, pay, bank, onAgain, onMenu, onShop }) {
               <p className="display num flex items-center gap-1.5 text-3xl text-sun short:text-2xl">+{pay.prize + pay.coins + pay.style}<Coin /></p>
             </div>
           )}
-          {next && <button type="button" onClick={onShop} className="cta display mt-2 flex w-full items-center justify-center gap-2 bg-sun py-2 text-xl uppercase text-night hover:bg-ice short:py-1.5 short:text-lg"><Store size={20} />You can unlock {next.name}!</button>}
+          {next && <button type="button" onClick={onShop} className="cta display mt-2 flex w-full items-center justify-center gap-2 bg-sun py-2 text-xl uppercase text-night hover:bg-ice short:py-1 short:text-base"><Store size={20} />{next.name} is available</button>}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 short:mt-2">
-            <button type="button" onClick={onAgain} className="cta display flex items-center justify-center gap-2 bg-flare py-3 text-xl uppercase text-white hover:bg-hot sm:text-2xl short:py-2 short:text-lg"><RotateCcw size={20} />Race again</button>
-            <button type="button" onClick={onMenu} className="cta display flex items-center justify-center gap-2 bg-[#6b3d1c] py-3 text-xl uppercase text-ice hover:bg-[#85502a] sm:text-2xl short:py-2 short:text-lg"><Users size={20} />New animal</button>
+            <button type="button" onClick={onAgain} className="cta display flex items-center justify-center gap-2 whitespace-nowrap bg-flare py-3 text-lg uppercase text-white hover:bg-hot sm:text-xl short:py-2 short:text-base"><RotateCcw size={18} />Race Again</button>
+            <button type="button" onClick={onMenu} className="cta display flex items-center justify-center gap-2 whitespace-nowrap bg-[#6b3d1c] py-3 text-lg uppercase text-ice hover:bg-[#85502a] sm:text-xl short:py-2 short:text-base"><Users size={18} />Main Menu</button>
           </div>
         </div>
       </section>
@@ -13920,14 +13966,16 @@ function Podium({ results, pay, bank, onAgain, onMenu, onShop }) {
   )
 }
 
-/* phones: the whole screen, held sideways. Browsers that cannot do this (iPhone) simply stay as they are.
+/* phones: the whole screen, locked sideways. Where the browser cannot do this (iPhone), wide.js turns the picture instead.
    CrazyGames has its own full screen button and turns the phone itself, and does not allow a second one. */
 const OWN_SCREEN = import.meta.env.MODE !== 'crazygames'
 async function wideScreen() {
   if (!OWN_SCREEN) return
   try {
-    if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-    await screen.orientation.lock('landscape')
+    /* the page around the frame goes full screen, so that it can keep turning the frame */
+    const page = inFrame ? window.parent : window
+    if (!page.document.fullscreenElement) await page.document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    await page.screen.orientation.lock('landscape')
   } catch {
     /* not supported here */
   }
@@ -13953,6 +14001,7 @@ export default function App() {
   const [level, setLevel] = useState(sound.level)
   const [paused, setPaused] = useState(false)
   const [guide, setGuide] = useState(false)
+  const [learning, setLearning] = useState(() => !hasLearned() && !bank.gold && !bank.owned.length)
   const [error, setError] = useState('')
   const [note, setNote] = useState('')
   const [touch, setTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
@@ -14142,6 +14191,15 @@ export default function App() {
     game.current?.startRace(selected)
   }, [selected, touch, open])
 
+  const learned = useCallback(() => {
+    setLearning(false)
+    try { localStorage.setItem(LEARNED, '1') } catch { /* asked again next time */ }
+  }, [])
+  useEffect(() => {
+    if (phase === 'podium') learned()
+  }, [phase, learned])
+  const lesson = learning && !paused && (phase === 'countdown' || phase === 'race') ? hud.lesson : ''
+
   const show = useCallback((m) => game.current?.preview(m), [])
 
   const menu = useCallback(() => {
@@ -14256,7 +14314,7 @@ export default function App() {
     <main className="relative h-full w-full overflow-hidden">
       <div ref={host} className={`absolute inset-0 ${ready && phase === 'menu' ? 'cursor-grab' : ''}`} />
 
-      {!ready && !error && <p role="status" className="display absolute inset-0 flex flex-col items-center justify-center gap-4 text-3xl text-ice">Pumping up the tyres...
+      {!ready && !error && <p role="status" className="display absolute inset-0 flex flex-col items-center justify-center gap-4 text-3xl text-ice">Loading
         <span className="block h-3 w-64 -skew-x-12 bg-dusk p-0.5" aria-hidden="true"><span className="block h-full bg-sun transition-[width] duration-200" style={{ width: `${load * 100}%` }} /></span>
       </p>}
 
@@ -14264,18 +14322,18 @@ export default function App() {
 
       {racing && (
         <>
-          <Hud hud={hud} pops={pops} phase={phase} touch={touch} animal={ANIMALS[selected]} />
-          {touch && <TouchControls hud={hud} phase={phase} onPress={press} onSteer={steer} />}
+          <Hud hud={hud} pops={pops} phase={phase} touch={touch} animal={ANIMALS[selected]} lesson={lesson} onSkip={learned} />
+          {touch && <TouchControls hud={hud} lesson={lesson} onPress={press} onSteer={steer} />}
           <div className="safe-l pointer-events-none absolute left-3 top-3 flex flex-col gap-2 sm:flex-row sm:left-6 sm:top-5">
             <IconButton onClick={() => pause(!paused)} label="Pause">{paused ? <Play size={20} /> : <Pause size={20} />}</IconButton>
             <IconButton onClick={toggleMusic} label={music ? 'Turn music off (N)' : 'Turn music on (N)'} off={!music}><Music size={20} /></IconButton>
             <IconButton onClick={mute} label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeX size={20} /> : <Volume2 size={20} />}</IconButton>
-            <span className={`hidden gap-2 ${touch ? 'lg:flex' : 'sm:flex'}`}>
+            <span className={`hidden gap-2 lg:flex`}>
               <IconButton onClick={() => setGuide((g) => !g)} label="Show controls"><HelpCircle size={20} /></IconButton>
               <IconButton onClick={() => setTouch((t) => !t)} label="Toggle touch buttons"><Gamepad2 size={20} /></IconButton>
             </span>
           </div>
-          {((phase === 'countdown' && !touch) || guide) && !paused && (
+          {guide && !paused && (
             <div className={`slab absolute left-1/2 hidden -translate-x-1/2 px-8 py-4 sm:block short:bottom-10 short:px-6 short:py-1.5 ${touch ? 'bottom-52' : 'bottom-6'}`}><ControlsGuide touch={touch} /></div>
           )}
           {paused && (
@@ -14290,7 +14348,7 @@ export default function App() {
                 <div className="flex flex-wrap justify-center gap-3">
                   <button type="button" onClick={() => pause(false)} className="cta display flex items-center gap-2.5 bg-flare px-8 py-2.5 text-2xl uppercase text-white hover:bg-hot"><Play size={22} />Resume</button>
                   <button type="button" onClick={start} className="cta display flex items-center gap-2.5 bg-[#6b3d1c] px-8 py-2.5 text-2xl uppercase hover:bg-[#85502a]"><RotateCcw size={22} />Restart</button>
-                  <button type="button" onClick={menu} className="cta display flex items-center gap-2.5 bg-[#6b3d1c] px-8 py-2.5 text-2xl uppercase hover:bg-[#85502a]"><Users size={22} />Change animal</button>
+                  <button type="button" onClick={menu} className="cta display flex items-center gap-2.5 bg-[#6b3d1c] px-8 py-2.5 text-2xl uppercase hover:bg-[#85502a]"><Users size={22} />Main Menu</button>
                 </div>
               </div>
             </div>

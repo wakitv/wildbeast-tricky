@@ -13,8 +13,8 @@ for (const site of ['itch', 'crazygames']) {
   await build({ mode: site, logLevel: 'warn', build: { outDir: dir, emptyOutDir: true } })
   rmSync(zip, { force: true })
   /* index.html has to be at the top of the zip, not inside a folder */
-  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-c', '-f', zip, '-C', dir, 'index.html', 'assets'])
-  else execFileSync('zip', ['-qr', zip, 'index.html', 'assets'], { cwd: dir })
+  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-c', '-f', zip, '-C', dir, 'index.html', 'assets', 'licenses.txt'])
+  else execFileSync('zip', ['-qr', zip, 'index.html', 'assets', 'licenses.txt'], { cwd: dir })
   rmSync(dir, { recursive: true })
   console.log(`${path.relative('.', zip)}  ${(statSync(zip).size / 1024).toFixed(0)} KB`)
 }

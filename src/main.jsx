@@ -1,10 +1,6 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
+import { handheld, holdWide, inFrame } from './wide.js'
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+/* CrazyGames asks the player to turn the phone by itself and wants no such logic in the game */
+if (handheld && !inFrame && import.meta.env.MODE !== 'crazygames') holdWide()
+else import('./start.jsx')
