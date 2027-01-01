@@ -7,6 +7,57 @@ import {
 } from 'lucide-react'
 
 /* ============================================================================
+   GRAPHICS LEVEL
+   0 computers, 1 phones, 2 weak phones. Graphics chips in phones have little
+   memory: too much geometry or too many large pictures and the chip gives up,
+   which leaves an empty white screen. When that happens the game notices, goes
+   one level down and starts again by itself. ?graphics=0, 1 or 2 forces one.
+============================================================================ */
+const LEVEL_KEY = 'wildbeast-tricky-graphics'
+const LEVEL_DAYS = 3
+const SAVED_LEVEL = (() => {
+  let text = ''
+  try { text = localStorage.getItem(LEVEL_KEY) || '' } catch { /* storage is blocked */ }
+  if (!text && window.name.startsWith(LEVEL_KEY)) text = window.name.slice(LEVEL_KEY.length)
+  try {
+    const v = JSON.parse(text)
+    if (Date.now() - v.at < LEVEL_DAYS * 864e5) return { level: Number(v.level) || 0, tries: Number(v.tries) || 0 }
+  } catch { /* nothing saved */ }
+  return { level: 0, tries: 0 }
+})()
+function saveLevel(level, tries) {
+  const text = JSON.stringify({ level, tries, at: Date.now() })
+  try { localStorage.setItem(LEVEL_KEY, text) } catch { window.name = LEVEL_KEY + text }
+}
+const CHIP = (() => {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2')
+    const info = gl.getExtension('WEBGL_debug_renderer_info')
+    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return name
+  } catch {
+    return ''
+  }
+})()
+const LEVEL = (() => {
+  const asked = new URLSearchParams(window.location.search).get('graphics')
+  if (/^[012]$/.test(asked || '')) return Number(asked)
+  const weak = /Mali-(4\d\d|T\d|G3\d|G5[12])|Adreno \(TM\) ([345]\d\d|61\d)|PowerVR|Vivante|VideoCore|SwiftShader|llvmpipe|Basic Render/i.test(CHIP)
+  const phone = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  const fits = weak || (phone && navigator.deviceMemory <= 2) ? 2 : phone ? 1 : 0
+  return Math.max(fits, Math.min(2, SAVED_LEVEL.level))
+})()
+const pick = (computer, phone, weak) => [computer, phone, weak][LEVEL]
+/* start again one level lower; false when that has been tried often enough */
+function lowerGraphics() {
+  if (SAVED_LEVEL.tries >= 3) return false
+  saveLevel(Math.min(2, LEVEL + 1), SAVED_LEVEL.tries + 1)
+  window.location.reload()
+  return true
+}
+
+/* ============================================================================
    ROSTER + SHARED CONSTANTS
 ============================================================================ */
 
@@ -1506,9 +1557,21 @@ function canvasTexture(w, h, draw) {
   c.width = w
   c.height = h
   draw(c.getContext('2d'), w, h)
-  const t = new THREE.CanvasTexture(c)
+  const k = w * h < 2e5 ? 1 : pick(1, 0.5, w * h > 1e6 ? 0.25 : 0.5)
+  let shown = c
+  if (k < 1) {
+    /* the same picture, smaller */
+    shown = document.createElement('canvas')
+    shown.width = w * k
+    shown.height = h * k
+    const small = shown.getContext('2d')
+    small.imageSmoothingQuality = 'high'
+    small.drawImage(c, 0, 0, w * k, h * k)
+    c.width = c.height = 1
+  }
+  const t = new THREE.CanvasTexture(shown)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
+  t.anisotropy = pick(8, 4, 2)
   return t
 }
 
@@ -1577,6 +1640,8 @@ function primDistance(q, x, y, z) {
 
 /* surface = [roughness, metalness, relief kind, glow]; relief: 1 fabric, 2 knit, 3 skin, 4 fur undercoat */
 function sculpt({ prims, cell = 0.04, grow = 0, clip, disp, paint, color = '#ffffff', surface = [0.8, 0, 0, 0], fur = false, comb = [0, -0.6, 0], soft = 0.03 }) {
+  /* phones get the same bodies from a coarser clay; claws and teeth stay fine */
+  if (cell > 0.015) cell *= pick(1, 1.3, 1.45)
   const lo = [1e9, 1e9, 1e9]
   const hi = [-1e9, -1e9, -1e9]
   const base = new THREE.Color(color)
@@ -2024,7 +2089,9 @@ const WEATHERS = [
   { id: 'drizzle', name: 'Light rain', sky: '#e2ebf2', ground: '#94836c', soft: 1.95, sun: '#f3efe4', hard: 1.05, shadow: 0.6, fog: '#b4c1c6', near: 75, far: 390, cover: 0.9, wet: 0.6, rain: 0.34, gust: 0.25, day: 0.82, peaks: 0.8, shine: 0.85 },
   { id: 'storm', name: 'Typhoon', sky: '#b4c4d4', ground: '#64605a', soft: 1.5, sun: '#b9c9dc', hard: 0.5, shadow: 0.4, fog: '#6d7b85', near: 60, far: 350, cover: 1, wet: 1, rain: 1, gust: 1, day: 0.55, peaks: 0.5, shine: 0.6 },
 ]
-const FUR_LAYERS = 16
+const FUR_LAYERS = pick(16, 6, 6)
+/* layers drawn on the animal in front; a weak phone shows the painted body alone */
+const FUR_BEST = pick(16, 6, 0)
 /* drains the colour out of a finished pixel */
 const drain = (sh, grey, own = '1.') => {
   sh.uniforms.uGrey = grey
@@ -4795,6 +4862,58 @@ function occlude(solid, coat) {
 
 /* Sculpting is done once per animal; the race and the menu share the result. */
 const SCULPTED = {}
+/* A lighter copy of a mesh for phones: points that lie together, face the same way and belong to the same bone and
+   material become one. Every attribute is kept. */
+function thin(src, cell) {
+  if (!cell || !src) return src
+  const { position: p, normal: n, skinIndex: b, aMat: m, aTag: t, color: c } = src.attributes
+  const index = src.index ? src.index.array : Uint32Array.from({ length: p.count }, (_, i) => i)
+  const spots = new Map()
+  const map = new Uint32Array(p.count)
+  const first = []
+  const sum = []
+  for (let i = 0; i < p.count; i++) {
+    const [x, y, z] = [n.getX(i), n.getY(i), n.getZ(i)]
+    const [ax, ay, az] = [Math.abs(x), Math.abs(y), Math.abs(z)]
+    const face = ax > ay && ax > az ? (x > 0 ? 0 : 1) : ay > az ? (y > 0 ? 2 : 3) : z > 0 ? 4 : 5
+    const tone = c ? Math.round(c.getX(i) * 3) * 16 + Math.round(c.getY(i) * 3) * 4 + Math.round(c.getZ(i) * 3) : 0
+    const key = `${Math.round(p.getX(i) / cell)},${Math.round(p.getY(i) / cell)},${Math.round(p.getZ(i) / cell)},${face},${tone},${b ? b.getX(i) : 0},${m ? m.getZ(i) : 0},${t ? t.getX(i) : 0}`
+    let k = spots.get(key)
+    if (k === undefined) {
+      spots.set(key, (k = first.length))
+      first.push(i)
+      sum.push([0, 0, 0, 0, 0, 0, 0])
+    }
+    map[i] = k
+    const s = sum[k]
+    s[0]++; s[1] += p.getX(i); s[2] += p.getY(i); s[3] += p.getZ(i); s[4] += x; s[5] += y; s[6] += z
+  }
+  const g = new THREE.BufferGeometry()
+  for (const [name, a] of Object.entries(src.attributes)) {
+    const size = a.itemSize
+    const out = new a.array.constructor(first.length * size)
+    first.forEach((i, k) => { for (let j = 0; j < size; j++) out[k * size + j] = a.array[i * size + j] })
+    g.setAttribute(name, new THREE.BufferAttribute(out, size, a.normalized))
+  }
+  sum.forEach(([k, x, y, z, nx, ny, nz], i) => {
+    const l = Math.hypot(nx, ny, nz) || 1
+    g.attributes.position.setXYZ(i, x / k, y / k, z / k)
+    g.attributes.normal.setXYZ(i, nx / l, ny / l, nz / l)
+  })
+  const idx = []
+  const seen = new Set()
+  for (let i = 0; i < index.length; i += 3) {
+    const [x, y, z] = [map[index[i]], map[index[i + 1]], map[index[i + 2]]]
+    if (x === y || y === z || x === z) continue
+    const key = [x, y, z].sort((q, r) => q - r).join()
+    if (seen.has(key)) continue
+    seen.add(key)
+    idx.push(x, y, z)
+  }
+  g.setIndex(idx)
+  return g
+}
+
 function animalParts(def) {
   if (SCULPTED[def.id]) return SCULPTED[def.id]
   const { dims, J } = sculptAnimal(def)
@@ -4834,7 +4953,7 @@ function animalParts(def) {
   const z = dims.spread * dims.scale
   const cape = capeFor(dims, at, back)
   const straps = mergeGeometries([...footStrap(-z, def.accent), ...footStrap(z, def.accent), ...truck(-AXLE_Z, def.accent), ...truck(AXLE_Z, def.accent)])
-  return (SCULPTED[def.id] = { dims, at, cape, solid: mergeGeometries(solid), coat: coat.length ? mergeGeometries(coat) : null, art: boardArt(def), straps, wheels: wheelPair(def.accent) })
+  return (SCULPTED[def.id] = { dims, at, cape, solid: thin(mergeGeometries(solid), pick(0, 0.019, 0.022)), coat: coat.length ? mergeGeometries(coat) : null, art: boardArt(def), straps: thin(straps, pick(0, 0.018, 0.02)), wheels: thin(wheelPair(def.accent), pick(0, 0.026, 0.028)) })
 }
 
 /* A cape cut to fit: it hangs from the shoulders and follows the back down to the tail. */
@@ -5205,7 +5324,8 @@ function buildAnimal(def) {
     return m
   })
   for (const m of [deck, trim, buckles, ...axles]) {
-    m.castShadow = m.receiveShadow = true
+    m.castShadow = !LEVEL || m === deck
+    m.receiveShadow = true
     board.add(m)
   }
 
@@ -5222,9 +5342,10 @@ function buildAnimal(def) {
   bone.head.add(hat)
   const rig = { deck, trim, wear, cape, hat, gear, paint, root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, bone, dust, flex, morph, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
   rig.reach = (dims.hipY + dims.shoulder[1] + dims.elbow + dims.wrist) * dims.scale
-  rig.detail = (dist, cap) => {
+  rig.detail = (dist, cap, shadow = true) => {
+    body.castShadow = shadow || !LEVEL
     if (!pelt) return
-    const n = dist < 12 ? cap : dist < 42 ? FUR_LAYERS / 2 : 0
+    const n = dist < 12 ? cap : dist < 42 ? Math.min(FUR_BEST / 2, LEVEL ? cap : 99) : 0
     pelt.visible = n > 0
     pelt.geometry.instanceCount = n
   }
@@ -6670,9 +6791,9 @@ function buildCrowd(parent, spots, rnd) {
       let d = 1e9
       for (const p of c.list) d = Math.min(d, p.position.distanceToSquared(eye))
       d = Math.sqrt(d)
-      const level = d < 5 ? 0 : d < 10 ? 1 : 2
-      c.levels.forEach((m, i) => { m.visible = i === level && d < 230 })
-      c.levels[2].castShadow = d < 16
+      const level = Math.max(d < 5 ? 0 : d < pick(10, 7, 0) ? 1 : 2, pick(0, 1, 2))
+      c.levels.forEach((m, i) => { m.visible = i === level && d < pick(230, 150, 100) })
+      c.levels[2].castShadow = d < pick(16, 0, 0)
     }
   }
 }
@@ -7929,7 +8050,20 @@ function bakeTexture(renderer, w, h, scene, camera, { srgb = false, repeat = fal
     renderer.setRenderTarget(target)
     renderer.setClearColor(clear, 0)
     renderer.clear()
-    renderer.render(sc, cam)
+    if (!LEVEL) return renderer.render(sc, cam)
+    /* a phone may give up on one long job, so it gets the picture in strips */
+    const auto = renderer.autoClear
+    renderer.autoClear = false
+    target.scissorTest = true
+    const strip = Math.ceil(w / 8)
+    for (let x = 0; x < w; x += strip) {
+      target.scissor.set(x, 0, strip, h)
+      renderer.setRenderTarget(target)
+      renderer.render(sc, cam)
+      renderer.getContext().flush()
+    }
+    target.scissorTest = false
+    renderer.autoClear = auto
   }
   draw(first, scene, camera)
   let out = first
@@ -8161,8 +8295,8 @@ function bakePeaks(renderer) {
   const mesh = new THREE.Mesh(geo, mat)
   mesh.frustumCulled = false
   scene.add(mesh)
-  const w = Math.min(6144, renderer.capabilities.maxTextureSize)
-  const out = bakeTexture(renderer, w, Math.round(w * 0.125), scene, new THREE.Camera(), { srgb: true, samples: 4, clear: '#c9ae8c' })
+  const w = Math.min(pick(6144, 3072, 2048), renderer.capabilities.maxTextureSize)
+  const out = bakeTexture(renderer, w, Math.round(w * 0.125), scene, new THREE.Camera(), { srgb: true, samples: pick(4, 2, 0), clear: '#c9ae8c' })
   geo.dispose()
   mat.dispose()
   return out
@@ -8174,6 +8308,7 @@ function bakePeaks(renderer) {
 
 const SOIL_TILE = 12
 
+const SOIL_PX = pick(1536, 1024, 512)
 const SOIL_GLSL = `varying vec2 vP;
     float hash21(vec2 p){ vec3 q = fract(vec3(p.xyx)*.1031); q += dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
     float tn(vec2 p, vec2 per){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
@@ -8204,7 +8339,7 @@ const SOIL_GLSL = `varying vec2 vP;
 function bakeSoil(renderer) {
   const draw = (body) => {
     const pass = screenPass(`${SOIL_GLSL} void main(){ ${body} }`)
-    const out = bakeTexture(renderer, 1536, 1536, pass.scene, pass.camera, { repeat: true, anisotropy: 4 })
+    const out = bakeTexture(renderer, SOIL_PX, SOIL_PX, pass.scene, pass.camera, { repeat: true, anisotropy: 4 })
     pass.dispose()
     return out
   }
@@ -8215,12 +8350,12 @@ function bakeSoil(renderer) {
       + rut(p,.12,.1)+rut(p,.31,.55)+rut(p,.55,.3)+rut(p,.8,.8);
     float turf = n(p,6.,6.)*.36 + n(p,22.,24.)*.16 + blades(p)*.075 + sqrt(stones(p+.2,17.,.08).x)*.12 + litter(p,46.)*.02;
     gl_FragColor = vec4(trail, turf, 0., 1.); }`)
-  const height = bakeTexture(renderer, 1536, 1536, shape.scene, shape.camera, { repeat: true, type: THREE.HalfFloatType })
+  const height = bakeTexture(renderer, SOIL_PX, SOIL_PX, shape.scene, shape.camera, { repeat: true, type: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType })
   shape.dispose()
-  const slope = screenPass(`uniform sampler2D uHigh; varying vec2 vP; void main(){ float e = 1./1536.; vec2 x = vec2(e,0.), y = vec2(0.,e);
+  const slope = screenPass(`uniform sampler2D uHigh; varying vec2 vP; void main(){ float e = 1./${SOIL_PX}.; vec2 x = vec2(e,0.), y = vec2(0.,e);
     vec4 d = vec4(textureLod(uHigh,vP+x,0.).rg-textureLod(uHigh,vP-x,0.).rg, textureLod(uHigh,vP+y,0.).rg-textureLod(uHigh,vP-y,0.).rg)/(2.*e*${SOIL_TILE}.);
     gl_FragColor = clamp(d.xzyw*.5,-.5,.5)+.5; }`, { uHigh: { value: height.texture } })
-  const relief = bakeTexture(renderer, 1536, 1536, slope.scene, slope.camera, { repeat: true })
+  const relief = bakeTexture(renderer, SOIL_PX, SOIL_PX, slope.scene, slope.camera, { repeat: true })
   slope.dispose()
   height.dispose()
   return {
@@ -8309,6 +8444,7 @@ function groundMaterial({ relief, grain }) {
 
 /* ---------- conifers ---------- */
 
+const LOOKS_PX = pick(512, 384, 256)
 const TREE_H = 7.4
 const TREE_W = 5.4
 
@@ -8615,9 +8751,9 @@ function treeKit(renderer) {
   }
   const cam = new THREE.OrthographicCamera(0, TREE_W * looksN, TREE_H + 0.2, -0.3, 0.1, 40)
   cam.position.z = 20
-  const looks = bakeTexture(renderer, 2560, 512, scene, cam, { srgb: true, samples: 4, clear: '#4c6a24' })
+  const looks = bakeTexture(renderer, LOOKS_PX * 5, LOOKS_PX, scene, cam, { srgb: true, samples: pick(4, 4, 2), clear: '#4c6a24' })
   mode.value = 1
-  const normals = bakeTexture(renderer, 2560, 512, scene, cam, { samples: 4, clear: '#80c0c0' })
+  const normals = bakeTexture(renderer, LOOKS_PX * 5, LOOKS_PX, scene, cam, { samples: pick(4, 4, 2), clear: '#80c0c0' })
   paint.dispose()
 
   const far = new THREE.MeshLambertMaterial({ map: looks.texture, alphaTest: 0.34, alphaToCoverage: true })
@@ -8639,7 +8775,9 @@ function treeKit(renderer) {
 }
 
 /* trees: [{ p, k, tall, turn, kind }]. Each frame the closest are drawn in full, the rest as pictures. */
-function plantForest(parent, kit, trees, near0, near1, reach) {
+function plantForest(parent, kit, trees, from, to, reach) {
+  const near0 = from * pick(1, 0.42, 0.2)
+  const near1 = to * pick(1, 0.42, 0.22)
   const m = new THREE.Matrix4()
   const q = new THREE.Quaternion()
   const e = new THREE.Euler()
@@ -8653,7 +8791,8 @@ function plantForest(parent, kit, trees, near0, near1, reach) {
     const gone = new THREE.InstancedBufferAttribute(new Float32Array(n), 1)
     g.setAttribute('iGone', gone)
     const mesh = new THREE.InstancedMesh(g, kit.near, n)
-    mesh.castShadow = mesh.receiveShadow = true
+    mesh.castShadow = !LEVEL
+    mesh.receiveShadow = true
     mesh.frustumCulled = false
     parent.add(mesh)
     return { mesh, gone, n: 0 }
@@ -8715,7 +8854,7 @@ function boulderGeometry(seed) {
     const n = new THREE.Vector3(r() * 2 - 1, r() * 1.7 - 0.7, r() * 2 - 1).normalize()
     return { n, d: 0.72 + r() * 0.3 }
   })
-  const src = new THREE.IcosahedronGeometry(1, 6)
+  const src = new THREE.IcosahedronGeometry(1, pick(6, 4, 3))
   src.deleteAttribute('uv')
   src.deleteAttribute('normal')
   const g = mergeVertices(src, 1e-4)
@@ -9035,7 +9174,7 @@ function tuftGeometry(seed) {
 function growTufts(parent, spots, tries, seed) {
   const r = seeded(seed)
   const list = []
-  for (let i = 0; i < tries; i++) { const p = spots(r); if (p) list.push(p) }
+  for (let i = 0; i < tries * pick(1, 0.5, 0.25); i++) { const p = spots(r); if (p) list.push(p) }
   const mesh = new THREE.InstancedMesh(TUFTS[seed % TUFTS.length], BLADES, list.length)
   const m = new THREE.Matrix4()
   const q = new THREE.Quaternion()
@@ -10735,7 +10874,8 @@ const STAGES = {
 }
 function stageOf(id) {
   const g = mergeGeometries(STAGES[id](seeded(id.length * 31 + id.charCodeAt(0))).map((g) => (g.index ? g : g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)))))
-  return g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 6)), 2))
+  g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 6)), 2))
+  return thin(g, pick(0, 0.022, 0.03))
 }
 
 const DEMO = 4.6
@@ -10769,18 +10909,38 @@ class Game {
     this.hudT = 0
     this.fpsAcc = 0
     this.fpsN = 0
-    this.furCap = FUR_LAYERS
+    this.furCap = FUR_BEST
+    /* phones: share of the full sharpness, and how many of the steps below were taken */
+    this.ease = 1
+    this.steps = 0
+    this.times = []
+    this.purse = this.banked = 0
 
-    const r = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' })
+    const r = new THREE.WebGLRenderer({ antialias: LEVEL < 2, powerPreference: 'high-performance' })
     this.renderer = r
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.75)
+    this.pixelRatio = Math.min(window.devicePixelRatio || 1, pick(1.75, 1.35, 1))
     r.setPixelRatio(this.pixelRatio)
-    r.shadowMap.enabled = true
+    r.shadowMap.enabled = LEVEL < 2
     r.shadowMap.type = THREE.PCFShadowMap
     r.toneMapping = THREE.NeutralToneMapping
     r.toneMappingExposure = 1
     r.domElement.style.cssText = 'display:block;width:100%;height:100%'
     host.appendChild(r.domElement)
+    /* the chip gave up, or the phone took its memory away while another app was open */
+    this.onLost = (e) => {
+      e.preventDefault()
+      if (this.gone || this.lost) return
+      this.lost = true
+      this.bankCoins()
+      const away = document.hidden || performance.now() - (this.backAt ?? -1e9) < 4000
+      if (!away) return lowerGraphics() || cb.onTrouble(true)
+      const again = () => { if (!document.hidden) window.location.reload() }
+      document.addEventListener('visibilitychange', again)
+      again()
+    }
+    this.onBack = () => { if (document.hidden) this.bankCoins(); else this.backAt = performance.now() }
+    r.domElement.addEventListener('webglcontextlost', this.onLost)
+    document.addEventListener('visibilitychange', this.onBack)
 
     this.camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1600)
     this.cam = { x: 0, h: 0, dist: 9, fov: 62, look: 0 }
@@ -10798,14 +10958,17 @@ class Game {
       () => { this.course = buildCourse(this.track, this.nature) },
       () => this.buildRaceScene(),
       () => this.buildMenuScene(),
+      () => this.warmUp(this.menuScene),
+      () => this.warmUp(this.scene),
     ]
     for (const [i, step] of steps.entries()) {
       progress(i / steps.length)
       /* a short break lets the browser paint */
       await new Promise((go) => setTimeout(go, 12))
       if (this.gone) return false
-      step()
+      await step()
     }
+    if (this.gone) return false
     this.dress()
     const { host } = this
     this.ro = new ResizeObserver(() => this.resize())
@@ -10815,6 +10978,23 @@ class Game {
     this.tick = this.tick.bind(this)
     this.raf = requestAnimationFrame(this.tick)
     return true
+  }
+
+  /* Shaders and pictures are prepared before the game starts. Otherwise each new thing on the trail would stop the race
+     for a moment the first time it comes into view. */
+  async warmUp(scene) {
+    if (!LEVEL) return
+    await Promise.race([this.renderer.compileAsync(scene, this.camera), new Promise((go) => setTimeout(go, 9000))])
+    if (this.gone) return
+    const seen = new Set()
+    scene.traverse((o) => {
+      for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'envMap']) {
+        const t = m?.[k]
+        if (!t || seen.has(t) || t.isRenderTargetTexture || !t.image) continue
+        seen.add(t)
+        this.renderer.initTexture(t)
+      }
+    })
   }
 
   /* the sky, blurred into an environment map, lights eyes, goggles, boards and fabric */
@@ -10833,7 +11013,7 @@ class Game {
     scene.add(soft)
     const sun = new THREE.DirectionalLight('#ffeccb', 2.7)
     sun.castShadow = true
-    sun.shadow.mapSize.set(2048, 2048)
+    sun.shadow.mapSize.setScalar(pick(2048, 1024, 512))
     const c = sun.shadow.camera
     c.left = c.bottom = -46
     c.right = c.top = 46
@@ -11026,7 +11206,16 @@ class Game {
     this.selectT = m * DEMO + 1.5
   }
 
+  /* coins picked up so far go to the bank now: the race is left, or the phone may close the game */
+  bankCoins() {
+    const n = this.purse - this.banked
+    if (!(n > 0)) return
+    this.banked = this.purse
+    this.cb.onKeep(n)
+  }
+
   toMenu() {
+    this.bankCoins()
     this.mode = this.phase = 'menu'
     this.paused = false
     sound.stopRace()
@@ -11035,7 +11224,9 @@ class Game {
   }
 
   startRace(i) {
+    this.bankCoins()
     this.selected = i
+    this.shown = 0
     this.mode = 'race'
     this.phase = 'countdown'
     this.paused = false
@@ -11081,7 +11272,7 @@ class Game {
     this.fitting = null
     this.dress()
     if (this.has('up-tank')) this.player.boost = 100
-    this.purse = this.coinRun = 0
+    this.purse = this.coinRun = this.banked = 0
     this.coins.forEach((c) => { c.t = 0 })
     this.course.rings.forEach((g) => { g.taken = 0; g.mesh.visible = true; g.mesh.scale.setScalar(1) })
     this.luck = Math.floor(Math.random() * 4)
@@ -11312,6 +11503,8 @@ class Game {
     }
     this.env.dispose()
     this.nature.dispose()
+    this.renderer.domElement.removeEventListener('webglcontextlost', this.onLost)
+    document.removeEventListener('visibilitychange', this.onBack)
     this.renderer.dispose()
     this.renderer.domElement.remove()
   }
@@ -11321,6 +11514,8 @@ class Game {
     const h = Math.max(1, this.host.clientHeight)
     this.w = w
     this.h = h
+    /* never more pixels than the chip can fill: a tablet has far more of them than a phone */
+    if (LEVEL) this.pixelRatio = Math.min(window.devicePixelRatio || 1, pick(1.75, 1.35, 1), Math.sqrt(pick(4e6, 8e5, 5e5) / (w * h))) * this.ease
     this.renderer.setPixelRatio(this.pixelRatio)
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
@@ -11336,9 +11531,78 @@ class Game {
     this.adaptQuality(raw)
     this.advance(clamp(raw, 0, 0.1))
     this.render()
+    this.checkPicture()
+  }
+
+  /* Is there really a picture? One colour from edge to edge, or white nearly everywhere, means that the chip failed
+     without saying so. Looked at a few times after the start and again at the start of every race. */
+  checkPicture() {
+    const n = (this.shown = (this.shown || 0) + 1)
+    if (this.lost || (n !== 20 && n !== 45 && n !== 90)) return
+    const gl = this.renderer.getContext()
+    const w = gl.drawingBufferWidth
+    const row = new Uint8Array(w * 4)
+    const low = [255, 255, 255]
+    const high = [0, 0, 0]
+    let white = 0
+    for (const at of [0.12, 0.3, 0.5, 0.7, 0.88]) {
+      gl.readPixels(0, Math.floor(gl.drawingBufferHeight * at), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+      for (let i = 0; i < row.length; i += 4) {
+        if (row[i] > 246 && row[i + 1] > 246 && row[i + 2] > 246) white++
+        for (let k = 0; k < 3; k++) {
+          low[k] = Math.min(low[k], row[i + k])
+          high[k] = Math.max(high[k], row[i + k])
+        }
+      }
+    }
+    const empty = high.every((v, k) => v - low[k] < 12) || white > w * 5 * 0.9
+    this.empties = empty ? (this.empties || 0) + 1 : 0
+    if (this.empties > 1) {
+      this.empties = 0
+      this.bankCoins()
+      if (LEVEL > 1 || !lowerGraphics()) this.cb.onTrouble(false)
+    } else if (!empty && n === 90 && SAVED_LEVEL.tries) {
+      SAVED_LEVEL.tries = 0
+      saveLevel(LEVEL, 0)
+    }
+  }
+
+  /* Phones and tablets: when the picture stutters, give up a little at a time until it runs smoothly. */
+  adaptPhone(raw) {
+    if (raw > 0.25 || this.paused || this.qualityLocked) return
+    this.times.push(raw)
+    if (this.times.length < 50) return
+    /* the middle value: one hiccup must not count */
+    const now = this.times.sort((a, b) => a - b)[25]
+    this.times.length = 0
+    this.slowest ??= now
+    if (now < 0.0195) return
+    const less = [
+      () => { this.ease = 0.85 },
+      () => { this.furCap = Math.min(this.furCap, 3) },
+      () => { this.ease = 0.72 },
+      () => { for (const sc of [this.scene, this.menuScene]) sc.traverse((o) => { if (!o.isSkinnedMesh) o.castShadow = false }) },
+      () => { this.furCap = 0 },
+      () => { this.ease = 0.6 },
+    ][this.steps++]
+    if (less) {
+      less()
+      this.resize()
+      return
+    }
+    this.qualityLocked = true
+    if (now > this.slowest * 0.93) {
+      /* nothing helped, so the screen itself is slow (a power saving mode, for instance): back to the good picture */
+      this.ease = 1
+      this.furCap = FUR_BEST
+      this.resize()
+      /* or the chip is busy with shapes, not with pixels (30 a second exactly is a power saving mode) */
+      if (LEVEL === 1 && now > 0.024 && (now < 0.031 || now > 0.036)) saveLevel(2, 0)
+    } else if (LEVEL === 1 && now > 0.03) saveLevel(2, 0)
   }
 
   adaptQuality(raw) {
+    if (LEVEL) return this.adaptPhone(raw)
     if (raw > 0.2) return
     this.fpsAcc += raw
     if (++this.fpsN < 90) return
@@ -11348,7 +11612,7 @@ class Game {
     if (this.lastDrop && avg > this.lastDrop.avg * 0.92) {
       /* fewer pixels did not help, so the limit is elsewhere: restore sharpness and stop */
       this.pixelRatio = this.lastDrop.ratio
-      this.furCap = FUR_LAYERS
+      this.furCap = FUR_BEST
       this.qualityLocked = true
       this.resize()
       return
@@ -11357,7 +11621,7 @@ class Game {
     if (avg > 0.021 && this.pixelRatio > 0.75) {
       this.lastDrop = { avg, ratio: this.pixelRatio }
       this.pixelRatio = Math.max(0.75, this.pixelRatio * 0.82)
-      this.furCap = FUR_LAYERS / 2
+      this.furCap = FUR_BEST / 2
       this.resize()
     }
   }
@@ -12430,7 +12694,8 @@ class Game {
     sound.ride({})
     this.dirt.clear()
     this.cb.onPhase('podium')
-    this.cb.onPay({ prize: PRIZES[list.indexOf(this.player)], coins: this.purse, style: Math.min(STYLE.most, Math.floor(this.player.score / STYLE.each)) })
+    this.cb.onPay({ prize: PRIZES[list.indexOf(this.player)], coins: this.purse, kept: this.banked, style: Math.min(STYLE.most, Math.floor(this.player.score / STYLE.each)) })
+    this.banked = this.purse
     this.cb.onResults(list.map((r, i) => ({ place: i + 1, id: r.id, name: r.def.name, species: r.def.species, color: r.def.color, time: r.finishTime, score: r.score, best: r.bestTrick, me: r.isPlayer })))
   }
 
@@ -12579,10 +12844,10 @@ class Game {
       crash: r.crashT / 0.95, wobble: Math.min(1, r.wobT * 1.4), shove: r.hitT / 0.42, shoveDir: r.hitDir,
     })
     r.rig.tilt.rotation.z += r.bank
-    r.rig.detail(root.position.distanceTo(this.camera.position), r.isPlayer ? this.furCap : Math.min(this.furCap, 8))
+    r.rig.detail(root.position.distanceTo(this.camera.position), r.isPlayer ? this.furCap : Math.min(this.furCap, pick(8, 3, 0)), r.isPlayer)
 
     const g = ground(r.s, r.x)
-    r.blob.visible = r.h - g > 0.8
+    r.blob.visible = r.h - g > 0.8 || LEVEL > 1 || (LEVEL > 0 && !r.isPlayer)
     if (r.blob.visible) {
       r.blob.position.copy(f.P).addScaledVector(f.R, spread(r.s, r.x)).addScaledVector(f.N, g + 0.1)
       r.blob.quaternion.copy(root.quaternion)
@@ -12609,7 +12874,7 @@ class Game {
           root.quaternion.multiply(Q[0].setFromAxisAngle(V[0].set(0, 1, 0), smooth(0, 1, spin) * TAU))
         }
         poseRig(r.rig, { time: t + i * 1.3, stand: 1, rank: i + 1, show, cheer: i < 3 ? 1 : 0, sad: i === 3 ? 1 : 0 })
-        r.rig.detail(0, Math.min(this.furCap, Math.round(FUR_LAYERS * 0.5)))
+        r.rig.detail(0, Math.min(this.furCap, pick(8, 4, 0)))
         r.blob.visible = r.rig.aura.visible = r.tag.visible = false
         showSpirit(r.rig, 0)
       })
@@ -12930,7 +13195,7 @@ class Game {
       if (near <= 0.02) return
       m.stage.scale.setScalar(near)
       m.rim.scale.setScalar(near * (0.96 + m.sel * 0.04))
-      m.rig.detail(0, on ? this.furCap : Math.min(this.furCap, Math.abs(slot) < 1.6 ? 10 : 7))
+      m.rig.detail(0, on ? this.furCap : Math.min(this.furCap, Math.abs(slot) < 1.6 ? pick(10, 3, 0) : pick(7, 0, 0)), on)
       /* the colours flow in when it is bought */
       const { grey, deck } = m.rig.wear
       grey.value = m.lock.visible ? 1 : damp(grey.value, 0, 2.2, dt)
@@ -13044,23 +13309,38 @@ const EMPTY_HUD = { time: 0, count: 3, letters: 0, wildT: 0, score: 0, gold: 0, 
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
 const SAVE = 'wildbeast-tricky'
 const NEW_BANK = { gold: 0, owned: [], ...Object.fromEntries(WORN.map((k) => [k, ''])) }
-function loadBank() {
-  try {
-    const b = JSON.parse(localStorage.getItem(SAVE)) || {}
-    const had = (Array.isArray(b.owned) ? b.owned : []).filter((id, i, list) => list.indexOf(id) === i)
-    const owned = had.filter((id) => priceOf(id))
-    const back = had.reduce((sum, id) => sum + (SHELVED[id] || 0), 0)
-    return { gold: Math.max(0, Math.floor(Number(b.gold) || 0)) + back, owned, ...Object.fromEntries(WORN.map((k) => [k, owned.includes(b[k]) ? b[k] : ''])) }
-  } catch {
-    return NEW_BANK
+/* two copies: if one is ever damaged, the other is used */
+const SPARE = SAVE + '-copy'
+function savedBank() {
+  for (const key of [SAVE, SPARE]) {
+    try {
+      const b = JSON.parse(localStorage.getItem(key))
+      if (b && Array.isArray(b.owned) && Number.isFinite(Number(b.gold))) return b
+    } catch { /* not readable: try the other one */ }
   }
+  return null
+}
+function loadBank() {
+  const b = savedBank()
+  if (!b) return NEW_BANK
+  const had = b.owned.filter((id, i, list) => typeof id === 'string' && list.indexOf(id) === i)
+  /* something this version does not know stays on the list: it may belong to a newer one */
+  const owned = had.filter((id) => !SHELVED[id])
+  const back = had.reduce((sum, id) => sum + (SHELVED[id] || 0), 0)
+  return { gold: Math.max(0, Math.floor(Number(b.gold))) + back, owned, ...Object.fromEntries(WORN.map((k) => [k, owned.includes(b[k]) && priceOf(b[k]) ? b[k] : ''])) }
 }
 function keepBank(b) {
   try {
-    localStorage.setItem(SAVE, JSON.stringify(b))
+    const text = JSON.stringify(b)
+    localStorage.setItem(SAVE, text)
+    localStorage.setItem(SPARE, text)
   } catch {
     /* private window or a site that does not allow it */
   }
+}
+/* ask the browser not to clear the save when the device runs out of room (Firefox would show a question, so not there) */
+function holdOn() {
+  if (!/Firefox/i.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {})
 }
 const locked = (a, bank) => !!a.price && !bank.owned.includes(a.id)
 
@@ -13674,6 +13954,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [load, setLoad] = useState(0)
   const [bank, setBank] = useState(loadBank)
+  const purse = useRef(bank)
   const [shop, setShop] = useState(null)
   const [pay, setPay] = useState(null)
   const [phase, setPhase] = useState('menu')
@@ -13687,17 +13968,29 @@ export default function App() {
   const [paused, setPaused] = useState(false)
   const [guide, setGuide] = useState(false)
   const [error, setError] = useState('')
+  const [note, setNote] = useState('')
   const [touch, setTouch] = useState(() => window.matchMedia('(pointer: coarse)').matches)
 
   useEffect(() => {
     const timers = new Set()
     const cb = {
       onPhase: setPhase,
+      onTrouble: (stopped) => {
+        if (stopped) setError(`The graphics of this device stopped. Close other apps and tabs, then reload. (${CHIP || 'unknown chip'})`)
+        else setNote(`This device has trouble drawing the game. Try updating your browser. (${CHIP || 'unknown chip'})`)
+      },
       onHud: setHud,
       onResults: setResults,
       onPay: (p) => {
         setPay(p)
-        setBank((b) => ({ ...b, gold: b.gold + p.prize + p.coins + p.style }))
+        setBank((b) => ({ ...b, gold: b.gold + p.prize + p.coins - p.kept + p.style }))
+        holdOn()
+      },
+      /* written at once: there may be no time left for a new picture */
+      onKeep: (n) => {
+        purse.current = { ...purse.current, gold: purse.current.gold + n }
+        keepBank(purse.current)
+        setBank((b) => ({ ...b, gold: b.gold + n }))
       },
       onPop: (p) => {
         const key = ++popKey.current
@@ -13716,7 +14009,8 @@ export default function App() {
         if (await game.current.build(setLoad)) setReady(true)
       } catch (e) {
         console.error(e)
-        setError('This game needs WebGL. Turn on hardware acceleration in your browser settings, then reload.')
+        if (game.current?.lost || (CHIP && LEVEL < 2 && lowerGraphics())) return
+        setError(`This game needs WebGL 2. Update your browser or turn on hardware acceleration in its settings, then reload. (${CHIP || 'no WebGL 2'})`)
       }
     }, 50)
     return () => {
@@ -13728,9 +14022,25 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    purse.current = bank
     keepBank(bank)
     if (ready) game.current?.outfit(bank)
   }, [bank, ready])
+
+  /* the game is open twice, or comes back after a long sleep: the newest save counts */
+  useEffect(() => {
+    const sync = (e) => {
+      if (document.hidden || (e.type === 'storage' && e.key !== SAVE) || !savedBank()) return
+      const b = loadBank()
+      if (JSON.stringify(b) !== JSON.stringify(purse.current)) setBank(b)
+    }
+    window.addEventListener('storage', sync)
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      window.removeEventListener('storage', sync)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [])
 
   const open = !locked(ANIMALS[selected], bank)
 
@@ -13741,6 +14051,7 @@ export default function App() {
     if (bank.owned.includes(id) || (good && !onSale(good))) return
     if (bank.gold < price) return sound.deny()
     sound.buy()
+    holdOn()
     /* what can be worn is put on at once */
     const kind = good?.kind
     setBank((b) => (b.owned.includes(id) || b.gold < price ? b : { ...b, gold: b.gold - price, owned: [...b.owned, id], ...(WORN.includes(kind) ? { [kind]: id } : {}) }))
@@ -14009,6 +14320,7 @@ export default function App() {
 
       {phase === 'podium' && results && <Podium results={results} pay={pay} bank={bank} onAgain={start} onMenu={menu} onShop={() => { menu(); visit('animals') }} />}
 
+      {note && !error && <button type="button" onClick={() => setNote('')} className="absolute inset-x-4 top-20 z-20 mx-auto max-w-lg rounded-lg bg-night/90 p-3 text-center text-sm text-ice">{note} <strong>OK</strong></button>}
       {error && <p className="absolute inset-0 grid place-items-center p-8 text-center text-xl">{error}</p>}
     </main>
   )
