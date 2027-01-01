@@ -10914,7 +10914,6 @@ class Game {
     this.ease = 1
     this.steps = 0
     this.times = []
-    this.purse = this.banked = 0
 
     const r = new THREE.WebGLRenderer({ antialias: LEVEL < 2, powerPreference: 'high-performance' })
     this.renderer = r
@@ -10931,14 +10930,13 @@ class Game {
       e.preventDefault()
       if (this.gone || this.lost) return
       this.lost = true
-      this.bankCoins()
       const away = document.hidden || performance.now() - (this.backAt ?? -1e9) < 4000
       if (!away) return lowerGraphics() || cb.onTrouble(true)
       const again = () => { if (!document.hidden) window.location.reload() }
       document.addEventListener('visibilitychange', again)
       again()
     }
-    this.onBack = () => { if (document.hidden) this.bankCoins(); else this.backAt = performance.now() }
+    this.onBack = () => { if (!document.hidden) this.backAt = performance.now() }
     r.domElement.addEventListener('webglcontextlost', this.onLost)
     document.addEventListener('visibilitychange', this.onBack)
 
@@ -11206,16 +11204,7 @@ class Game {
     this.selectT = m * DEMO + 1.5
   }
 
-  /* coins picked up so far go to the bank now: the race is left, or the phone may close the game */
-  bankCoins() {
-    const n = this.purse - this.banked
-    if (!(n > 0)) return
-    this.banked = this.purse
-    this.cb.onKeep(n)
-  }
-
   toMenu() {
-    this.bankCoins()
     this.mode = this.phase = 'menu'
     this.paused = false
     sound.stopRace()
@@ -11224,7 +11213,6 @@ class Game {
   }
 
   startRace(i) {
-    this.bankCoins()
     this.selected = i
     this.shown = 0
     this.mode = 'race'
@@ -11272,7 +11260,7 @@ class Game {
     this.fitting = null
     this.dress()
     if (this.has('up-tank')) this.player.boost = 100
-    this.purse = this.coinRun = this.banked = 0
+    this.purse = this.coinRun = 0
     this.coins.forEach((c) => { c.t = 0 })
     this.course.rings.forEach((g) => { g.taken = 0; g.mesh.visible = true; g.mesh.scale.setScalar(1) })
     this.luck = Math.floor(Math.random() * 4)
@@ -11559,7 +11547,6 @@ class Game {
     this.empties = empty ? (this.empties || 0) + 1 : 0
     if (this.empties > 1) {
       this.empties = 0
-      this.bankCoins()
       if (LEVEL > 1 || !lowerGraphics()) this.cb.onTrouble(false)
     } else if (!empty && n === 90 && SAVED_LEVEL.tries) {
       SAVED_LEVEL.tries = 0
@@ -12694,8 +12681,7 @@ class Game {
     sound.ride({})
     this.dirt.clear()
     this.cb.onPhase('podium')
-    this.cb.onPay({ prize: PRIZES[list.indexOf(this.player)], coins: this.purse, kept: this.banked, style: Math.min(STYLE.most, Math.floor(this.player.score / STYLE.each)) })
-    this.banked = this.purse
+    this.cb.onPay({ prize: PRIZES[list.indexOf(this.player)], coins: this.purse, style: Math.min(STYLE.most, Math.floor(this.player.score / STYLE.each)) })
     this.cb.onResults(list.map((r, i) => ({ place: i + 1, id: r.id, name: r.def.name, species: r.def.species, color: r.def.color, time: r.finishTime, score: r.score, best: r.bestTrick, me: r.isPlayer })))
   }
 
@@ -13983,14 +13969,8 @@ export default function App() {
       onResults: setResults,
       onPay: (p) => {
         setPay(p)
-        setBank((b) => ({ ...b, gold: b.gold + p.prize + p.coins - p.kept + p.style }))
+        setBank((b) => ({ ...b, gold: b.gold + p.prize + p.coins + p.style }))
         holdOn()
-      },
-      /* written at once: there may be no time left for a new picture */
-      onKeep: (n) => {
-        purse.current = { ...purse.current, gold: purse.current.gold + n }
-        keepBank(purse.current)
-        setBank((b) => ({ ...b, gold: b.gold + n }))
       },
       onPop: (p) => {
         const key = ++popKey.current
