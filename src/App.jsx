@@ -227,6 +227,9 @@ const FINAL = 4
 const FINAL_POINTS = 10000
 /* how far the landing of a rival's Finisher is felt by a player on the ground, in metres */
 const RIVAL_WAVE = 40
+/* The rivals ride their own race and never wait for anybody in front of them or behind. base: what each adds to its
+   usual speed in m/s; chase: how much more it can find when it is behind, growing with every metre (per). */
+const RIVAL = { base: 0.5, chase: 10, per: 0.27 }
 /* Signature tricks and the Wild Finisher need a ramp or a high jump: the Jump button held this far (0 to 1), or a take-off
    this many metres above the ground. */
 const HIGH_CHARGE = 0.85
@@ -14985,9 +14988,8 @@ class Game {
       }
     } else if (!r.finished) {
       const gap = r.s - this.player.s
-      top += r.pace + Math.sin(this.raceTime * 0.45 + r.mood) * 1.4
-      /* rivals fight for every metre when they are behind and only ease off once clearly ahead */
-      top += gap > 0 ? -Math.min(9, Math.max(0, gap - 20) * 0.16) : Math.min(15, -gap * 0.36)
+      top += RIVAL.base + r.pace + Math.sin(this.raceTime * 0.45 + r.mood) * 1.4
+      if (gap < 0) top += Math.min(RIVAL.chase, -gap * RIVAL.per)
       if (wild) top += 3.5
       r.boosting = wild || (gap < -8 && Math.sin(this.raceTime * 1.3 + r.mood) > -0.5)
     }

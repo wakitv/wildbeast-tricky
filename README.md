@@ -27,7 +27,7 @@ The game opens in your browser.
 
 On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right. Off a ramp or a full jump, hold the big button for a signature trick; the stick is not needed for it. A small hop is only high enough for a grab.
 
-Each signature trick has its own arrow. Land all four arrows to light the first letter of W-I-L-D, then all four again for the next one; the fire grows with every arrow. Every ring you ride through also lights one arrow. All four letters start Wild Boost for 10 seconds and unlock the animal's Wild Finisher: hold the trick button on your next jump to perform it. The three rivals earn Wild Boost by the same rules and use their own Finisher, one rival at a time. The landing sends out a shockwave that slows a rider on the ground within 40 m: jump over it, or be in Wild Boost.
+Each signature trick has its own arrow. Land all four arrows to light the first letter of W-I-L-D, then all four again for the next one; the fire grows with every arrow. Every ring you ride through also lights one arrow. All four letters start Wild Boost for 10 seconds and unlock the animal's Wild Finisher: hold the trick button on your next jump to perform it. The three rivals earn Wild Boost by the same rules and use their own Finisher, one rival at a time. They never wait for the player: each keeps its own pace, and only pushes harder when it is behind. The numbers are in `RIVAL` in `src/App.jsx`. The landing sends out a shockwave that slows a rider on the ground within 40 m: jump over it, or be in Wild Boost.
 
 ## Commands
 
