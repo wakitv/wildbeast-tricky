@@ -27,7 +27,7 @@ The game opens in your browser.
 
 On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right.
 
-Land four different signature tricks to light up W-I-L-D.
+Land four different signature tricks to light up W-I-L-D. That starts Wild Boost for 10 seconds and unlocks the animal's Wild Finisher: hold the trick button on your next jump to perform it.
 
 ## Commands
 

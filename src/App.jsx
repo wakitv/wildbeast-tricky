@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
-  ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Clock, CloudDrizzle, CloudLightning, Flag, Gamepad2, HelpCircle, Lock, Music, Pause, Play,
+  ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Clock, CloudDrizzle, CloudLightning, Flag, Flame, Gamepad2, HelpCircle, Lock, Music, Pause, Play,
   RotateCcw, Sparkles, Store, Sun, Trophy, Users, Video, Volume2, VolumeX, X, Zap,
 } from 'lucide-react'
 import { PORTAL, adState, hasBreaks, loadAds, onAdState, takeBreak, tellPlaying, testAd, watchAd } from './ads.js'
@@ -64,7 +64,7 @@ function lowerGraphics() {
    ROSTER + SHARED CONSTANTS
 ============================================================================ */
 
-/* Four signature tricks each, in the order up, down, left, right. time is the length of one set in seconds,
+/* Four signature tricks each, in the order up, down, left, right, and the Wild Finisher. time is the length of one set in seconds,
    face how far the body turns out of its sideways stance towards the camera. */
 const ANIMALS = [
   {
@@ -74,6 +74,7 @@ const ANIMALS = [
       { name: 'Turbo Torpedo', time: 0.75, face: 0 }, { name: 'Cheetah Double Flip', time: 1, face: -0.5 },
       { name: 'Breakdance Spin', time: 0.95, face: 0 }, { name: 'Paw Handstand', time: 0.9, face: 0 },
     ],
+    final: { name: 'Thunder Pack', time: 1.8, face: 0 },
     color: '#19d3ff', accent: '#ff2e88', fx: ['#e2bf8a', '#cda468', '#f0dcb6'], bits: ['#d9b95a', '#b8923c', '#ead79a', '#8f8a3a'],
   },
   {
@@ -83,6 +84,7 @@ const ANIMALS = [
       { name: 'Headspin Helicopter', time: 0.9, face: -0.4 }, { name: 'Panda Cannonball', time: 0.75, face: -0.6 },
       { name: 'Bamboo Whip', time: 0.85, face: 0 }, { name: 'Acrobat Wheel-Grab', time: 0.85, face: -0.7 },
     ],
+    final: { name: 'Dragon Dance', time: 1.8, face: 0 },
     color: '#ff7a1f', accent: '#9dff2e', fx: ['#ffb02e', '#ff5a14', '#ffe98a'], bits: ['#7f9c2c', '#a9b23a', '#c98a2a', '#b4531e'],
   },
   {
@@ -92,6 +94,7 @@ const ANIMALS = [
       { name: 'Howling Tornado', time: 0.8, face: -0.9 }, { name: 'Wolf Kickflip', time: 0.8, face: -0.7 },
       { name: 'Wolf Whirlwind', time: 0.95, face: 0 }, { name: 'Paw Tap Rodeo', time: 0.95, face: -0.6 },
     ],
+    final: { name: 'Phantom Moon', time: 1.8, face: 0 },
     color: '#a45bff', accent: '#19d3ff', fx: ['#eef3fa', '#cfdaea', '#b3c2d8'], bits: ['#ffffff', '#dfeafa', '#bcd0ea'],
   },
   {
@@ -101,6 +104,7 @@ const ANIMALS = [
       { name: 'Jungle Slam', time: 0.8, face: -0.9 }, { name: 'Barrel Drop', time: 0.8, face: -0.5 },
       { name: 'Silverback Swing', time: 1, face: 0 }, { name: 'Mid-Air Chest Beat', time: 0.8, face: -0.9 },
     ],
+    final: { name: 'Jungle Titan', time: 1.8, face: 0 },
     color: '#ffd21a', accent: '#ff3b30', fx: ['#b98f62', '#98714a', '#cdaa7e'], bits: ['#6e5b49', '#4b392b', '#8d7763', '#5a3218'],
   },
   {
@@ -110,6 +114,7 @@ const ANIMALS = [
       { name: 'Tail Chase', time: 0.9, face: -0.4 }, { name: 'Barrel Roll', time: 0.85, face: -0.5 },
       { name: 'Super Coby', time: 0.95, face: 0 }, { name: 'Shake a Paw', time: 0.95, face: -0.7 },
     ],
+    final: { name: 'Parol Starburst', time: 1.8, face: 0 },
     color: '#ff5a6a', accent: '#ffd21a', fx: ['#f0b51f', '#d8423c', '#3a7fd0'], bits: ['#f2f8ff', '#cfe4f4', '#e4d3b4'], price: 7999,
   },
   {
@@ -119,6 +124,7 @@ const ANIMALS = [
       { name: 'Tongue Snap', time: 1, face: 0 }, { name: 'Color Swirl', time: 0.9, face: -0.4 },
       { name: 'Tail Hang', time: 1, face: 0 }, { name: 'Vanish', time: 1, face: -0.4 },
     ],
+    final: { name: 'Crystal Bloom', time: 1.8, face: 0 },
     color: '#5be04a', accent: '#ff4fb0', fx: ['#ff5fa8', '#ffd23a', '#28c8e0', '#6fe05a', '#a06bff'], bits: ['#ff4fb0', '#ffe036', '#19d3ff', '#7dff5a'], price: 9999,
   },
   {
@@ -128,6 +134,7 @@ const ANIMALS = [
       { name: 'Death Roll', time: 0.95, face: 0 }, { name: 'Tail Whip', time: 0.9, face: -0.4 },
       { name: 'Croc Bite', time: 1, face: 0 }, { name: 'Swamp Dive', time: 0.9, face: -0.4 },
     ],
+    final: { name: 'River King', time: 1.8, face: 0 },
     color: '#9ad13a', accent: '#ff7a1a', fx: ['#8fb7a8', '#b9d2c2', '#6f9483'], bits: ['#e6f6f2', '#b7dcd2', '#8fc0b0'], price: 12999,
   },
   {
@@ -137,6 +144,7 @@ const ANIMALS = [
       { name: 'Horn Spin', time: 1, face: 0 }, { name: 'Buffalo Roll', time: 0.85, face: -0.5 },
       { name: 'Rodeo Kick', time: 0.95, face: 0 }, { name: 'Thunder Stomp', time: 0.9, face: -0.6 },
     ],
+    final: { name: 'Mayon Fury', time: 1.8, face: 0 },
     color: '#ffb84a', accent: '#19c46a', fx: ['#a9794c', '#8a5d38', '#c59a68'], bits: ['#6f8f2a', '#93ad3c', '#6b4526', '#4d3018'], price: 15999,
   },
   {
@@ -146,18 +154,14 @@ const ANIMALS = [
       { name: 'Sky Dive', time: 0.95, face: 0 }, { name: 'Wing Over', time: 0.9, face: -0.4 },
       { name: 'Talon Lift', time: 1, face: 0 }, { name: 'Feather Storm', time: 1, face: -0.4 },
     ],
+    final: { name: 'Wings of the Sun', time: 1.8, face: 0 },
     color: '#ffe9b0', accent: '#d3142a', fx: ['#eef4fa', '#d4e2ee', '#bccfe0'], bits: ['#6b4526', '#f4e8d0', '#8a5f38', '#d9b98a'], price: 19999,
   },
 ]
 /* the wide boards and heavy feet of the mountain: who is free from the start */
 const DIRS = ['up', 'down', 'left', 'right']
 
-const LETTERS = [
-  { ch: 'W', color: '#19d3ff' },
-  { ch: 'I', color: '#9dff2e' },
-  { ch: 'L', color: '#ffe11a' },
-  { ch: 'D', color: '#ff2e88' },
-]
+const LETTERS = [...'WILD']
 
 /* how many metres one unit across the trail measures */
 const WIDER = 1.35
@@ -176,6 +180,12 @@ const MAX_SETS = 3
 const OUT_TIME = 0.32
 const NEW_POINTS = 1000
 const REPEAT_POINTS = 600
+/* The Wild Finisher: once in every Wild Boost the next signature trick, whatever its direction, becomes this one.
+   It is a single long set that lifts the rider high enough to complete it, and its landing slows the rivals nearby. */
+const FINAL = 4
+const FINAL_POINTS = 10000
+const trickOf = (def, m) => (m === FINAL ? def.final : def.tricks[m])
+const setsOf = (moves) => (moves[0] === FINAL ? 1 : MAX_SETS)
 /* how high the deck rides above the ground, and the size of the tyres */
 const RIDE = 0.36
 const TYRE = 0.285
@@ -899,11 +909,44 @@ class Sound {
       clap: make(0.3, () => { const h = high(0.12); const l = low(0.5); return (t) => l(h(white())) * ([0, 0.011, 0.023].reduce((a, q) => a + (t >= q ? Math.exp(-(t - q) * 190) : 0), 0) + (t > 0.03 ? Math.exp(-(t - 0.03) * 20) * 0.7 : 0)) * 1.5 }),
       hat: make(0.09, () => { const h = high(0.75); return (t) => h(white()) * Math.exp(-t * 62) * 1.5 }),
       open: make(0.36, () => { const h = high(0.72); return (t) => h(white()) * Math.exp(-t * 11) * 1.3 }),
+      claps: this.crowdClaps(rate),
+      /* the last glitter of a rocket: small dry pops that thin out */
+      crackle: make(1.7, () => { let e = 0; const l = low(0.5); return (t) => { if (Math.random() < 0.0011 * (1.7 - t)) e = 0.3 + Math.random() * 0.7; e *= 0.988; return l(white()) * e * smooth(1.7, 0.9, t) } }),
       cymbal: make(2.2, () => { const h = high(0.55); return (t) => h(white()) * (Math.exp(-t * 2.4) * 0.8 + Math.exp(-t * 26) * 0.6) }),
       thud: make(0.5, () => { const s = drop(120, 40, 22); const l = low(0.06); return (t) => Math.tanh(s(t) * Math.exp(-t * 9) * 1.6 + l(white()) * Math.exp(-t * 14) * 3) * smooth(0.5, 0.4, t) }),
       knock: make(0.12, () => { const a = drop(520, 390, 60); const b = drop(1240, 1130, 60); return (t) => (a(t) * 0.7 + b(t) * 0.35 + white() * 0.35 * Math.exp(-t * 500)) * Math.exp(-t * 52) }),
       crunch: make(0.6, () => { let e = 0; const l = low(0.42); return (t) => { if (Math.random() < 0.012) e = Math.random() * 1.6; e *= 0.985; return l(white()) * (0.45 * Math.exp(-t * 18) + e * Math.exp(-t * 6)) } }),
     }
+  }
+
+  /* Applause is a great many single claps, each with its own pitch, place and strength; four seconds of it run in a circle. */
+  crowdClaps(rate) {
+    const n = Math.floor(rate * 4)
+    const buf = this.ctx.createBuffer(2, n, rate)
+    const [L, R] = [buf.getChannelData(0), buf.getChannelData(1)]
+    for (let k = 0; k < 560; k++) {
+      const from = Math.floor(Math.random() * n)
+      const w = (TAU * (880 + Math.pow(Math.random(), 1.5) * 2300)) / rate
+      const r = 0.965 + Math.random() * 0.015
+      const [a, b] = [2 * r * Math.cos(w), r * r]
+      const far = Math.pow(Math.random(), 1.5)
+      const pan = Math.random()
+      const loud = (0.05 + 0.2 * (1 - far)) * (1 - r) * 17
+      const wait = Math.floor(far * 420)
+      let y1 = 0
+      let y2 = 0
+      for (let i = 0, len = Math.floor(rate * 0.03); i < len; i++) {
+        /* two hands meet over a millisecond or two, the cupped palms ring on */
+        const puff = (Math.random() * 2 - 1) * Math.exp(-i / (rate * 0.0022))
+        const y = puff + a * y1 - b * y2
+        y2 = y1
+        y1 = y
+        const at = (from + i + wait) % n
+        L[at] += y * loud * (1 - pan * 0.75)
+        R[at] += y * loud * (0.25 + pan * 0.75)
+      }
+    }
+    return buf
   }
 
   stream(name, chain, out) {
@@ -1183,6 +1226,91 @@ class Sound {
     for (let i = 0; i < 2; i++) this.tone(rand(1900, 2200), 0.32, { vol: 0.02 * k, to: rand(2700, 3100), at: at + rand(0.15, dur * 0.5), soft: 0.05, wet: 0.8 })
   }
 
+  /* people clapping: it swells, stays for a while and dies away */
+  applause(k, dur, at = 0) {
+    if (!this.ctx) return
+    const t = this.ctx.currentTime + at
+    for (const [rate, share] of [[1, 1], [0.87, 0.7]]) {
+      const src = this.ctx.createBufferSource()
+      const f = this.ctx.createBiquadFilter()
+      const g = this.ctx.createGain()
+      src.buffer = this.smp.claps
+      src.loop = true
+      src.playbackRate.value = rate
+      f.type = 'lowpass'
+      f.frequency.value = 7200
+      f.Q.value = 0.3
+      g.gain.setValueAtTime(0, t)
+      g.gain.linearRampToValueAtTime(k * share, t + Math.min(0.9, dur * 0.25))
+      g.gain.setTargetAtTime(0, t + dur * 0.5, dur * 0.16)
+      src.connect(f).connect(g).connect(this.sfx)
+      this.splash(g, 0.25)
+      src.start(t, Math.random() * 3)
+      src.stop(t + dur * 1.35)
+    }
+  }
+  /* a small brass section: soft lips at first, then the tone opens up and settles */
+  brass(note, len, vol, at = 0) {
+    const { ctx } = this
+    if (!ctx) return
+    const t = ctx.currentTime + at
+    const f = ctx.createBiquadFilter()
+    const g = ctx.createGain()
+    const bright = Math.min(4200, midi(note) * 5)
+    f.type = 'lowpass'
+    f.Q.value = 0.6
+    f.frequency.setValueAtTime(midi(note) * 1.2, t)
+    f.frequency.linearRampToValueAtTime(bright, t + 0.07)
+    f.frequency.setTargetAtTime(bright * 0.55, t + 0.09, 0.16)
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(vol, t + 0.035)
+    g.gain.setTargetAtTime(vol * 0.72, t + 0.05, 0.1)
+    g.gain.setTargetAtTime(0, t + len, 0.07)
+    for (const [type, cents] of [['sawtooth', -7], ['sawtooth', 6], ['triangle', 0]]) {
+      const o = ctx.createOscillator()
+      o.type = type
+      o.frequency.value = midi(note)
+      o.detune.setValueAtTime(cents - 28, t)
+      o.detune.linearRampToValueAtTime(cents, t + 0.05)
+      o.connect(f)
+      o.start(t)
+      o.stop(t + len + 0.5)
+    }
+    f.connect(g).connect(this.sfx)
+    this.splash(g, 0.35)
+  }
+  timpani(note, vol, at = 0) {
+    this.tone(midi(note), 1.1, { vol, at, to: midi(note) * 0.97, soft: 0.004, wet: 0.35 })
+    this.tone(midi(note) * 1.5, 0.45, { vol: vol * 0.35, at, soft: 0.004 })
+    this.hit('thud', { vol: vol * 0.5, rate: 0.9, at, type: 'lowpass', freq: 500 })
+  }
+  /* The winners step up: the song of the race makes room for a fanfare, then goes on softly behind the applause. */
+  awards() {
+    const { live } = this
+    this.racing = this.wild = this.held = false
+    this.soar = 0
+    this.shape()
+    if (!this.ctx) return
+    const t = this.ctx.currentTime
+    this.nextNote = t + 5
+    if (live && this.songVol) {
+      const g = this.songVol.gain
+      g.cancelScheduledValues(t)
+      g.setTargetAtTime(0, t, 0.16)
+      g.setTargetAtTime(0.5, t + 4.3, 0.7)
+    }
+    /* [when, for how long, the chord from the top down] */
+    for (const [at, len, ...notes] of [
+      [0.35, 0.13, 67, 64, 60], [0.53, 0.13, 67, 64, 60], [0.71, 0.13, 67, 64, 60], [0.89, 0.42, 72, 67, 64, 48],
+      [1.43, 0.2, 69, 65, 60], [1.7, 0.2, 71, 67, 62], [1.97, 0.5, 74, 71, 67, 55], [2.6, 0.13, 71, 67, 62], [2.78, 0.13, 74, 71, 67], [2.96, 1.5, 76, 72, 67, 60, 48],
+    ]) notes.forEach((n, i) => this.brass(n, len, [0.15, 0.095, 0.085, 0.1, 0.11][i], at))
+    for (const [at, n, v] of [[0.35, 43, 0.3], [0.89, 48, 0.5], [1.97, 43, 0.5], [2.6, 43, 0.3], [2.96, 48, 0.7]]) this.timpani(n, v, at)
+    for (let i = 0; i < 9; i++) this.timpani(43, 0.06 + i * 0.02, 2.06 + i * 0.06)
+    this.hit('cymbal', { vol: 0.13, rate: 0.8, at: 2.96, type: 'lowpass', freq: 6500, wet: 0.4 })
+    this.applause(0.5, 9, 0.1)
+    this.applause(0.42, 5, 3.1)
+  }
+
   /* ---- moments ---- */
   click() { this.hit('knock', { vol: 0.6, rate: 1.7 }); this.tone(1320, 0.05, { vol: 0.06 }) }
   beep(go) {
@@ -1271,6 +1399,8 @@ class Sound {
   }
   /* a short run of whimpers, each lower than the last */
   sob(id, k) {
+    /* its own voice, low and quiet; without one a soft whimper */
+    if (this.voices[id]?.[1]) return this.say(id, 1, { vol: 0.55 * k, rate: 0.74, pan: 0.35 })
     const f = { dash: 820, rusty: 520, blaze: 430, tank: 230, coby: 720, croc: 190, eagle: 980, tamaraw: 260, chameleon: 640 }[id]
     ;[0, 0.24, 0.46, 0.8].forEach((at, i) => {
       const last = i === 3
@@ -1575,6 +1705,71 @@ class Sound {
     this.hit('thud', { vol: 1, rate: 0.7 })
     this.cheer(1, 2.2, 0.1)
   }
+  /* The Wild Finisher: one rising wave for everyone, the element of the animal on top of it, and a hit at the end */
+  finisher(id) {
+    if (!this.ctx) return
+    this.dip(0.6, 1.5)
+    this.hit('white', { vol: 0.34, type: 'bandpass', freq: 240, to: 5200, q: 1.1, dur: 1.35, rise: 0.9, wet: 0.4 })
+    this.tone(55, 1.5, { type: 'sawtooth', vol: 0.16, to: 165, cut: 900, soft: 0.3, wet: 0.4 })
+    this.hit('thud', { vol: 1.1, rate: 0.62, wet: 0.5 })
+    ;[57, 64, 69, 76].forEach((n, i) => this.tone(midi(n), 1.2 - i * 0.1, { type: 'sawtooth', vol: 0.055, cut: 4200, at: 0.08 + i * 0.16, wet: 0.5, soft: 0.03 }))
+    const crack = (at, vol = 1) => {
+      this.hit('white', { vol: 0.5 * vol, type: 'highpass', freq: 2600, dur: 0.07, at, wet: 0.5 })
+      this.hit('clap', { vol: 0.7 * vol, rate: 0.7, at: at + 0.02, wet: 0.5 })
+      this.hit('rumble', { vol: 0.5 * vol, type: 'lowpass', freq: 900, to: 120, dur: 0.7, at: at + 0.05 })
+    }
+    const boom = (at, vol = 1) => {
+      this.hit('thud', { vol: 1.3 * vol, rate: 0.55, at, wet: 0.6 })
+      this.tone(70, 1, { vol: 0.6 * vol, to: 28, at })
+      this.hit('rumble', { vol: 0.7 * vol, type: 'lowpass', freq: 700, to: 100, dur: 1.2, at })
+    }
+    const sweep = (at, pan = 0) => this.hit('white', { vol: 0.42, type: 'bandpass', freq: 3000, to: 420, q: 1.3, dur: 0.28, at, pan, wet: 0.4 })
+    if (id === 'dash') {
+      for (const at of [0.1, 0.55, 1.05, 1.5]) crack(at, 0.7)
+      for (let i = 0; i < 16; i++) this.hit('thud', { vol: 0.34, rate: 1.5, at: 0.08 + i * 0.1, pan: i % 2 ? 0.6 : -0.6 })
+    } else if (id === 'rusty') {
+      /* a great gong, festival drums, and the breath of the dragon */
+      for (const [n, v] of [[38, 0.3], [45.3, 0.16], [52.8, 0.1], [57.6, 0.07]]) this.tone(midi(n), 2.6, { vol: v, wet: 0.6, soft: 0.012 })
+      this.hit('cymbal', { vol: 0.2, rate: 0.45, type: 'lowpass', freq: 3600, wet: 0.5 })
+      for (const [at, v] of [[0.3, 0.7], [0.45, 0.45], [0.6, 0.7], [0.75, 0.45], [0.82, 0.45], [0.9, 0.8], [1.05, 0.5], [1.2, 0.9]]) this.hit('thud', { vol: v, rate: 1.1, at, wet: 0.3 })
+      this.warble('white', 560, 300, 6, 1.8, 0.7)
+      boom(1.35, 0.7)
+    } else if (id === 'tank') {
+      for (let i = 0; i < 7; i++) this.hit('thud', { vol: 0.55 + i * 0.05, rate: 0.85, at: 0.06 + i * 0.13, pan: i % 2 ? 0.25 : -0.25, wet: 0.4 })
+      sweep(1.16)
+      boom(1.33, 1)
+    } else if (id === 'croc') {
+      this.hit('white', { vol: 0.5, type: 'lowpass', freq: 500, to: 3000, dur: 0.7, rise: 0.25, wet: 0.4 })
+      this.warble('white', 420, 240, 3, 1.8, 0.8)
+      this.tone(62, 1.5, { type: 'sawtooth', vol: 0.16, to: 46, cut: 420, soft: 0.08, wet: 0.3 })
+      for (const at of [0.72, 1.44]) this.hit('knock', { vol: 0.9, rate: 0.6, at, wet: 0.4 })
+    } else if (id === 'eagle') {
+      for (let i = 0; i < 4; i++) this.hit('white', { vol: 0.5, type: 'lowpass', freq: 900, to: 200, dur: 0.3, at: 0.22 + i * 0.4, wet: 0.3 })
+      ;[60, 67, 72, 76, 79].forEach((n, i) => this.brass(n, 0.9 - i * 0.06, 0.07, 0.3 + i * 0.07))
+      sweep(0.95)
+    } else if (id === 'tamaraw') {
+      this.hit('rumble', { vol: 0.9, type: 'lowpass', freq: 160, to: 700, dur: 0.6 })
+      for (let i = 0; i < 6; i++) this.hit('thud', { vol: 0.25 + i * 0.07, rate: 0.9, at: 0.04 + i * 0.08 })
+      boom(0.52, 1.1)
+      this.warble('white', 480, 260, 7, 1.3, 0.7)
+      for (let i = 0; i < 9; i++) this.hit('crunch', { vol: rand(0.14, 0.3), rate: rand(1, 1.8), at: 0.62 + i * 0.12 + rand(0, 0.05), pan: rand(-0.6, 0.6) })
+    } else if (id === 'blaze') {
+      this.warble('white', 800, 460, 2, 1.1, 0.45)
+      ;[45, 52, 57].forEach((n, i) => this.tone(midi(n), 1.5, { vol: 0.13 - i * 0.02, soft: 0.25, wet: 0.6 }))
+      sweep(1.1, 0.4)
+      sweep(1.24, -0.4)
+    } else if (id === 'chameleon') {
+      for (let i = 0; i < 6; i++) this.bell([64, 67, 71, 74, 76, 79][i], 0.07, 0.05 + i * 0.11)
+      ;[64, 71, 76, 79, 83, 88].forEach((n, i) => this.bell(n, 0.1, 0.72 + i * 0.045))
+      for (let i = 0; i < 6; i++) this.bell([91, 88, 86, 83, 86, 91][i], 0.05, 1.05 + i * 0.1)
+    } else {
+      /* a little carol of bells for the lantern */
+      ;[[0.05, 79], [0.2, 79], [0.35, 84], [0.55, 83], [0.7, 84], [0.85, 86], [1.05, 88], [1.05, 84], [1.05, 76], [1.3, 91]].forEach(([at, n]) => this.bell(n, 0.1, at))
+      for (let i = 0; i < 12; i++) this.hit('hat', { vol: 0.07, rate: 0.8, at: 0.05 + i * 0.13 })
+      this.hit('crackle', { vol: 0.3, at: 0.9, type: 'lowpass', freq: 4200, wet: 0.4 })
+    }
+    this.applause(0.4, 2.6, 0.6)
+  }
   slam() {
     this.dip(0.7, 0.6)
     this.hit('thud', { vol: 1.5, rate: 0.55, wet: 0.6 })
@@ -1584,22 +1779,25 @@ class Sound {
     this.hit('rumble', { vol: 0.9, type: 'lowpass', freq: 600, to: 90, dur: 1.6 })
     this.cheer(0.9, 2, 0.25)
   }
+  /* Rockets are seen far more often than heard: a distant soft boom, and a little glitter. */
   firework() {
+    if (!this.ctx || this.ctx.currentTime < (this.nextBoom || 0)) return
+    this.nextBoom = this.ctx.currentTime + rand(1.5, 3.2)
     const pan = rand(-0.6, 0.6)
-    this.tone(700, 0.5, { vol: 0.03, to: 2100, soft: 0.1 })
-    this.hit('thud', { vol: 0.5, rate: 0.75, at: 0.5, pan, wet: 0.9 })
-    for (let i = 0; i < 12; i++) this.hit('hat', { vol: rand(0.03, 0.1), rate: rand(0.5, 1), at: 0.62 + Math.random() * 0.7, pan: pan + rand(-0.3, 0.3), wet: 0.4 })
+    const far = rand(0.6, 1)
+    this.hit('thud', { vol: 0.34 * far, rate: 0.5, at: 0.3, pan, type: 'lowpass', freq: 420, wet: 0.9 })
+    this.hit('crackle', { vol: 0.13 * far, rate: rand(0.85, 1.1), at: 0.6, pan, type: 'lowpass', freq: 4200, wet: 0.5 })
   }
   finish() {
     this.dip(0.6, 1.8)
     const tune = [[0, 69], [0.14, 69], [0.28, 69], [0.42, 73], [0.7, 76], [0.98, 73], [1.12, 76], [1.4, 81]]
     tune.forEach(([at, n], i) => {
-      const len = i === 7 ? 1.3 : 0.26
-      for (const [k, v] of [[0, 0.13], [-12, 0.1], [-5, 0.06]]) this.tone(midi(n + k), len, { type: 'sawtooth', vol: v, cut: 4800, at, wet: 0.4, soft: 0.015 })
+      const len = i === 7 ? 0.9 : 0.14
+      for (const [k, v] of [[0, 0.16], [-5, 0.09], [-12, 0.1]]) this.brass(n + k, len, v, at)
       if (i > 2) this.hit('thud', { vol: 0.5, rate: 1.1, at })
     })
-    this.hit('cymbal', { vol: 0.3, at: 1.4, wet: 0.4 })
-    this.cheer(1.3, 3.4, 0.1)
+    this.hit('cymbal', { vol: 0.13, rate: 0.8, at: 1.4, type: 'lowpass', freq: 6500, wet: 0.4 })
+    this.applause(0.6, 5, 0.1)
   }
 
   /* ---- soundtrack ---- */
@@ -1784,11 +1982,11 @@ const mirror = (q) => (q.p
 const both = (...list) => list.flatMap((q) => [q, mirror(q)])
 const chain = (pts, radii, o = {}) => pts.slice(1).map((p, i) => limb(pts[i], p, radii[i], radii[i + 1], o))
 
-const hash3 = (x, y, z) => {
-  let h = Math.imul(Math.floor(x), 374761393) + Math.imul(Math.floor(y), 668265263) + Math.imul(Math.floor(z), 1440662683)
+const scramble = (h) => {
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
 }
+const hash3 = (x, y, z) => scramble((Math.imul(Math.floor(x), 374761393) + Math.imul(Math.floor(y), 668265263) + Math.imul(Math.floor(z), 1440662683)) | 0)
 function noise3(x, y, z) {
   const i = Math.floor(x)
   const j = Math.floor(y)
@@ -1799,38 +1997,87 @@ function noise3(x, y, z) {
   u = u * u * (3 - 2 * u)
   v = v * v * (3 - 2 * v)
   w = w * w * (3 - 2 * w)
-  const a = lerp(lerp(hash3(i, j, k), hash3(i + 1, j, k), u), lerp(hash3(i, j + 1, k), hash3(i + 1, j + 1, k), u), v)
-  const b = lerp(lerp(hash3(i, j, k + 1), hash3(i + 1, j, k + 1), u), lerp(hash3(i, j + 1, k + 1), hash3(i + 1, j + 1, k + 1), u), v)
+  /* the eight corners share their sums */
+  const h = (Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1440662683)) | 0
+  const a = lerp(lerp(scramble(h), scramble((h + 374761393) | 0), u), lerp(scramble((h + 668265263) | 0), scramble((h + 1043026656) | 0), u), v)
+  const b = lerp(lerp(scramble((h + 1440662683) | 0), scramble((h + 1815424076) | 0), u), lerp(scramble((h + 2108927946) | 0), scramble((h + 2483689339) | 0), u), v)
   return lerp(a, b, w)
 }
 
-function primDistance(q, x, y, z) {
+/* A piece of clay, ready to be measured many thousands of times. mid and far: nothing of it lies further than far from
+   its middle. */
+function readyPrim(q) {
+  const o = { shape: 0, x: 0, y: 0, z: 0, a: 0, b: 0, c: 0, a2: 0, b2: 0, c2: 0, small: 0, far: 0, turned: false, m: q.inv || null, bx: 0, by: 0, bz: 0, bb: 0, ra: 0, rb: 0, mx: 0, my: 0, mz: 0, k: q.k ?? 0.07, src: q }
   if (q.p) {
-    let dx = x - q.p[0]
-    let dy = y - q.p[1]
-    let dz = z - q.p[2]
-    if (q.inv) {
-      const m = q.inv
-      const ax = m[0] * dx + m[3] * dy + m[6] * dz
-      const ay = m[1] * dx + m[4] * dy + m[7] * dz
-      dz = m[2] * dx + m[5] * dy + m[8] * dz
-      dx = ax
-      dy = ay
-    }
-    const [a, b, c] = q.r
-    if (q.sq) return (Math.pow((dx / a) ** 4 + (dy / b) ** 4 + (dz / c) ** 4, 0.25) - 1) * Math.min(a, b, c)
-    const k0 = Math.sqrt((dx / a) ** 2 + (dy / b) ** 2 + (dz / c) ** 2)
-    const k1 = Math.sqrt((dx / (a * a)) ** 2 + (dy / (b * b)) ** 2 + (dz / (c * c)) ** 2)
-    return k1 < 1e-6 ? -Math.min(a, b, c) : (k0 * (k0 - 1)) / k1
+    o.shape = q.sq ? 1 : 0
+    ;[o.x, o.y, o.z] = q.p
+    ;[o.a, o.b, o.c] = q.r
+    o.a2 = o.a * o.a
+    o.b2 = o.b * o.b
+    o.c2 = o.c * o.c
+    o.small = Math.min(o.a, o.b, o.c)
+    o.far = Math.max(o.a, o.b, o.c) * (q.sq ? 1.3161 : 1)
+    o.turned = !!q.inv
+    ;[o.mx, o.my, o.mz] = q.p
+  } else {
+    o.shape = 2
+    ;[o.x, o.y, o.z] = q.a
+    o.bx = q.b[0] - q.a[0]
+    o.by = q.b[1] - q.a[1]
+    o.bz = q.b[2] - q.a[2]
+    o.bb = o.bx * o.bx + o.by * o.by + o.bz * o.bz
+    o.ra = q.ra
+    o.rb = q.rb
+    o.mx = o.x + o.bx / 2
+    o.my = o.y + o.by / 2
+    o.mz = o.z + o.bz / 2
+    o.far = Math.sqrt(o.bb) / 2 + Math.max(q.ra, q.rb)
   }
-  const bx = q.b[0] - q.a[0]
-  const by = q.b[1] - q.a[1]
-  const bz = q.b[2] - q.a[2]
-  const px = x - q.a[0]
-  const py = y - q.a[1]
-  const pz = z - q.a[2]
-  const h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1)
-  return Math.sqrt((px - bx * h) ** 2 + (py - by * h) ** 2 + (pz - bz * h) ** 2) - lerp(q.ra, q.rb, h)
+  return o
+}
+/* true when the distance to this piece is certainly more than d: then it need not be measured */
+function beyond(o, x, y, z, d) {
+  if (d <= 0) return false
+  const dx = x - o.mx
+  const dy = y - o.my
+  const dz = z - o.mz
+  const reach = (o.shape === 2 ? o.far + d : o.far * (1 + d / o.small)) * 1.0001
+  return dx * dx + dy * dy + dz * dz > reach * reach
+}
+function primDistance(o, x, y, z) {
+  let dx = x - o.x
+  let dy = y - o.y
+  let dz = z - o.z
+  if (o.shape === 2) {
+    const t = (dx * o.bx + dy * o.by + dz * o.bz) / o.bb
+    const h = t < 0 ? 0 : t > 1 ? 1 : t
+    dx -= o.bx * h
+    dy -= o.by * h
+    dz -= o.bz * h
+    return Math.sqrt(dx * dx + dy * dy + dz * dz) - (o.ra + (o.rb - o.ra) * h)
+  }
+  if (o.turned) {
+    const m = o.m
+    const ax = m[0] * dx + m[3] * dy + m[6] * dz
+    const ay = m[1] * dx + m[4] * dy + m[7] * dz
+    dz = m[2] * dx + m[5] * dy + m[8] * dz
+    dx = ax
+    dy = ay
+  }
+  if (o.shape === 1) {
+    dx /= o.a
+    dy /= o.b
+    dz /= o.c
+    dx *= dx
+    dy *= dy
+    dz *= dz
+    return (Math.sqrt(Math.sqrt(dx * dx + dy * dy + dz * dz)) - 1) * o.small
+  }
+  const [ux, uy, uz] = [dx / o.a, dy / o.b, dz / o.c]
+  const [vx, vy, vz] = [dx / o.a2, dy / o.b2, dz / o.c2]
+  const k0 = Math.sqrt(ux * ux + uy * uy + uz * uz)
+  const k1 = Math.sqrt(vx * vx + vy * vy + vz * vz)
+  return k1 < 1e-6 ? -o.small : (k0 * (k0 - 1)) / k1
 }
 
 /* surface = [roughness, metalness, relief kind, glow]; relief: 1 fabric, 2 knit, 3 skin, 4 fur undercoat */
@@ -1853,8 +2100,8 @@ function sculpt({ prims, cell = 0.04, grow = 0, clip, disp, paint, color = '#fff
     }
     return o
   })
-  const add_ = list.filter((q) => !q.cut)
-  const cuts = list.filter((q) => q.cut)
+  const add_ = list.filter((q) => !q.cut).map(readyPrim)
+  const cuts = list.filter((q) => q.cut).map(readyPrim)
   const pad = grow + cell * 2.5 + 0.03
   const n = [0, 1, 2].map((i) => {
     lo[i] -= pad
@@ -1862,12 +2109,16 @@ function sculpt({ prims, cell = 0.04, grow = 0, clip, disp, paint, color = '#fff
   })
   const field = (x, y, z) => {
     let d = 1e3
-    for (const q of add_) {
+    for (let i = 0; i < add_.length; i++) {
+      const q = add_[i]
+      if (d < 1e2 && beyond(q, x, y, z, d + q.k)) continue
       const e = primDistance(q, x, y, z)
       const h = Math.max(q.k - Math.abs(d - e), 0) / q.k
       d = Math.min(d, e) - h * h * q.k * 0.25
     }
-    for (const q of cuts) {
+    for (let i = 0; i < cuts.length; i++) {
+      const q = cuts[i]
+      if (beyond(q, x, y, z, q.k - d)) continue
       const e = -primDistance(q, x, y, z)
       const h = Math.max(q.k - Math.abs(d - e), 0) / q.k
       d = Math.max(d, e) + h * h * q.k * 0.25
@@ -1905,13 +2156,13 @@ function sculpt({ prims, cell = 0.04, grow = 0, clip, disp, paint, color = '#fff
   const corner = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]]
   const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]]
   const v = new Float32Array(8)
+  const step = corner.map(([i, j, k]) => at(i, j, k))
   for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    const from = at(i, j, k)
     let inside = 0
-    for (let c = 0; c < 8; c++) {
-      v[c] = val[at(i + corner[c][0], j + corner[c][1], k + corner[c][2])]
-      if (v[c] < 0) inside++
-    }
+    for (let c = 0; c < 8; c++) if (val[from + step[c]] < 0) inside++
     if (inside === 0 || inside === 8) continue
+    for (let c = 0; c < 8; c++) v[c] = val[from + step[c]]
     let sx = 0
     let sy = 0
     let sz = 0
@@ -1948,6 +2199,7 @@ function sculpt({ prims, cell = 0.04, grow = 0, clip, disp, paint, color = '#fff
   const e = cell * 0.4
   const c = new THREE.Color()
   const state = { col: c, fur: 0 }
+  const ds = new Float64Array(add_.length)
   for (let i = 0; i < count; i++) {
     let x = pos[i * 3]
     let y = pos[i * 3 + 1]
@@ -1962,19 +2214,23 @@ function sculpt({ prims, cell = 0.04, grow = 0, clip, disp, paint, color = '#fff
     y = pos[i * 3 + 1] -= (gy / gl) * push
     z = pos[i * 3 + 2] -= (gz / gl) * push
     nor.set([gx / gl, gy / gl, gz / gl], i * 3)
-    const ds = add_.map((q) => primDistance(q, x, y, z))
-    const near = Math.min(...ds)
+    let near = Infinity
+    for (let j = 0; j < add_.length; j++) near = Math.min(near, (ds[j] = primDistance(add_[j], x, y, z)))
     let sum = 0
     c.setRGB(0, 0, 0)
     state.fur = 0
-    add_.forEach((q, j) => {
-      const w = Math.exp(-(ds[j] - near) / soft)
+    for (let j = 0; j < add_.length; j++) {
+      const far = (ds[j] - near) / soft
+      /* too far away to leave a trace */
+      if (far > 40) continue
+      const w = Math.exp(-far)
+      const { col: tone, f } = add_[j].src
       sum += w
-      c.r += q.col.r * w
-      c.g += q.col.g * w
-      c.b += q.col.b * w
-      state.fur += q.f * w
-    })
+      c.r += tone.r * w
+      c.g += tone.g * w
+      c.b += tone.b * w
+      state.fur += f * w
+    }
     c.multiplyScalar(1 / sum)
     state.fur /= sum
     if (paint) paint(x, y, z, state)
@@ -1998,9 +2254,10 @@ function stock(geo, color, surface, shade) {
   const n = geo.attributes.position.count
   const col = new Float32Array(n * 3)
   const mat = new Float32Array(n * 4)
-  const c = new THREE.Color(color)
+  const base = new THREE.Color(color)
+  const c = base.clone()
   for (let i = 0; i < n; i++) {
-    c.set(color)
+    c.copy(base)
     if (shade) shade(geo.attributes.position.getX(i), geo.attributes.position.getY(i), geo.attributes.position.getZ(i), c)
     c.toArray(col, i * 3)
     mat.set(surface, i * 4)
@@ -2061,9 +2318,10 @@ function whiskers(roots, color) {
 
 const NOISE_GLSL = `
   float h31(vec3 p){ p = fract(p*.3183099+vec3(.1,.17,.13)); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  /* all eight corners at once: what belongs to one axis is worked out a single time */
   float n31(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
-    return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-      mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z); }`
+    vec2 X=fract((i.x+vec2(0.,1.))*.3183099+.1)*17., Y=fract((i.y+vec2(0.,1.))*.3183099+.17)*17., Z=fract((i.z+vec2(0.,1.))*.3183099+.13)*17.;
+    vec4 m=X.xyxy*Y.xxyy, s=X.xyxy+Y.xxyy, h=mix(fract(m*Z.x*(s+Z.x)), fract(m*Z.y*(s+Z.y)), f.z); vec2 k=mix(h.xz,h.yw,f.x); return mix(k.x,k.y,f.y); }`
 const RELIEF_GLSL = `
   float relief(vec3 p, float k){
     if (k < .5) return 0.;
@@ -2261,6 +2519,7 @@ const OUTFIT_GLSL = `
     float y = p.y*7.; float plate = smoothstep(.05, .0, abs(fract(y+.25*cos(a*2.))-.5)*.9), rays = smoothstep(.75, .95, cos(a*12.))*step(.2, fract(y));
     s = vec3(.24, .82, .1); return mix(vec3(.86,.42,.035), vec3(.3,.11,.01), max(plate, rays*.45));
   }`
+const NO_OUTFIT_GLSL = 'vec3 outfit(vec3 p, inout vec3 s){ return p; }'
 const WEAR_TIME = { value: 0 }
 const HIDDEN_GEAR = 'if ((aTag.x > 1.5 && aTag.x < 2.5 && uHat > (aTag.x > 2.2 ? 1.5 : aTag.x > 2.1 ? 1.2 : .5)) || (aTag.x > 2.5 && aTag.x < 3.5 && uWear < .5)) gl_Position = vec4(2., 2., 2., 1.);'
 /* The shadow of a rider: without the gear that a hat or an outfit hides, and with the ears where the hat put them. */
@@ -2283,7 +2542,10 @@ const FITS = ['fit-camo', 'fit-banig', 'fit-race', 'fit-barong', 'fit-star', 'fi
 const CAPED = ['fit-star', 'fit-gold', 'fit-dragon', 'fit-frost', 'fit-pirate', 'fit-lava', 'fit-bird', 'fit-weave']
 const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vector3() }, wear = { fit: { value: 0 }, hat: { value: 0 } }) => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.55, envMap: GEAR.envMap })
-  m.customProgramCacheKey = () => `gear${HIDES[kind] ? kind : ''}`
+  /* Only the outfit that is worn goes into the program. All sixteen together take a computer seconds to prepare. */
+  m.customProgramCacheKey = () => `gear${HIDES[kind] ? kind : ''}${wear.fit.value}`
+  /* the same material with another outfit, to prepare its shader */
+  m.cut = (n) => gearMaterial(dust, spots, kind, morph, { ...wear, fit: { value: n } })
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uMorph = morph
     sh.uniforms.uWear = wear.fit
@@ -2305,7 +2567,7 @@ const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vec
       .replace('#include <project_vertex>', `#include <project_vertex>\n${HIDDEN_GEAR}`)
     sh.fragmentShader = sh.fragmentShader
       .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;\nuniform float uDust;\nvarying vec2 vTag;\nuniform float uWear;\nuniform float uNow;')
-      .replace('void main() {', `${DUSTED}${SPOT_GLSL}${OUTFIT_GLSL}\nvoid main() {`)
+      .replace('void main() {', `${DUSTED}${SPOT_GLSL}${wear.fit.value ? OUTFIT_GLSL.replace('floor(uWear+.5)', `${wear.fit.value}.`) : NO_OUTFIT_GLSL}\nvoid main() {`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         vec3 wear = vec3(-1., 0., 0.);
         if (uWear > .5 && vTag.x > .5 && (vTag.x < 1.5 || (vTag.x > 2.5 && vTag.x < 5.5))) diffuseColor.rgb = outfit(vObj, wear)*(vTag.x > 3.5 ? 1. : vTag.y);
@@ -2365,16 +2627,25 @@ const SPOT_BLOCK = (() => {
   const per = 8
   const data = new Uint8Array(n * n * n)
   const wrapped = (i) => (i + per) % per
+  /* size and place of the spot in every cell, worked out once */
+  const spot = new Float64Array(per ** 3 * 4)
+  for (let w = 0; w < per; w++) for (let v = 0; v < per; v++) for (let u = 0; u < per; u++) {
+    spot.set([0.36 + 0.13 * hash3(u + 9, v + 4, w + 2), 0.28 + 0.44 * hash3(u, v, w + 31), 0.28 + 0.44 * hash3(u + 17, v, w), 0.28 + 0.44 * hash3(u, v + 23, w)], (u + per * (v + per * w)) * 4)
+  }
   for (let k = 0; k < n; k++) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-    const [x, y, z] = [i, j, k].map((v) => ((v + 0.5) / n) * per)
-    const [cx, cy, cz] = [Math.floor(x), Math.floor(y), Math.floor(z)]
+    const x = ((i + 0.5) / n) * per
+    const y = ((j + 0.5) / n) * per
+    const z = ((k + 0.5) / n) * per
+    const cx = Math.floor(x)
+    const cy = Math.floor(y)
+    const cz = Math.floor(z)
     let best = -1
-    for (let c = 0; c < 27; c++) {
-      const [a, b, d] = [cx - 1 + (c % 3), cy - 1 + (Math.floor(c / 3) % 3), cz - 1 + Math.floor(c / 9)]
-      const [u, v, w] = [wrapped(a), wrapped(b), wrapped(d)]
-      const r = 0.36 + 0.13 * hash3(u + 9, v + 4, w + 2)
-      const dist = Math.hypot(x - a - 0.28 - 0.44 * hash3(u, v, w + 31), y - b - 0.28 - 0.44 * hash3(u + 17, v, w), z - d - 0.28 - 0.44 * hash3(u, v + 23, w))
-      best = Math.max(best, r - dist)
+    for (let d = cz - 1; d < cz + 2; d++) for (let b = cy - 1; b < cy + 2; b++) for (let a = cx - 1; a < cx + 2; a++) {
+      const s = (wrapped(a) + per * (wrapped(b) + per * wrapped(d))) * 4
+      const dx = x - a - spot[s + 1]
+      const dy = y - b - spot[s + 2]
+      const dz = z - d - spot[s + 3]
+      best = Math.max(best, spot[s] - Math.sqrt(dx * dx + dy * dy + dz * dz))
     }
     data[i + n * (j + n * k)] = clamp(0.5 + best * 1.3, 0, 1) * 255
   }
@@ -4411,7 +4682,8 @@ function feather(root, dir, side, len, wide, { rigid, bend = 0, paint, slim = 1 
 /* where a sculpted body begins, coming from behind (or from the front) at a given width and height */
 const surfaceAt = (prims, x, y, way = -1) => {
   let z = way * 0.8
-  while (Math.abs(z) > 0.01 && Math.min(...prims.map((q) => primDistance(q, x, y, z))) > 0) z -= way * 0.008
+  const list = prims.map(readyPrim)
+  while (Math.abs(z) > 0.01 && Math.min(...list.map((q) => primDistance(q, x, y, z))) > 0) z -= way * 0.008
   return z
 }
 /* round spectacles, a slim racing wedge and a heavy six-sided frame */
@@ -5488,8 +5760,9 @@ function occlude(solid, coat) {
   for (let i = 0; i < 22; i++) {
     const y = 1 - (i + 0.5) / 11
     const r = Math.sqrt(1 - y * y)
-    dirs.push([Math.cos(i * 2.4) * r, y, Math.sin(i * 2.4) * r])
+    dirs.push(Math.cos(i * 2.4) * r, y, Math.sin(i * 2.4) * r)
   }
+  const way = new Float64Array(dirs)
   for (const g of [...solid, ...coat]) {
     if (g.userData.thin || g.userData.bone) continue
     const p = g.attributes.position.array
@@ -5498,15 +5771,23 @@ function occlude(solid, coat) {
     for (let i = 0; i < p.length; i += 3) {
       let sum = 0
       let hit = 0
-      for (const d of dirs) {
-        const w = d[0] * n[i] + d[1] * n[i + 1] + d[2] * n[i + 2]
+      const x = (p[i] + n[i] * 0.075 - box.min.x) / cell
+      const y = (p[i + 1] + n[i + 1] * 0.075 - box.min.y) / cell
+      const z = (p[i + 2] + n[i + 2] * 0.075 - box.min.z) / cell
+      for (let m = 0; m < 22; m++) {
+        const dx = way[m * 3]
+        const dy = way[m * 3 + 1]
+        const dz = way[m * 3 + 2]
+        const w = dx * n[i] + dy * n[i + 1] + dz * n[i + 2]
         if (w < 0.3) continue
-        const sky = w * (1.3 + d[1])
+        const sky = w * (1.3 + dy)
         sum += sky
         for (let q = 1; q <= 5; q++) {
-          const l = q * cell * 1.05
-          const at = slot(p[i] + n[i] * 0.075 + d[0] * l, p[i + 1] + n[i + 1] * 0.075 + d[1] * l, p[i + 2] + n[i + 2] * 0.075 + d[2] * l)
-          if (at >= 0 && full[at]) { hit += sky * (1.1 - q * 0.17); break }
+          const l = q * 1.05
+          const a = Math.floor(x + dx * l)
+          const b = Math.floor(y + dy * l)
+          const c = Math.floor(z + dz * l)
+          if (a >= 0 && b >= 0 && c >= 0 && a < nx && b < ny && c < nz && full[a + nx * (b + ny * c)]) { hit += sky * (1.1 - q * 0.17); break }
         }
       }
       const k = 1 - 0.62 * smooth(0.08, 0.85, hit / sum)
@@ -5726,10 +6007,12 @@ function pawTrail() {
 }
 
 /* the wolf howls under a pale moon of its own */
+/* drawn once; the race and the menu share it */
+let moonArt = null
 function moonlight() {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshBasicMaterial({
     transparent: true, depthWrite: false, fog: false, opacity: 0,
-    map: canvasTexture(512, 512, (c, w) => {
+    map: moonArt ??= canvasTexture(512, 512, (c, w) => {
       const r = seeded(77)
       const halo = c.createRadialGradient(w / 2, w / 2, w * 0.2, w / 2, w / 2, w / 2)
       halo.addColorStop(0, 'rgba(196,212,240,.75)')
@@ -5834,8 +6117,657 @@ function ribbons(kind) {
   return m
 }
 
+/* ---------- what surrounds a Wild Finisher ----------
+   Every animal brings one big thing of its own: a dragon, a titan, a volcano, a pair of wings. They are either a sculpture
+   (one shader for all of them, bent along a spine or unfolded on the graphics card) or a ghost: the rider's own body drawn
+   again from the same bones, larger or several times over. A tube and a flat disc add fire, water, mist and light.
+   Colours are written premultiplied: no alpha means light, alpha means matter. */
+const TUBE_KIND = { bolt: 0, fire: 1, water: 2, mist: 3 }
+const DISC_KIND = { claw: 0, rays: 1, comet: 2, dust: 3 }
+const MODEL_KIND = { dragon: 0, croc: 1, wings: 2, volcano: 3, parol: 4, bloom: 5 }
+const FINALE = {
+  /* tube: [kind, colours, radius behind or below, radius ahead or above, length, tilt (1 = along the trail), where], disc likewise:
+     [kind, colours, size, how it lies: flat or facing the camera, where]; ghost: [colours, size, how many] */
+  dash: { ghost: ['#0a6cff', '#c8fbff', 1, 4], tube: ['bolt', '#1478ff', '#d8fbff', 2.1, 0.9, 7.4, 1, 0.9] },
+  rusty: { model: 'dragon', disc: ['comet', '#ff5a10', '#ffe9a0', 2.9, 'flat', -0.9] },
+  blaze: { ghost: ['#1f49c0', '#cfe2ff', 2.75, 1], tube: ['mist', '#2f4478', '#9fb8ea', 3, 2.2, 2.2, 0, -1.3], disc: ['claw', '#4f86ff', '#ffffff', 4.2, 'camera', 0.5] },
+  coby: { model: 'parol' },
+  croc: { model: 'croc', tube: ['water', '#06372f', '#e4fff6', 3, 2.5, 5.4, 1, -0.9], disc: ['dust', '#3fb8a0', '#f4fffb', 4.4, 'flat', -2.1] },
+  eagle: { model: 'wings', disc: ['rays', '#ffae18', '#fff6cc', 6.2, 'camera', 0.5] },
+  tamaraw: { model: 'volcano', tube: ['fire', '#ff2c04', '#ffd060', 0.9, 2.1, 5, 0, 1.2], disc: ['dust', '#3c2a22', '#a58a78', 4.2, 'flat', -2.6] },
+  chameleon: { model: 'bloom', disc: ['comet', '#ff4fb4', '#c8fff0', 2.6, 'flat', -0.6] },
+  tank: { ghost: ['#0e7a34', '#ffd84a', 2.8, 1], tube: ['mist', '#1c4a22', '#a7d873', 3, 2.2, 2.2, 0, -1.3], disc: ['dust', '#4c3a1c', '#d9b070', 3.6, 'flat', -0.8] },
+}
+const WALL = {
+  transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+}
+
+/* One part of a sculpture. tone = its colour and how much it glows; key = what moves it (see the vertex shader); pattern = keep the uv. */
+function part(geo, color, glow = 0, key = [0, 0, 0, 0], pattern = false) {
+  const g = geo.index ? geo : geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i))
+  const n = g.attributes.position.count
+  const c = new THREE.Color(color)
+  if (!g.attributes.tone) g.setAttribute('tone', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => [c.r, c.g, c.b, glow][i % 4]), 4))
+  if (!g.attributes.key) g.setAttribute('key', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => key[i % 4]), 4))
+  if (!pattern) g.attributes.uv.array.fill(-1)
+  return g
+}
+/* A sheet or a skin from a grid: fn(u, v) gives { at, tone, glow, key }; u and v run from 0 to 1. */
+function gridPart(nu, nv, fn) {
+  const g = new THREE.PlaneGeometry(1, 1, nu, nv)
+  const p = g.attributes.position
+  const tone = new Float32Array(p.count * 4)
+  const key = new Float32Array(p.count * 4)
+  const c = new THREE.Color()
+  for (let i = 0; i < p.count; i++) {
+    const r = fn(g.attributes.uv.getX(i), g.attributes.uv.getY(i))
+    p.setXYZ(i, ...r.at)
+    c.set(r.tone)
+    tone.set([c.r, c.g, c.b, r.glow || 0], i * 4)
+    key.set(r.key || [0, 0, 0, 0], i * 4)
+  }
+  g.setAttribute('tone', new THREE.BufferAttribute(tone, 4))
+  g.setAttribute('key', new THREE.BufferAttribute(key, 4))
+  g.computeVertexNormals()
+  return g
+}
+const blobPart = (x, y, z, rx, ry, rz, fine = 1) => new THREE.SphereGeometry(1, pick(18, 12, 9) * fine, pick(12, 9, 7) * fine).scale(rx, ry, rz).translate(x, y, z)
+/* a horn or a tooth: from a to b, r thick at the root, bent sideways by sag */
+function horn(a, b, r, sag = [0, 0, 0], sides = 7, steps = 6) {
+  const [A, B] = [new THREE.Vector3(...a), new THREE.Vector3(...b)]
+  const mid = A.clone().lerp(B, 0.5).add(new THREE.Vector3(...sag))
+  const g = new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(A, mid, B), steps, r, sides, false)
+  const p = g.attributes.position
+  const curve = new THREE.QuadraticBezierCurve3(A, mid, B)
+  const c = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    const u = Math.floor(i / (sides + 1)) / steps
+    curve.getPointAt(u, c)
+    const k = Math.pow(1 - u, 0.8) + 0.02
+    p.setXYZ(i, lerp(c.x, p.getX(i), k), lerp(c.y, p.getY(i), k), lerp(c.z, p.getZ(i), k))
+  }
+  return g
+}
+/* a long body: shape(s, a) gives the point of the skin at s along the spine, round by the angle a */
+const spineSkin = (from, to, rings, sides, shape) => gridPart(rings, sides, (u, v) => {
+  const s = lerp(from, to, u)
+  const r = shape(s, v * TAU, u)
+  return { ...r, key: [s, 0, 0, 0] }
+})
+
+const SCULPTURES = {
+  /* a long festival dragon: red scales, a golden belly, a mane of flame */
+  dragon() {
+    const RED = '#c4160a'
+    const GOLD = '#ffb62e'
+    const long = 15.5
+    const girth = (u) => 0.34 * Math.pow(Math.sin(Math.min(1, u * 1.25) * STANCE), 0.7) * (1 - 0.22 * smooth(0.88, 1, u))
+    const out = [spineSkin(-long, 0.15, pick(150, 100, 64), pick(16, 12, 8), (s, a, u) => {
+      const r = girth(u)
+      const belly = Math.sin(a) < -0.45
+      return { at: [Math.cos(a) * r, Math.sin(a) * r * 1.08, 0], tone: belly ? GOLD : RED, glow: belly ? 0.35 : 0.08 }
+    })]
+    out[0].attributes.uv.array.forEach((_, i, l) => { if (i % 2 === 0) l[i] *= 62 })
+    const plain = (g, color, glow, s, sway = 0, jaw = 0) => out.push(part(g, color, glow, [s, jaw, sway, 0]))
+    /* a fin of flames down the back, a tuft at the end */
+    for (let i = 0, n = pick(44, 32, 22); i < n; i++) {
+      const u = 0.04 + (i / n) * 0.93
+      const h = 0.2 + 0.24 * girth(u) / 0.34
+      plain(horn([0, girth(u) * 0.9, 0.12], [0, girth(u) + h, -0.3], 0.085, [0, 0.06, 0.06], 5, 4), i % 2 ? '#ff7a12' : GOLD, 0.7, -long * (1 - u), 0.2)
+    }
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * TAU
+      plain(horn([0, 0, 0], [Math.cos(a) * 0.34, Math.sin(a) * 0.34, -0.95], 0.07, [Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0], 5, 5), i % 2 ? '#ff5a0a' : GOLD, 0.8, -long + 0.1, 0.3)
+    }
+    /* head: z runs out along the snout */
+    const H = 0.02
+    plain(blobPart(0, 0.06, 0.16, 0.37, 0.33, 0.42), RED, 0.08, H)
+    plain(blobPart(0, 0.1, 0.62, 0.24, 0.16, 0.4), RED, 0.08, H)
+    plain(blobPart(0, 0.02, 0.66, 0.255, 0.09, 0.38), GOLD, 0.3, H)
+    plain(blobPart(0, 0.22, 0.94, 0.16, 0.09, 0.12), GOLD, 0.3, H)
+    plain(blobPart(0, -0.13, 0.5, 0.2, 0.075, 0.4), RED, 0.08, H, 0, 1)
+    plain(blobPart(0, -0.09, 0.5, 0.15, 0.06, 0.36), '#ff8a1c', 1.2, H, 0, 1)
+    for (const k of [-1, 1]) {
+      plain(blobPart(k * 0.1, 0.25, 0.99, 0.045, 0.035, 0.045), '#3a0503', 0, H)
+      plain(blobPart(k * 0.24, 0.24, 0.38, 0.1, 0.105, 0.1), '#fff3c0', 1.5, H)
+      plain(blobPart(k * 0.285, 0.245, 0.45, 0.045, 0.06, 0.045), '#1a0402', 0, H)
+      plain(horn([k * 0.3, 0.28, 0.5], [k * 0.34, 0.5, 0.08], 0.08, [k * 0.04, 0.1, 0.04]), GOLD, 0.5, H)
+      /* antlers */
+      plain(horn([k * 0.15, 0.3, 0.1], [k * 0.42, 1.02, -0.5], 0.06, [k * 0.1, -0.02, -0.16]), GOLD, 0.45, H)
+      plain(horn([k * 0.26, 0.56, -0.16], [k * 0.56, 0.8, 0.02], 0.04, [0, -0.04, 0.03]), GOLD, 0.45, H)
+      for (let i = 0; i < 4; i++) {
+        plain(horn([k * (0.05 + i * 0.05), -0.02, 0.98 - i * 0.15], [k * (0.055 + i * 0.05), -0.14 - (i ? 0 : 0.05), 1 - i * 0.15], 0.026, [0, 0, 0], 5, 3), '#fffbe8', 0.3, H)
+        plain(horn([k * (0.05 + i * 0.04), -0.1, 0.84 - i * 0.14], [k * (0.055 + i * 0.045), 0, 0.86 - i * 0.14], 0.022, [0, 0, 0], 5, 3), '#fffbe8', 0.3, H, 0, 1)
+      }
+      /* whiskers that float behind, and the mane round the neck */
+      plain(horn([k * 0.16, 0.14, 0.94], [k * 1.2, 0.34, -0.9], 0.03, [k * 0.5, 0.26, 0.5], 5, 12), GOLD, 1, H, 0.5)
+      plain(horn([k * 0.12, -0.14, 0.74], [k * 0.34, -0.72, 0.3], 0.03, [0, -0.05, 0.2], 5, 8), GOLD, 1, H, 0.4, 1)
+      for (let i = 0; i < 9; i++) {
+        const a = STANCE - k * (0.25 + i * 0.3)
+        plain(horn([Math.cos(a) * 0.28, Math.sin(a) * 0.26, 0.04], [Math.cos(a) * (0.72 + (i % 2) * 0.16), Math.sin(a) * (0.7 + (i % 2) * 0.16), -0.62], 0.085, [Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.06], 5, 5), i % 2 ? '#ff4a08' : GOLD, 0.85, H, 0.16)
+      }
+    }
+    return out
+  },
+
+  /* the old king of the river, made of its water: a crocodile as long as a boat */
+  croc() {
+    const SKIN = '#07604a'
+    const [tail, neck] = [-5.2, 2.5]
+    const size = (s) => s < -0.6 ? [0.07 + 0.8 * Math.pow(smooth(tail, -0.6, s), 1.35), 0.12 + 0.44 * Math.pow(smooth(tail, -0.6, s), 1.2)] : [0.87 - 0.3 * smooth(0.6, neck, s), 0.56 - 0.16 * smooth(0.6, neck, s)]
+    const out = [spineSkin(tail, neck, pick(64, 44, 30), pick(20, 16, 12), (s, a) => {
+      const [w, h] = size(s)
+      const [c, n] = [Math.cos(a), Math.sin(a)]
+      const top = n > 0
+      return { at: [Math.sign(c) * Math.pow(Math.abs(c), 0.8) * w, (top ? Math.pow(n, 0.75) * 0.5 : n) * h - 0.5 * h, 0], tone: top ? SKIN : '#8fe0c0', glow: top ? 0.05 : 0.25 }
+    })]
+    out[0].attributes.uv.array.forEach((_, i, l) => { if (i % 2 === 0) l[i] *= 30 })
+    const add = (g, color, glow, s, jaw = 0, sway = 0) => out.push(part(g, color, glow, [s, jaw, sway, 0]))
+    /* rows of plates along the back that meet in one crest on the tail */
+    for (let i = 0, n = pick(24, 18, 14); i < n; i++) {
+      const s = lerp(tail + 0.15, neck - 0.3, i / (n - 1))
+      const [w] = size(s)
+      const rows = s < -2.2 ? [0] : [-0.62, -0.24, 0.24, 0.62]
+      for (const k of rows) add(horn([k * w, -0.04 - Math.abs(k) * 0.08, 0.1], [k * w * 1.06, s < -2.2 ? 0.34 : 0.13, -0.16], 0.1, [0, 0.03, 0], 5, 3), '#35c79a', 0.35, s)
+    }
+    const H = neck
+    /* the long flat skull and the jaw below it */
+    add(blobPart(0, -0.1, 0.25, 0.56, 0.24, 0.6), SKIN, 0.05, H)
+    add(blobPart(0, -0.1, 1.15, 0.36, 0.13, 1.05), SKIN, 0.05, H)
+    add(blobPart(0, -0.02, 2.05, 0.25, 0.14, 0.22), SKIN, 0.05, H)
+    add(blobPart(0, -0.34, 0.95, 0.38, 0.13, 1.15), SKIN, 0.05, H, 1)
+    add(blobPart(0, -0.27, 0.95, 0.29, 0.1, 1.05), '#ff9a8a', 0.5, H, 1)
+    for (const k of [-1, 1]) {
+      add(blobPart(k * 0.3, 0.13, 0.36, 0.15, 0.15, 0.19), SKIN, 0.05, H)
+      add(blobPart(k * 0.345, 0.17, 0.43, 0.085, 0.085, 0.1), '#fff27a', 1.6, H)
+      add(blobPart(k * 0.385, 0.18, 0.48, 0.03, 0.07, 0.04), '#04110d', 0, H)
+      add(blobPart(k * 0.09, 0.1, 2.12, 0.05, 0.04, 0.06), '#032a20', 0, H)
+      for (let i = 0; i < 10; i++) {
+        const z = 0.45 + i * 0.175
+        const w = 0.36 - 0.1 * smooth(0.4, 2, z)
+        const big = i === 4 || i === 9 ? 1.5 : 1
+        add(horn([k * w, -0.13, z], [k * (w + 0.02), -0.3 * big, z + 0.02], 0.045 * big, [0, 0, 0], 5, 3), '#ffffff', 0.5, H)
+        add(horn([k * (w - 0.02), -0.27, z + 0.08], [k * (w + 0.02), -0.27 + 0.18 * big, z + 0.1], 0.042, [0, 0, 0], 5, 3), '#ffffff', 0.5, H, 1)
+      }
+      for (const s of [1.5, -0.7]) {
+        add(blobPart(k * 0.95, -0.5, 0, 0.42, 0.17, 0.24), SKIN, 0.05, s, 0, 0.12)
+        add(blobPart(k * 1.35, -0.62, -0.28, 0.16, 0.12, 0.42), SKIN, 0.05, s, 0, 0.2)
+        for (let i = -1; i < 2; i++) add(horn([k * 1.35 + i * 0.09, -0.64, -0.6], [k * 1.42 + i * 0.2, -0.7, -0.96], 0.05, [0, 0, 0], 5, 3), '#e8fff6', 0.4, s, 0, 0.24)
+      }
+    }
+    return out
+  },
+
+  /* the wings of the sun: three rows of feathers on each side, long ones at the tip */
+  wings() {
+    const out = []
+    const arm = (q) => [0.25 + q * 2.55 - 0.28 * q * q, 0.2 + Math.sin(q * 2.5) * 0.62, 0]
+    const rows = [
+      [pick(15, 12, 9), 0, 1, (q) => 1.5 + 1.75 * smooth(0.35, 0.95, q), 0.3, '#ff9312', '#fff2b0', 0.0],
+      [pick(15, 12, 9), 0.02, 0.97, (q) => 1 + 0.65 * smooth(0.3, 0.95, q), 0.27, '#ffbe3a', '#fff8d8', 0.05],
+      [pick(14, 11, 8), 0.03, 0.95, (q) => 0.55 + 0.25 * q, 0.24, '#fff0b8', '#ffffff', 0.1],
+    ]
+    for (const k of [-1, 1]) {
+      for (const [n, a, b, len, wide, root, tip, lift] of rows) for (let i = 0; i < n; i++) {
+        const q = lerp(a, b, i / (n - 1))
+        const [x, y] = arm(q)
+        /* they hang straight down at the body and point outwards at the tip */
+        const turnBy = lerp(-1.66, 0.22, Math.pow(q, 1.5))
+        const [dx, dy] = [Math.cos(turnBy), Math.sin(turnBy)]
+        const L = len(q)
+        out.push(gridPart(4, pick(9, 7, 5), (u, v) => {
+          const across = (u - 0.5) * 2 * wide * Math.pow(Math.sin(Math.min(1, v * 1.15 + 0.12) * Math.PI * 0.86), 0.55) * (1 - 0.35 * v)
+          const along = v * L
+          return { at: [k * (x + dx * along - dy * across), y + dy * along + dx * across, lift * 1.4 + 0.07 * (1 - Math.abs(u - 0.5) * 2) - 0.16 * v * v + i * 0.006],
+            tone: v > 0.62 ? tip : root, glow: 0.25 + 0.5 * v, key: [k, q, v, 0] }
+        }))
+      }
+      out.push(gridPart(pick(20, 14, 10), 8, (u, v) => {
+        const [x, y] = arm(u)
+        const a = v * TAU
+        const r = 0.17 * (1 - 0.55 * u)
+        return { at: [k * x, y + Math.cos(a) * r, 0.08 + Math.sin(a) * r], tone: '#fff4cc', glow: 0.4, key: [k, u, 0, 0] }
+      }))
+    }
+    for (const g of out) g.attributes.uv.array.forEach((_, i, l) => { if (i % 2) l[i] += 2 })
+    return out
+  },
+
+  /* the perfect cone of Mayon with its crater under the board, and stones that circle it */
+  volcano() {
+    const r = seeded(77)
+    const out = [gridPart(pick(72, 54, 36), pick(26, 18, 12), (u, v) => {
+      const a = u * TAU
+      const d = 1 - v
+      const ridge = (Math.sin(a * 9) * 0.5 + Math.sin(a * 17 + 1) * 0.3 + Math.sin(a * 5 + 2) * 0.4) * d * 0.16
+      const rad = 0.78 + Math.pow(d, 1.75) * 3.7 + ridge
+      return { at: [Math.cos(a) * rad, -0.05 - d * 4.3, Math.sin(a) * rad], tone: v > 0.8 ? '#8a7466' : v > 0.35 ? '#4d4540' : '#3e5a30', glow: 0, key: [0, v, 0, 0] }
+    })]
+    out[0].attributes.uv.array.forEach((_, i, l) => { l[i] += i % 2 ? 4 : 0 })
+    for (let i = 0, n = pick(18, 14, 10); i < n; i++) {
+      const g = new THREE.IcosahedronGeometry(0.16 + r() * 0.3, 1)
+      const p = g.attributes.position
+      for (let j = 0; j < p.count; j++) {
+        const k = 0.8 + 0.35 * Math.abs(Math.sin(p.getX(j) * 19 + p.getY(j) * 23 + p.getZ(j) * 13 + i))
+        p.setXYZ(j, p.getX(j) * k, p.getY(j) * k, p.getZ(j) * k)
+      }
+      g.computeVertexNormals()
+      out.push(part(g, '#4a352a', 0.6, [1, r() * TAU, 2 + r() * 1.5, r() * 4.2 - 1.4]))
+    }
+    return out
+  },
+
+  /* a parol: the star lantern of a Filipino Christmas, panes of shell and running lights */
+  parol() {
+    const out = []
+    const [R, I, D] = [2.35, 0.95, 0.62]
+    const corner = (i, k = 1) => { const a = STANCE + (i * Math.PI) / 5; const q = (i % 2 ? I : R) * k; return [Math.cos(a) * q, Math.sin(a) * q] }
+    for (const face of [1, -1]) for (let i = 0; i < 10; i++) {
+      const [A, B] = [corner(i), corner(i + 1)]
+      const m = pick(6, 5, 4)
+      const g = gridPart(m, m, (u, v) => {
+        /* from the raised middle out to the edge between two corners */
+        const [x, y] = [lerp(A[0], B[0], u) * v, lerp(A[1], B[1], u) * v]
+        return { at: [x, y, face * D * (1 - v)], tone: '#ffffff', glow: 1, key: [0, 0, 0, 0] }
+      })
+      g.attributes.uv.array.forEach((_, j, l) => { l[j] = j % 2 ? l[j] + 6 : l[j] + i * 2 })
+      out.push(g)
+    }
+    const bulb = (x, y, z, r, color, n) => out.push(part(blobPart(x, y, z, r, r, r, 0.6), color, 1.6, [2, n, 0, 0]))
+    const LIGHTS = ['#ff3b30', '#ffd21c', '#2fd35a', '#2fa8ff', '#ff5cc0']
+    for (let i = 0; i < 10; i++) for (let j = 0, n = pick(6, 5, 4); j < n; j++) {
+      const [A, B] = [corner(i), corner(i + 1)]
+      bulb(lerp(A[0], B[0], j / n), lerp(A[1], B[1], j / n), 0, 0.075, LIGHTS[(i + j) % 5], i * n + j)
+    }
+    out.push(part(new THREE.TorusGeometry(2.62, 0.07, 8, pick(90, 64, 44)), '#ffcf3a', 0.9))
+    for (let i = 0, n = pick(40, 30, 20); i < n; i++) { const a = (i / n) * TAU; bulb(Math.cos(a) * 2.62, Math.sin(a) * 2.62, 0.05, 0.085, LIGHTS[i % 5], i) }
+    /* paper tassels at the two lower points */
+    for (const i of [4, 6]) for (let j = 0, n = pick(11, 9, 7); j < n; j++) {
+      const a = (j / n) * TAU
+      const [x, y] = corner(i)
+      out.push(part(horn([x, y, 0], [x + Math.cos(a) * 0.3, y - 1.5, Math.sin(a) * 0.3], 0.055, [Math.cos(a) * 0.18, 0.1, Math.sin(a) * 0.18], 4, 6), LIGHTS[j % 5], 0.8, [1, 0, y, 0]))
+    }
+    return out
+  },
+
+  /* a flower of glass, three rings of petals deep */
+  bloom() {
+    const out = []
+    for (const [ring, n, len, wide, tint] of [[0, 9, 3.5, 1.02, '#ff4fb4'], [1, 8, 2.8, 0.9, '#8a6bff'], [2, 6, 2.1, 0.74, '#3fe6d0']]) for (let i = 0; i < n; i++) {
+      const a = ((i + ring * 0.5) / n) * TAU
+      const g = gridPart(pick(8, 6, 4), pick(16, 12, 8), (u, v) => {
+        const k = (u - 0.5) * 2
+        const w = wide * Math.pow(Math.sin(Math.pow(v, 0.8) * Math.PI * 0.94 + 0.12), 0.8)
+        return { at: [k * w, v * len, 0.3 * k * k * w], tone: tint, glow: 0.3 + 0.7 * v, key: [a, ring, v, 0.5 - ring * 0.14] }
+      })
+      g.attributes.uv.array.forEach((_, j, l) => { if (j % 2) l[j] += 8 })
+      out.push(g)
+    }
+    for (let i = 0, n = pick(16, 12, 8); i < n; i++) {
+      const a = (i / n) * TAU
+      out.push(part(horn([0, 0, 0], [0, 1.25, 0.45], 0.025, [0, 0.2, -0.1], 5, 5), '#ffe680', 1, [a, 2, 0.4, 0.2]), part(blobPart(0, 1.27, 0.46, 0.07, 0.07, 0.07, 0.6), '#fff7c8', 1.6, [a, 2, 0.4, 0.2]))
+    }
+    return out
+  },
+}
+const SCULPTED_FINALE = {}
+const sculpture = (kind) => (SCULPTED_FINALE[kind] ||= (() => {
+  const g = mergeGeometries(SCULPTURES[kind]())
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 20)
+  return g
+})())
+
+/* the body of an animal as a ghost: the same points as the real one, four places for it */
+const GHOSTS = {}
+function ghostBody(rig) {
+  return (GHOSTS[rig.def.id] ||= rig.root.children.filter((m) => m.isSkinnedMesh).map((m) => {
+    const g = new THREE.InstancedBufferGeometry()
+    for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(k, m.geometry.attributes[k])
+    g.setIndex(m.geometry.index)
+    g.setAttribute('aTwin', TWINS)
+    return g
+  }))
+}
+const TWINS = new THREE.InstancedBufferAttribute(new Float32Array([0, 1, 2, 3]), 1)
+
+class Finale {
+  constructor(scene, rig) {
+    const look = () => ({ uA: { value: 0 }, uT: { value: 0 }, uP: { value: 0 }, uKind: { value: 0 }, uC: { value: new THREE.Color() }, uD: { value: new THREE.Color() } })
+    const head = `uniform float uA, uT, uP; uniform int uKind; uniform vec3 uC, uD; varying vec2 vU; ${NOISE_GLSL}
+      float cloud(vec3 p){ return n31(p)*.56 + n31(p*2.13+7.)*.29${LEVEL > 1 ? '*1.5' : ' + n31(p*4.4+3.)*.15'}; }`
+    this.tube = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, pick(48, 36, 24), pick(22, 14, 10), true), new THREE.ShaderMaterial({
+      ...WALL,
+      uniforms: { ...look(), uR: { value: new THREE.Vector2(1, 1) } },
+      vertexShader: `uniform vec2 uR; uniform float uT, uP; uniform int uKind; varying vec2 vU; varying float vF;
+        void main(){ vU = uv; vec3 p = position; float v = uv.y, a = uv.x*6.2832;
+        float r = mix(uR.x, uR.y, v) * (1. + .07*sin(a*3.+v*7.-uT*9.) + .05*sin(a*5.-v*11.+uT*13.));
+        if (uKind == 1) r *= .72 + .4*sin(v*3.0+.3);
+        if (uKind == 2) r *= 1. + .12*sin(v*9.-uT*11.);
+        p.xz *= r; vec4 m = modelViewMatrix*vec4(p, 1.);
+        vF = dot(normalize(normalMatrix*normal), normalize(m.xyz)); gl_Position = projectionMatrix*m; }`,
+      fragmentShader: `${head} varying float vF;
+        void main(){ float v = vU.y, a = vU.x*6.2832; vec3 col = vec3(0.); float o = 0., light = 0.;
+        float ends = uKind == 2 ? smoothstep(0., .16, v)*smoothstep(1., .6, v) : smoothstep(0., .4, v)*smoothstep(1., .52, v);
+        float near = gl_FrontFacing ? (uKind == 1 ? .46 : uKind == 2 ? .2 : .32) : 1.;
+        if (uKind == 0) {
+          /* a handful of bolts that jump to a new path many times a second, each with a fork */
+          float beat = floor(uT*17.);
+          for (int i = 0; i < 5; i++) {
+            float k = float(i), seed = k*13.7 + floor((uT*17.+k*3.1)/2.)*5.3;
+            float path = k/5. + (n31(vec3(v*5., seed, 1.))-.5)*.34 + (n31(vec3(v*19., seed, 4.))-.5)*.1;
+            float d = abs(fract(vU.x-path+.5)-.5), fork = abs(fract(vU.x-path-(v-.35)*.16*step(.35, v)+.5)-.5);
+            float on = step(.3, h31(vec3(k, beat, 2.)));
+            light += on*(.0022/(d+.0016) + .0011/(fork+.002)*step(.35, v));
+          }
+          light = min(light, 2.4); col = mix(uC, uD, smoothstep(.35, 1.1, light))*light; col += uC*.16*smoothstep(.5, .85, cloud(vec3(cos(a)*2.4, sin(a)*2.4, v*5.+uT*7.)))*smoothstep(.1, .5, v)*smoothstep(1., .7, v); o = 0.;
+          col *= smoothstep(0., .2, v)*smoothstep(1., .75, v);
+        } else if (uKind == 1) {
+          /* flames torn upwards and round; hottest at the root */
+          float b = a + v*2.6 - uT*6.5; float n = cloud(vec3(cos(b)*1.7, v*3.4 - uT*4.2, sin(b)*1.7));
+          float arms = .5+.5*sin(a*2. + v*5.5 - uT*9.);
+          float heat = smoothstep(.0, .24, v)*(n*1.55 - v*.62 - .3 - .3*arms);
+          float k = smoothstep(.02, .3, heat);
+          col = mix(uC*.8, uD, smoothstep(.1, .42, heat)); col += vec3(1., .9, .7)*smoothstep(.4, .62, heat)*.35; col *= k*.85; o = k*.45;
+        } else if (uKind == 2) {
+          /* a rolling tunnel of river water: dark glass, bright crests, white foam torn off its edges */
+          float b = a - uT*5.2 + v*3.2; vec3 q = vec3(cos(b)*2.2, v*3.2 + uT*2.6, sin(b)*2.2);
+          float n = cloud(q), crest = pow(1.-abs(2.*cloud(q*vec3(1.6, .8, 1.6)+5.)-1.), 5.);
+          float foam = smoothstep(.52, .72, n + .3*smoothstep(.62, 1., v) + .22*smoothstep(.3, 0., v)) ;
+          o = ends*mix(.44 + .22*n, .92, foam*.8); col = mix(uC*(.7+1.1*n), vec3(.16,.52,.47), crest*.7); col = mix(col, uD*(.78+.25*n), foam*.85); col *= o;
+        } else {
+          /* long torn veils that run round */
+          float b = a - uT*4.4 + v*2.2; float n = cloud(vec3(cos(b)*1.5, v*4.6 - uT*1.2, sin(b)*1.5)), s = cloud(vec3(cos(b)*.9, v*13., sin(b)*.9)+9.);
+          float k = smoothstep(.44, .74, n*.62 + s*.44); o = ends*k*.72; col = mix(uC, uD, smoothstep(.42, .72, s))*o*(.75+.45*n);
+        }
+        /* seen edge-on the wall would end in a hard line */
+        float amount = uA*near*(uKind == 2 ? 1. : smoothstep(.02, .5, abs(vF))); if (max(o, max(col.r, max(col.g, col.b)))*amount < .012) discard;
+        gl_FragColor = vec4(col, o)*amount;
+        #include <colorspace_fragment>
+        }`,
+    }))
+    this.disc = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+      ...WALL,
+      uniforms: look(),
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv*2.-1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+      fragmentShader: `${head}
+        void main(){ float r = length(vU), a = atan(vU.y, vU.x); if (r > 1.) discard; vec3 col = vec3(0.); float o = 0.;
+        float n = cloud(vec3(cos(a)*2.2, sin(a)*2.2, r*3.-uT*1.5));
+        if (uKind == 0) {
+          /* three claws tear through the air from the upper right, and three cross them from the left */
+          vec3 k = vec3(0.);
+          for (int i = 0; i < 2; i++) {
+            float way = i == 0 ? 1. : -1.; vec2 q = vec2(vU.x*way*.72 + vU.y*.69, vU.x*way*-.69 + vU.y*.72); q.x += q.y*q.y*.32;
+            float t = clamp((uP-.6-float(i)*.07)*9., 0., 1.), old = clamp((uP-.72-float(i)*.06)*5., 0., 1.);
+            float run = smoothstep(.95, .8, abs(q.y))*step(.9-1.85*t, q.y); float lane = (q.x+.27)/.27, c = abs(fract(lane)-.5)*.27; float on = step(0., lane)*step(lane, 3.)*run*(1.-old);
+            float w = .045*(1.-pow(abs(q.y), 2.))+.001; k.x = max(k.x, on*smoothstep(w, w*.25, c)); k.y = max(k.y, on*exp(-c*c*420.));
+          }
+          col = uD*k.x*1.5 + uC*k.y*.9; o = k.x*.35;
+        } else if (uKind == 1) {
+          /* the sun breaks open behind the wings */
+          float ray = .5+.5*cos(a*8. + uT*.25), three = .6+.4*cos(a*24.+uT*.75), fine = n31(vec3(cos(a)*7., sin(a)*7., uT*.9));
+          float k = (pow(ray, 3.5)*three*1.05 + fine*.3)*pow(1.-r, 1.5)*smoothstep(.03, .16, r) + .5*exp(-r*r*22.); col = mix(uC, uD, smoothstep(.15, .7, k))*k*1.05; o = k*.1;
+        } else if (uKind == 2) {
+          /* two comets chasing each other round a ring */
+          float t = fract((a/6.2832)*2. + uT*3.1), ring = exp(-pow((r-.82)/(.025+.075*t), 2.)), k = pow(t, 2.6)*ring;
+          k += .35*pow(t, 6.)*exp(-pow((r-.82)/.16, 2.)); col = mix(uC, uD, smoothstep(.35, .95, k))*k*(.9+.5*n)*1.25; o = k*.22;
+        } else {
+          float b = a*3. - uT*6. + r*7.; float d = cloud(vec3(cos(a - uT*3.+r*2.)*3., sin(a - uT*3.+r*2.)*3., r*4.-uT));
+          float k = smoothstep(.38, .7, d)*smoothstep(.3, .58, r)*smoothstep(1., .74, r); o = k*.72; col = mix(uC, uD, smoothstep(.5, .78, d)+.08*sin(b))*o;
+        }
+        if (max(o, max(col.r, max(col.g, col.b)))*uA < .01) discard;
+        gl_FragColor = vec4(col, o)*uA;
+        #include <colorspace_fragment>
+        }`,
+    }))
+    /* ---- the sculptures ---- */
+    const solid = new THREE.ShaderMaterial({
+      ...WALL,
+      depthWrite: true,
+      uniforms: { ...look(), uOpen: { value: new THREE.Vector4() } },
+      vertexShader: `attribute vec4 tone, key; uniform float uT, uP; uniform int uKind; uniform vec4 uOpen;
+        varying vec4 vTone; varying vec3 vN, vV, vQ; varying vec2 vU; varying float vK;
+        mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+        /* the line a dragon or a crocodile follows */
+        vec3 path(float s){
+          if (uKind == 0) { float a = s*.6, r = 2.35 + .22*sin(s*.83); return vec3(sin(a)*r, -2.3 + s*.155 + .15*sin(s*1.5-uT*5.), cos(a)*r); }
+          float t = min(s+.4, 0.); return vec3(sin(s*.95+uT*5.5)*(.03+.045*t*t), -.035*s*s + .1*sin(s*.8+uT*5.5)*step(s, 0.), -s); }
+        void main(){ vec3 p = position, n = normal; vU = uv; vTone = tone; vK = key.x; vQ = position;
+        if (uKind <= 1) {
+          float s = key.x + uOpen.x;
+          /* the lower jaw turns about its hinge */
+          if (key.y > .5) { float a = uOpen.y; vec2 h = uKind == 0 ? vec2(-.08, .14) : vec2(-.24, 0.); p.yz = rot(-a)*(p.yz-h)+h; n.yz = rot(-a)*n.yz; }
+          p.x += key.z*sin(uT*9. + key.x*2.5 + p.z*3.)*min(1., abs(p.z)*1.4); p.y += key.z*.6*sin(uT*7. + key.x*2. + p.z*2.5);
+          vec3 c = path(s), T = normalize(path(s+.06) - path(s-.06));
+          vec3 U = uKind == 0 ? normalize(vec3(c.x, 0., c.z))*.5 + vec3(0., .85, 0.) : vec3(0., 1., 0.);
+          U = normalize(U - T*dot(U, T)); vec3 S = cross(T, U);
+          p = c + S*p.x + U*p.y + T*p.z; n = S*n.x + U*n.y + T*n.z;
+        } else if (uKind == 2) {
+          /* beat: the tip follows the shoulder; closed, they wrap round in front */
+          float k = key.x, far = length(vec2(p.x, p.y))/5.; float a = k*(uOpen.y*(.35+.65*far) - .2*far*far); p.xy = rot(a)*p.xy; n.xy = rot(a)*n.xy;
+          float shut = 1.-uOpen.x; p.x *= mix(1., .62, shut); float b = k*(shut*1.5 + .12*far); p.xz = rot(b)*p.xz; n.xz = rot(b)*n.xz;
+          p.z += .05*sin(uT*17.+key.y*9.)*key.z*far;
+        } else if (uKind == 3) {
+          if (key.x > .5) { float a = key.y + uT*2.3, t = uT*3. + key.y*5.; p.xy = rot(t)*p.xy; n.xy = rot(t)*n.xy; p.yz = rot(t*.7)*p.yz; n.yz = rot(t*.7)*n.yz; float r = key.z*(.3+.7*uOpen.x); p += vec3(cos(a)*r, key.w + .2*sin(uT*3.+key.y*3.) - (1.-uOpen.x)*3., sin(a)*r); }
+          else p.y = mix(-4.4, p.y, uOpen.x);
+        } else if (uKind == 4) {
+          p.xy = rot(uOpen.x)*p.xy; n.xy = rot(uOpen.x)*n.xy;
+          if (key.x > .5 && key.x < 1.5) { p.x += .16*sin(uT*6. + position.y*2.5)*max(0., key.z - position.y); }
+        } else {
+          /* a petal leans out from its root, further towards the tip */
+          float o = clamp(uOpen.x*1.5 - .22*(2.-key.y), 0., 1.); o = o*o*(3.-2.*o);
+          float lean = mix(-.1, 1.2 - key.y*.36, o), v = key.z; float a = lean*(.55+.6*v) - .55*(1.-o)*v;
+          p = vec3(p.x, p.y*cos(a) - p.z*sin(a), p.y*sin(a) + p.z*cos(a) + key.w*(.55+.45*o)); n = vec3(n.x, n.y*cos(a) - n.z*sin(a), n.y*sin(a) + n.z*cos(a));
+          float t = key.x + uT*(.5 - .22*key.y)*(mod(key.y, 2.) < .5 ? 1. : -1.); p.xz = rot(t)*p.xz; n.xz = rot(t)*n.xz;
+        }
+        vec4 m = modelViewMatrix*vec4(p, 1.); vV = normalize(-m.xyz); vN = normalMatrix*n; gl_Position = projectionMatrix*m; }`,
+      fragmentShader: `${head} varying vec4 vTone; varying vec3 vN, vV, vQ; varying float vK;
+        vec3 wheel(float h){ return .5+.5*cos(6.2832*(h+vec3(0., .33, .67))); }
+        void main(){ vec3 N = normalize(vN), V = normalize(vV); if (dot(N, V) < 0.) N = -N;
+        float face = max(dot(N, V), 0.), rim = pow(1.-face, 2.6); vec3 L = normalize((viewMatrix*vec4(.35, .8, .45, 0.)).xyz);
+        float lit = .42 + .62*max(dot(N, L), 0.), shine = pow(max(dot(reflect(-L, N), V), 0.), 28.);
+        vec3 t = vTone.rgb, col; float o = 1., glow = vTone.a; bool scales = vU.x > -.5;
+        if (uKind == 0) {
+          if (scales) { vec2 q = vec2(vU.x, vU.y*12.); q.y += .5*mod(floor(q.x), 2.); vec2 f = fract(q)-vec2(.0, .5); float e = smoothstep(.95, .62, length(f*vec2(1., 1.25))); t = mix(t*.3, t*1.25, e); t += vec3(1., .62, .16)*smoothstep(.6, .9, length(f*vec2(1., 1.25)))*e*.8; }
+          col = t*(lit + glow*1.1) + vec3(1., .78, .4)*shine*.7 + vec3(1., .42, .08)*rim*.85; col *= 1. + .2*sin(vK*2.2+uT*9.)*glow;
+        } else if (uKind == 1) {
+          /* water that holds a shape: dark inside, bright where it is seen edge-on, light playing over it */
+          float w = cloud(vQ*vec3(1.6, 1.6, 1.1) + vec3(0., 0., vK*1.1 - uT*1.6)); float vein = pow(1.-abs(2.*cloud(vQ*2.1+vec3(vK*1.9, uT*.9, 0.))-1.), 6.);
+          col = t*(lit*1.25 + glow*1.1 + w*.5) + vec3(.35, 1., .78)*(vein*.2*step(glow, .3) + rim*.42) + uD*shine*.9; if (scales) col *= .82+.3*smoothstep(.1, .5, abs(fract(vU.x)-.5)); o = clamp(.84 + rim*.2 + glow, 0., 1.);
+        } else if (uKind == 2) {
+          float q = abs(vU.x-.5)*2., v = vU.y-2., vane = .82+.18*sin((v*46.+q*13.)*3.); col = t*(lit*.72+glow*.95)*vane + vec3(1., .86, .5)*smoothstep(.1, .0, q)*.28 + vec3(1., .7, .22)*(rim*.35 + .6*smoothstep(.75, 1., q)*.5);
+          /* light runs out along the feathers */
+          col += vec3(1., .9, .55)*pow(.5+.5*sin(v*3.2 - uT*9.), 8.)*.5; o = .96;
+        } else if (uKind == 3) {
+          if (vK > .5) { float c = pow(1.-abs(2.*cloud(vQ*5.5+vK*3.)-1.), 9.); col = t*lit*1.5 + mix(vec3(1., .12, .0), vec3(1., .55, .1), c)*c*1.5; }
+          else { float v = vU.y-4., a = vU.x*6.2832; float n = cloud(vQ*1.4);
+            /* glowing rivers find their way down from the crater */
+            float path = vU.x*11. + (n31(vec3(vU.x*30., v*6., 1.))-.5)*1.1*(1.-v); float river = smoothstep(.22, .03, abs(fract(path)-.5)*(1.1-.55*v))*step(.3, h31(vec3(floor(path), 2., 5.)))*smoothstep(1.02-uP*2.4, 1.2-uP*2.4, v);
+            float hot = n31(vec3(path*2., v*9.+uT*2.4, 3.)); col = t*lit*(.65+.75*n); col = mix(col, mix(vec3(.95, .12, .0), vec3(1., .78, .25), hot*hot*1.2)*1.25, clamp(river, 0., 1.)); col += vec3(1., .45, .08)*smoothstep(.9, 1., v)*1.1; o = smoothstep(0., .16, v); }
+        } else if (uKind == 4) {
+          if (scales) { float i = floor(vU.x/2.), u = vU.x-i*2., v = vU.y-6.; float band = floor(v*5.); float e = mod(band + i - floor(uT*4.), 4.);
+            /* panes of shell in lead, a colour for each band that runs outwards */
+            vec3 c = e < 1. ? vec3(.95, .05, .07) : e < 2. ? vec3(1., .72, .05) : e < 3. ? vec3(.04, .62, .2) : vec3(.05, .3, .95); float lead = smoothstep(.0, .07, abs(fract(v*5.)-.0))*smoothstep(1., .93, fract(v*5.))*smoothstep(.0, .05, abs(fract(u*(1.+band))-.0))*smoothstep(1., .95, fract(u*(1.+band)));
+            float lamp = .7+.55*exp(-pow((v-fract(uT*.9)*1.3)*4., 2.)); col = mix(vec3(1., .74, .26), c*(.72+.4*cloud(vQ*4.)*1.4), lead)*lamp*(.66+.42*lit) + shine*.5 + vec3(1., .9, .6)*exp(-v*v*22.)*.8; }
+          else { float on = vK > 1.5 ? .45+.85*step(.5, fract(vQ.x*3.1+vQ.y*2.3+uT*2.6)) : 1.; col = t*(lit*.6+glow*.62)*on + shine*.5; }
+        } else {
+          float v = clamp(vU.y-8., 0., 1.), u = scales ? abs(vU.x-.5)*2. : 0.; vec3 c = mix(t, t*(.35+1.3*wheel(v*.5 + u*.12 - uT*.25 + face*.4)), scales ? .75 : 0.);
+          float vein = scales ? smoothstep(.06, .0, abs(fract(u*3.+v*1.6)-.5)*.5)*.3 + smoothstep(.07, 0., u)*.5 : 0.;
+          col = c*(lit*.34 + rim*.35 + .08) + vec3(1.)*(shine*.35 + vein*.13) + (c+.12)*smoothstep(.84, 1., u)*.5*smoothstep(0., .25, v); o = scales ? clamp(.5 + rim*.25 + vein*.2, 0., 1.)*(.55+.45*v) : 1.; if (scales) col *= .6+.4*v; else col = t*1.1;
+        }
+        o *= uA; if (o < .02) discard; gl_FragColor = vec4(min(col, vec3(1.7))*uA, o);
+        #include <colorspace_fragment>
+        }`,
+    })
+    this.model = new THREE.Mesh(sculpture('dragon'), solid)
+
+    /* ---- the ghosts ---- */
+    const uniforms = { ...look(), uPin: { value: new THREE.Vector3() }, uShift: { value: new THREE.Vector3() }, uSide: { value: new THREE.Vector3() }, uAhead: { value: new THREE.Vector3() }, uBig: { value: 1 } }
+    const spirit = (colorWrite) => new THREE.ShaderMaterial({
+      ...WALL,
+      side: THREE.FrontSide,
+      colorWrite,
+      depthWrite: !colorWrite,
+      uniforms,
+      vertexShader: `attribute float aTwin; uniform vec3 uPin, uShift, uSide, uAhead; uniform float uBig, uT; varying vec3 vN, vV, vQ; varying float vH, vI;
+        #include <common>
+        #include <skinning_pars_vertex>
+        void main(){
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        vec3 w = (modelMatrix*vec4(transformed, 1.)).xyz - uPin; vH = w.y; vQ = position; vI = aTwin;
+        /* twins fan out on both sides, each a little behind the one before it */
+        float side = mod(aTwin, 2.)*2.-1., row = floor(aTwin*.5)+1.;
+        vec3 at = uBig > 1.5 ? uShift : uSide*side*row*1.95 + uAhead*(.9-row*1.15+.25*sin(uT*5.+aTwin*2.)) + vec3(0., .18*sin(uT*7.+aTwin*1.9) + .25*row, 0.);
+        vec4 m = viewMatrix*vec4(uPin + at + w*uBig, 1.); vV = normalize(-m.xyz); vN = (viewMatrix*vec4(mat3(modelMatrix)*objectNormal, 0.)).xyz; gl_Position = projectionMatrix*m; }`,
+      fragmentShader: `uniform float uA, uT, uP, uBig; uniform vec3 uC, uD; varying vec3 vN, vV, vQ; varying float vH, vI; ${NOISE_GLSL}
+        void main(){ vec3 N = normalize(vN); float face = max(dot(N, normalize(vV)), 0.), rim = pow(1.-face, 1.9);
+        float big = step(1.5, uBig), fade = mix(1., smoothstep(-.3, .22, vH), big)*uA; if (fade < .03) discard;
+        float n = n31(vQ*vec3(5., 3.5, 5.)-vec3(0., uT*2.4, 0.)), wisp = smoothstep(.55, .85, n31(vQ*vec3(9., 2.5, 9.)+vec3(0., -uT*3.2, 4.)));
+        float up = .5+.5*N.y; float k = .1 + .34*up*up + rim*1.15 + wisp*.26 + big*.25*pow(max(dot(N, normalize(vec3(-.5, .6, .6))), 0.), 6.);
+        k *= mix(.75+.45*step(.35, h31(vec3(floor(uT*18.), vI, 1.))), 1., big);
+        vec3 col = mix(uC, uD, clamp(rim*.85+wisp*.35+up*up*.25, 0., 1.))*k*(.8+.4*n); float o = clamp(.26+rim*.4+big*.26, 0., 1.)*mix(.75, 1., big);
+        gl_FragColor = vec4(col, o)*fade;
+        #include <colorspace_fragment>
+        }`,
+    })
+    /* first only its depth, so that nobody sees the far arm through the chest */
+    const [deep, seen] = [spirit(false), spirit(true)]
+    this.ghosts = ghostBody(rig).slice(0, 1).concat(ghostBody(rig).slice(0, 1)).flatMap((g) => [deep, seen].map((mat) => {
+      const m = new THREE.SkinnedMesh(g, mat)
+      m.bind(rig.root.children.find((q) => q.isSkinnedMesh).skeleton, new THREE.Matrix4())
+      m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 30)
+      m.renderOrder = mat === deep ? 2 : 2.5
+      return m
+    }))
+    for (const m of [this.model, this.tube, this.disc, ...this.ghosts]) {
+      m.frustumCulled = m.visible = false
+      m.renderOrder ||= 3
+      scene.add(m)
+    }
+    this.disc.renderOrder = 1.5
+  }
+
+  /* built before it is needed */
+  prepare(id) {
+    const { model } = FINALE[id]
+    if (model) this.model.geometry = sculpture(model)
+  }
+
+  hide() { for (const m of [this.model, this.tube, this.disc, ...this.ghosts]) m.visible = false }
+
+  /* k: strength from 0 to 1, p: how far the trick is */
+  show(rig, k, p, time, camera) {
+    if (k < 0.02) return this.hide()
+    const { tube, disc, model, ghosts } = this
+    const id = rig.def.id
+    const { tube: T, disc: D, model: M, ghost: G } = FINALE[id]
+    const root = rig.root
+    const at = rig.bone.hips.getWorldPosition(WAKE_V)
+    const grow = smooth(0, 1, k)
+    /* on the menu a rider may be drawn smaller than in the race */
+    const unit = root.scale.y
+    const dress = (u, c, d, on = 1) => {
+      u.uC.value.set(c)
+      u.uD.value.set(d)
+      u.uA.value = k * on
+      u.uT.value = time
+      u.uP.value = p
+    }
+    this.hide()
+    if (M) {
+      const u = model.material.uniforms
+      model.visible = true
+      model.geometry = sculpture(M)
+      u.uKind.value = MODEL_KIND[M]
+      dress(u, '#ffffff', M === 'croc' ? '#d8fff2' : '#ffffff')
+      model.scale.setScalar((0.55 + 0.45 * grow) * unit)
+      model.quaternion.copy(root.quaternion)
+      model.position.copy(at)
+      const open = u.uOpen.value
+      if (M === 'dragon') {
+        /* it rises out of the ground, winds round him and roars above */
+        open.set(lerp(1, 23, Math.pow(p, 0.85)), 0.22 + 0.5 * smooth(0.45, 0.62, p), 0, 0)
+      } else if (M === 'croc') {
+        rig.board.getWorldPosition(model.position)
+        open.set(0, 0.08 + 0.72 * Math.pow(Math.abs(Math.sin(p * Math.PI * 2.5)), 1.4), 0, 0)
+      } else if (M === 'wings') {
+        rig.bone.chest.getWorldPosition(model.position)
+        rig.pivot.getWorldQuaternion(model.quaternion)
+        const o = smooth(0.06, 0.34, p)
+        open.set(o, 0.18 + Math.sin(p * TAU * 2.6 - 1.2) * 0.42 * o * (1 - 0.7 * phase(p, 0.5, 0.58, 0.82, 0.92)), 0, 0)
+      } else if (M === 'volcano') {
+        model.position.addScaledVector(WAKE_Y.set(0, 1, 0).applyQuaternion(root.quaternion), (-1.3 - 1.25 * phase(p, 0.28, 0.46, 0.9, 1.3)) * unit)
+        open.set(smooth(0, 0.3, p), 0, 0, 0)
+      } else if (M === 'parol') {
+        /* behind him, as seen from here */
+        model.position.addScaledVector(camera.getWorldDirection(WAKE_Y), 2.3 * unit)
+        model.quaternion.copy(camera.quaternion)
+        model.position.y += 0.35 * unit
+        open.set(-p * 2.6, 0, 0, 0)
+      } else {
+        model.position.addScaledVector(WAKE_Y.set(0, 1, 0).applyQuaternion(root.quaternion), -1.15 * unit)
+        open.set(smooth(0.3, 0.68, p), 0, 0, 0)
+      }
+    }
+    if (G) {
+      const u = ghosts[0].material.uniforms
+      const bodies = ghostBody(rig)
+      const { skeleton } = rig.root.children.find((q) => q.isSkinnedMesh)
+      ghosts.forEach((m, i) => {
+        const g = bodies[i >> 1]
+        m.visible = !!g
+        if (!g) return
+        m.geometry = g
+        m.skeleton = skeleton
+        g.instanceCount = G[3]
+      })
+      dress(u, G[0], G[1], id === 'dash' ? 0.95 : 1)
+      u.uBig.value = G[2] * (G[2] > 1 ? 0.6 + 0.4 * grow : 1)
+      u.uPin.value.copy(at)
+      u.uSide.value.set(1, 0, 0).applyQuaternion(root.quaternion).multiplyScalar((0.3 + 0.7 * grow) * unit)
+      u.uAhead.value.set(0, 0, -1).applyQuaternion(root.quaternion)
+      u.uShift.value.copy(camera.getWorldDirection(WAKE_Y)).multiplyScalar(3.4 * unit)
+      /* it rises out of the mist, its face above the rider's */
+      u.uShift.value.y += lerp(-3.4, id === 'tank' ? -0.25 : -0.4, smooth(0, 0.2, p)) * unit
+    }
+    const flat = (m, [kind, c, d], list, on) => {
+      m.material.uniforms.uKind.value = list[kind]
+      dress(m.material.uniforms, c, d, on)
+      m.visible = on > 0.02
+    }
+    if (T) {
+      const [, , , r0, r1, long, lie, off] = T
+      flat(tube, T, TUBE_KIND, id === 'tamaraw' ? phase(p, 0.26, 0.4, 0.9, 1.2) : id === 'croc' ? 0.8 * (1 - smooth(0.1, 0.32, p)) : 1)
+      tube.material.uniforms.uR.value.set(r0 * (0.6 + 0.4 * grow), r1 * (0.6 + 0.4 * grow))
+      tube.scale.set(unit, long * (0.5 + 0.5 * grow) * unit, unit)
+      /* upright, or lying along the trail with its far end ahead */
+      tube.quaternion.copy(root.quaternion).multiply(TMP_Q.setFromAxisAngle(WAKE_X, lie ? -STANCE : 0))
+      tube.position.set(0, lie ? 0 : off * unit, 0).applyQuaternion(tube.quaternion).add(at)
+      if (lie) tube.position.addScaledVector(WAKE_Y.set(0, 1, 0).applyQuaternion(root.quaternion), off * unit)
+    }
+    if (!D) return
+    const how = D[4]
+    flat(disc, D, DISC_KIND, how !== 'camera' || id === 'eagle' ? 1 : phase(p, 0.58, 0.62, 0.92, 1))
+    disc.scale.setScalar(D[3] * (0.45 + 0.55 * grow) * unit)
+    if (how === 'camera') {
+      disc.quaternion.copy(camera.quaternion)
+      disc.position.set(0, D[5] * unit, 0).applyQuaternion(root.quaternion).add(at)
+      disc.position.addScaledVector(camera.getWorldDirection(WAKE_Y), (id === 'eagle' ? 2 : 0.9) * unit)
+    } else {
+      disc.quaternion.copy(root.quaternion).multiply(TMP_Q.setFromAxisAngle(WAKE_X, -STANCE))
+      disc.position.set(0, D[5] * unit, 0).applyQuaternion(root.quaternion).add(at)
+    }
+  }
+}
+const WAKE_X = new THREE.Vector3(1, 0, 0)
+const WAKE_Y = new THREE.Vector3()
+const WAKE_V = new THREE.Vector3()
+
 /* k: how strongly the spirit shows, from 0 to 1 */
-function showSpirit(rig, k, time, camera, menu) {
+function showSpirit(rig, k, time, camera, menu, final = 0) {
   const m = rig.spirit
   if (!m) return
   m.visible = k > 0.02
@@ -5855,6 +6787,13 @@ function showSpirit(rig, k, time, camera, menu) {
     /* above the head and ahead of the rider, so it never hides the trail */
     m.material.opacity = k * 0.9
     m.position.set(0, menu ? 2.9 : 5.1, menu ? -1.9 : -2.2)
+    /* for the Finisher it rises right behind him, and larger */
+    m.scale.setScalar(1 + 1.9 * final)
+    if (final) {
+      const back = rig.root.worldToLocal(rig.bone.hips.getWorldPosition(V[0]).addScaledVector(camera.getWorldDirection(V[1]), 5.2))
+      back.y += 2.4
+      m.position.lerp(back, final)
+    }
     m.quaternion.copy(rig.root.quaternion).invert().multiply(camera.quaternion)
   }
 }
@@ -5878,7 +6817,10 @@ const HAT_AT = {
 function dressRig(rig, look, keep) {
   rig.axles.forEach((a) => { a.geometry = wheelsOf(rig.def, look.wheels) })
   const fit = FITS.indexOf(look.fit) + 1
-  rig.wear.fit.value = fit
+  if (rig.wear.fit.value !== fit) {
+    rig.wear.fit.value = fit
+    rig.gear.needsUpdate = rig.stiff.needsUpdate = true
+  }
   rig.cape.visible = CAPED.includes(look.fit)
   const cutOf = HAT_CUT[look.hat]
   rig.wear.hat.value = !cutOf ? 0 : cutOf.shell ? 2 : cutOf.hug ? 1 : 1.3
@@ -5904,7 +6846,7 @@ function dressRig(rig, look, keep) {
     rig.crest = lid && back ? back[cutOf.wide || cutOf.lid ? 1 : 0] : 0
     if (made) {
       for (const g of [made.still, made.moving]) if (g) {
-        const m = new THREE.Mesh(g, rig.gear)
+        const m = new THREE.Mesh(g, rig.stiff)
         m.castShadow = true
         rig.hat.add(m)
       }
@@ -5964,6 +6906,8 @@ function buildAnimal(def) {
   const morph = { value: new THREE.Vector3() }
   const wear = { fit: { value: 0 }, hat: { value: 0 }, flex, grey: { value: 0 }, press: { rim: { value: new THREE.Vector4() }, ears: { value: new THREE.Vector3() }, tuck: { value: new THREE.Vector4() }, flat: { value: 1 } } }
   const gear = gearMaterial(dust, spots, def.id, morph, wear)
+  /* the same for everything without skin: board, wheels, hats and capes */
+  const stiff = HIDES[def.id] ? gearMaterial(dust, spots, '', morph, wear) : gear
   const fur = coatMaterial(dust, spots, wear.grey, wear.press)
   /* a board from the shop keeps its colours */
   wear.deck = { value: 0 }
@@ -5998,11 +6942,11 @@ function buildAnimal(def) {
   }
   const deck = new THREE.Mesh(BOARDS[def.id], paint)
   /* everything that stands out from a board of the Gold Shop */
-  const trim = new THREE.Mesh(straps, gear)
+  const trim = new THREE.Mesh(straps, stiff)
   trim.visible = false
-  const buckles = new THREE.Mesh(straps, gear)
+  const buckles = new THREE.Mesh(straps, stiff)
   const axles = [-1, 1].map((end) => {
-    const m = new THREE.Mesh(wheels, gear)
+    const m = new THREE.Mesh(wheels, stiff)
     m.position.set(0, TYRE - RIDE, end * AXLE_Z)
     m.rotation.order = 'ZYX'
     return m
@@ -6013,7 +6957,7 @@ function buildAnimal(def) {
     board.add(m)
   }
 
-  const cape = new THREE.Mesh(animalParts(def).cape, gear)
+  const cape = new THREE.Mesh(animalParts(def).cape, stiff)
   cape.castShadow = true
   cape.visible = false
   bone.chest.add(cape)
@@ -6021,7 +6965,7 @@ function buildAnimal(def) {
   hat.visible = false
   hat.position.set(0, ...HAT_AT[def.id].at)
   bone.head.add(hat)
-  const rig = { at: at.head, crest: 0, deck, trim, wear, cape, hat, gear, paint, root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, bone, dust, flex, morph, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
+  const rig = { at: at.head, crest: 0, deck, trim, wear, cape, hat, gear, stiff, paint, root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, bone, dust, flex, morph, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
   rig.reach = (dims.hipY + dims.shoulder[1] + dims.elbow + dims.wrist) * dims.scale
   rig.detail = (dist, cap, shadow = true) => {
     body.castShadow = shadow || !LEVEL
@@ -6158,7 +7102,7 @@ const HALF_X = new THREE.Vector3()
 const HANDS = { L: new THREE.Vector3(), R: new THREE.Vector3() }
 const turn = (q, x, y, z, order = 'YXZ') => q.setFromEuler(EUL.set(x, y, z, order))
 const NO_MOVES = []
-const SHARE = [0, 0, 0, 0]
+const SHARE = [0, 0, 0, 0, 0]
 const UP_Y = new THREE.Vector3(0, 1, 0)
 
 /* Orient a bone that points down its own -y along d, with its +z side turned toward `front`. */
@@ -6394,7 +7338,9 @@ function splitLegs(dims, share, time) {
   return STEPS_AT
 }
 
-/* The signature poses. Order: up, down, left, right. t is the clock, p how far the current set is (0 to 1). */
+/* ups and downs of one set: the time at which a phase begins and ends, p the clock */
+const phase = (p, a, b, c, d) => smooth(a, b, p) * (1 - smooth(c, d, p))
+/* The signature poses. Order: up, down, left, right, and the Wild Finisher. t is the clock, p how far the current set is (0 to 1). */
 const LYING = { k: 1, hx: 0, hz: 0, fold: 0, twist: 0, side: 0, roll: 0, tipX: 0, tipY: 0, tipZ: 0, free: 1 }
 const SIGNATURE = {
   dash: [
@@ -6409,6 +7355,8 @@ const SIGNATURE = {
     (t) => ({ ...LYING, yaw: 0, gaze: 0, nod: 0.55, fold: 0.42, lx: 0.94, ly: 0.02 + Math.sin(t * 14) * 0.24, lz: 0.16, rx: 0.94, ry: 0.02 - Math.sin(t * 14) * 0.24, rz: 0.16, curl: 0, jaw: 0.8 }),
     /* balanced on both forepaws, back arched, hind legs open like scissors */
     (t) => ({ ...LYING, yaw: 0, gaze: 0, nod: -0.7, fold: -0.16, side: Math.sin(t * 5) * 0.06, lx: 0.26, ly: 0.96, lz: 0.06, rx: 0.26, ry: 0.96, rz: 0.06, curl: 0, jaw: 0.3 }),
+    /* leads the pack: a full gallop on thin air, gathered under the chest, then flung out to its full length */
+    (t) => { const g = 0.5 + 0.5 * Math.sin(t * 13); return { ...LYING, yaw: Math.PI, gaze: Math.PI, nod: -1.15, fold: lerp(-0.22, 0.62, g), lx: 0.2, ly: lerp(0.9, -0.55, g), lz: lerp(0.4, 0.5, g), rx: 0.2, ry: lerp(0.78, -0.68, g), rz: lerp(0.55, 0.3, g), curl: 0, jaw: 0.75 } },
   ],
   rusty: [
     /* headspin: legs in a split, arms out, the tail whirling on top */
@@ -6418,6 +7366,12 @@ const SIGNATURE = {
     (t, p) => ({ ...LYING, k: 0.96, yaw: 0.2, gaze: 0.2, nod: 0.18, fold: 0.12, twist: Math.sin(p * Math.PI * 2) * 0.5, lx: 0.5, ly: 0.12, lz: 0.72, rx: 0.5, ry: 0.12, rz: 0.72, curl: 1.4, jaw: 0.5 }),
     /* folded over a rear wheel, the free arm thrown to the sky */
     () => ({ k: 0.5, hx: -0.1, fold: 0.95, side: 0.24, twist: 0.4, tipZ: 0.42, tipX: -0.34, lx: 0.5, ly: 0.86, lz: -0.1, nod: 0.1, curl: 0.15, jaw: 0.45 }),
+    /* the crane: one leg drawn up, slow wide arms; then both palms thrust out and the dragon roars */
+    (t, p) => {
+      const d = smooth(0.66, 0.78, p)
+      const flow = Math.sin(p * TAU * 1.3)
+      return { ...LYING, k: 0.98, yaw: 0.25, gaze: 0.15, nod: lerp(-0.05, 0.05, d), fold: lerp(-0.06, 0.28, d), side: flow * 0.14 * (1 - d), twist: flow * 0.4 * (1 - d), lx: lerp(0.86, 0.2, d), ly: lerp(0.42 + flow * 0.4, 0.06, d), lz: lerp(0.2, 0.97, d), rx: lerp(0.86, 0.2, d), ry: lerp(0.42 - flow * 0.4, 0.06, d), rz: lerp(0.2, 0.97, d), curl: -0.05, jaw: 0.25 + 0.7 * d }
+    },
   ],
   blaze: [
     () => ({ ...LYING, yaw: STANCE, fold: -0.12, gaze: STANCE, nod: -0.6, lx: 0.04, ly: -0.24, lz: 0.44, rx: 0.04, ry: -0.3, rz: 0.4, curl: 0.9, jaw: 0.75, lids: 0.6 }),
@@ -6425,6 +7379,14 @@ const SIGNATURE = {
     /* stretched out flat, one paw reaching ahead, sweeping round like a blade */
     () => ({ k: 0.94, hx: 0, fold: -0.12, side: 0, twist: 0.15, gaze: STANCE, nod: -0.4, lx: 0.3, ly: 0.93, lz: 0.1, rx: 0.5, ry: -0.75, rz: -0.2, curl: 0.2, jaw: 0.9 }),
     () => ({ k: 0.56, hx: -0.12, fold: 0.9, side: 0.05, twist: 0.4, tipZ: 0.3, tipY: -0.14, lx: 0.66, ly: 0.66, lz: -0.2, nod: 0.3, curl: 0.3, jaw: 0.55 }),
+    /* rises with the giant behind him, one endless howl; then both claws tear down across the sky, one after the other */
+    (t, p) => {
+      const up = smooth(0.04, 0.2, p)
+      const a = smooth(0.58, 0.68, p)
+      const b = smooth(0.66, 0.76, p)
+      const ready = smooth(0.46, 0.57, p)
+      return { ...LYING, k: 1, yaw: 0.2, gaze: 0.2, fold: lerp(0.5, lerp(-0.34, 0.3, b), up), twist: 0.35 * (b - a), nod: lerp(0.5, lerp(-1.05, 0.05, ready), up), lx: lerp(0.9, lerp(0.62, -0.3, b), ready), ly: lerp(-0.3, lerp(0.78, -0.45, b), ready), lz: lerp(-0.2, lerp(0.15, 0.8, b), ready), rx: lerp(0.9, lerp(0.62, -0.3, a), ready), ry: lerp(-0.3, lerp(0.78, -0.45, a), ready), rz: lerp(-0.2, lerp(0.15, 0.8, a), ready), curl: 0.35, jaw: 1, lids: 0.5 * (1 - ready) }
+    },
   ],
   coby: [
     /* bent right round after its own tail, jaws snapping */
@@ -6435,6 +7397,8 @@ const SIGNATURE = {
     (t) => ({ ...LYING, yaw: Math.PI, gaze: Math.PI, nod: -1.3, fold: -0.14, twist: Math.sin(t * 3) * 0.08, lx: 0.16, ly: 0.98, lz: 0.06, rx: 0.34, ry: -0.86, rz: 0.1, curl: 0.5, jaw: 0.55 }),
     /* one paw keeps the board, the other is offered for a shake */
     (t) => ({ k: 0.66, hx: -0.06, fold: 0.62, side: 0.05, twist: 0.45, tipZ: 0.2, lx: 0.3, ly: 0.4 + Math.sin(t * 13) * 0.24, lz: 0.8, nod: 0.05, curl: 0.05, jaw: 0.6 }),
+    /* a star in front of the star: every paw stretched out, tongue flying */
+    (t) => ({ ...LYING, k: 0.98, yaw: 0, gaze: 0, nod: -0.08, fold: 0.02, side: Math.sin(t * 6) * 0.05, lx: 0.9, ly: 0.44 + Math.sin(t * 11) * 0.06, lz: 0.08, rx: 0.9, ry: 0.44 - Math.sin(t * 11) * 0.06, rz: 0.08, curl: -0.05, jaw: 0.95 }),
   ],
   croc: [
     /* stretched out flat, legs tucked away, jaws clamped on whatever it caught: the roll does the rest */
@@ -6445,6 +7409,8 @@ const SIGNATURE = {
     (t) => ({ ...LYING, k: 1, yaw: Math.PI, gaze: Math.PI, nod: -0.06, fold: 0.06, twist: Math.sin(t * 13) * 0.16, side: Math.sin(t * 13) * 0.05, lx: 0.62, ly: -0.52, lz: 0.4, rx: 0.62, ry: -0.52, rz: 0.4, curl: 1.1, jaw: 0.42, lids: 0.35 }),
     /* folded like a diver, then stretched out with the hands together */
     (t, p) => { const pike = Math.sin(clamp(p * 1.15, 0, 1) * Math.PI); return { k: lerp(0.86, 0.62, pike), hx: 0, fold: lerp(0.05, 1.3, pike), twist: 0.1, side: 0, nod: 0.25, lx: 0.1, ly: lerp(0.95, -0.2, pike), lz: lerp(0.24, 0.95, pike), rx: 0.1, ry: lerp(0.95, -0.2, pike), rz: lerp(0.24, 0.95, pike), curl: 0.05, jaw: 0.2 } },
+    /* rides its back like a wave: low over the board, then upright with both arms thrown wide */
+    (t, p) => { const o = smooth(0.42, 0.6, p); return { k: lerp(0.56, 0.9, o), hx: lerp(-0.1, 0, o), fold: lerp(0.72, -0.08, o), twist: 0.35, side: Math.sin(t * 5) * 0.08, nod: lerp(0.1, -0.3, o), lx: lerp(0.86, 0.9, o), ly: lerp(-0.1, 0.42, o) + Math.sin(t * 5) * 0.1, lz: 0.25, rx: 0.88, ry: lerp(0.1, 0.5, o) - Math.sin(t * 5) * 0.1, rz: -0.1, curl: 0.2, jaw: lerp(0.35, 1, o) } },
   ],
   eagle: [
     /* wings folded back against the body, head first */
@@ -6455,6 +7421,12 @@ const SIGNATURE = {
     (t) => { const beat = Math.sin(t * 8.5); return { k: 1, hx: 0, hz: 0, fold: 0.32, twist: 0, side: 0, yaw: Math.PI, gaze: Math.PI, nod: 0.12, lx: 0.96, ly: 0.26 + beat * 0.5, lz: 0.08 - beat * 0.1, rx: 0.96, ry: 0.26 + beat * 0.5, rz: 0.08 - beat * 0.1, curl: 0, jaw: 0.5 } },
     /* wrapped in its own wings, then flung wide open */
     (t, p) => { const o = smooth(0.52, 0.8, p); return { k: lerp(0.7, 1, o), hx: 0, fold: lerp(0.55, -0.12, o), twist: 0, side: 0, nod: lerp(0.5, -0.35, o), lx: lerp(0.02, 0.97, o), ly: lerp(-0.5, 0.42, o), lz: lerp(0.62, -0.06, o), rx: lerp(0.02, 0.97, o), ry: lerp(-0.5, 0.42, o), rz: lerp(0.62, -0.06, o), curl: 0, jaw: o * 0.8 } },
+    /* wrapped up small, then flung open as the wings of the sun unfold, and it beats them as its own */
+    (t, p) => {
+      const o = smooth(0.06, 0.32, p)
+      const beat = Math.sin(p * TAU * 2.6 - 1.2)
+      return { ...LYING, k: lerp(0.7, 0.98, o), yaw: Math.PI, gaze: Math.PI, nod: lerp(0.5, -0.25, o), fold: lerp(0.8, 0.02, o), lx: lerp(0.1, 0.97, o), ly: lerp(-0.45, 0.3 + beat * 0.42, o), lz: lerp(0.62, 0.02, o), rx: lerp(0.1, 0.97, o), ry: lerp(-0.45, 0.3 + beat * 0.42, o), rz: lerp(0.62, 0.02, o), curl: 0, jaw: 0.9 * o }
+    },
   ],
   tamaraw: [
     /* the deck whirls flat on the tips of the horns while the arms keep the balance */
@@ -6464,6 +7436,8 @@ const SIGNATURE = {
     (t) => ({ ...LYING, yaw: 0, gaze: 0, nod: -0.62, fold: -0.1 + Math.sin(t * 8) * 0.16, side: Math.sin(t * 4) * 0.08, lx: 0.24, ly: 0.96, lz: 0.08, rx: 0.24, ry: 0.96, rz: 0.08, curl: 0.2, jaw: 0.8 }),
     /* rears up, then comes down with everything it weighs */
     (t, p) => { const blow = smooth(0.5, 0.78, p); return { k: lerp(0.72, 0.62, blow), hx: 0, fold: lerp(-0.3, 0.95, blow), twist: 0.4, side: 0, nod: lerp(-0.6, 0.55, blow), lx: 0.3, ly: lerp(0.72, -0.62, blow), lz: lerp(0.5, 0.5, blow), rx: 0.3, ry: lerp(0.72, -0.62, blow), rz: 0.5, curl: 1.4, jaw: lerp(1, 0.2, blow) } },
+    /* crouched on the crater with everything held in, then up with the eruption, both fists to the sky */
+    (t, p) => { const b = smooth(0.24, 0.4, p); return { k: lerp(0.5, 0.96, b), hx: 0, yaw: lerp(STANCE, 0.5, b), fold: lerp(1.05, -0.24, b), twist: 0.2 * (1 - b), side: Math.sin(t * 31) * 0.03 * (1 - b), gaze: lerp(STANCE, 0.3, b), nod: lerp(0.5, -0.45, b), lx: lerp(0.5, 0.56, b), ly: lerp(-0.6, 0.84, b), lz: lerp(0.35, 0.1, b), rx: lerp(0.5, 0.56, b), ry: lerp(-0.6, 0.84, b), rz: lerp(0.35, 0.1, b), curl: 1.6, jaw: lerp(0.1, 1, b) } },
   ],
   chameleon: [
     /* leaning out after the tongue, both hands open */
@@ -6474,6 +7448,8 @@ const SIGNATURE = {
     (t) => ({ ...LYING, k: 1, yaw: 0, gaze: 0, nod: -0.5, fold: -0.1 + Math.sin(t * 4) * 0.12, lx: 0.5, ly: 0.72, lz: 0.3 + Math.sin(t * 5) * 0.2, rx: 0.5, ry: 0.72, rz: 0.3 - Math.sin(t * 5) * 0.2, curl: 0.1, jaw: 0.6 }),
     /* a slow bow with folded arms, and then it is not there */
     (t, p) => ({ k: 0.72, hx: 0, fold: 0.3 + Math.sin(p * Math.PI) * 0.2, twist: 0.1, side: 0, nod: 0.12, lx: -0.16, ly: -0.3, lz: 0.6, rx: -0.16, ry: -0.22, rz: 0.66, curl: 0.9, jaw: 0.1, lids: 0.75 * Math.sin(p * Math.PI) }),
+    /* cross-legged and perfectly calm inside the bud; when it opens, so does the chameleon */
+    (t, p) => { const o = smooth(0.36, 0.6, p); return { ...LYING, k: 0.96, yaw: 0, gaze: 0, nod: lerp(0.22, -0.3, o), fold: lerp(0.06, -0.14, o), lx: lerp(0.34, 0.9, o), ly: lerp(-0.52, 0.5, o), lz: lerp(0.5, 0.1, o), rx: lerp(0.34, 0.9, o), ry: lerp(-0.52, 0.5, o), rz: lerp(0.5, 0.1, o), curl: 0.1, jaw: 0.1 + 0.85 * o, lids: 0.9 * (1 - o) } },
   ],
   tank: [
     /* both fists rise overhead, the back bends, then everything hammers down */
@@ -6488,10 +7464,29 @@ const SIGNATURE = {
       const drum = Math.sin(t * 17)
       return { k: 0.92, hx: 0, fold: -0.18, twist: 0.42, side: drum * 0.06, nod: -0.38, lx: 0.1, ly: -0.26, lz: 0.5 + drum * 0.26, rx: 0.1, ry: -0.26, rz: 0.5 - drum * 0.26, curl: 1.5, jaw: 1 }
     },
+    /* drums on the chest and the titan drums with him; then four fists rise and come down together */
+    (t, p) => {
+      const d = Math.sin(t * 15)
+      const up = smooth(0.48, 0.6, p)
+      const hit = smooth(0.66, 0.76, p)
+      const mix = (a, b, c) => lerp(lerp(a, b, up), c, hit)
+      return { k: mix(0.94, 1, 0.66), hx: 0, yaw: 0.3, gaze: 0.2, fold: mix(-0.2, -0.36, 0.85), twist: 0, side: d * 0.06 * (1 - up), nod: mix(-0.35, -0.5, 0.15), lx: mix(0.12, 0.3, 0.14), ly: mix(-0.24, 0.94, -0.42), lz: mix(0.5 + d * 0.28, -0.05, 0.86), rx: mix(0.12, 0.3, 0.14), ry: mix(-0.24, 0.94, -0.42), rz: mix(0.5 - d * 0.28, -0.05, 0.86), curl: 1.7, jaw: 1 }
+    },
   ],
 }
 /* where the free feet hang meanwhile, in the body's own space: writes to v and returns how far the toes point */
 function hangFoot(v, id, move, sg, dims, t) {
+  if (move === FINAL) {
+    const { hipW, ankle } = dims
+    if (id === 'dash') { const g = 0.5 + 0.5 * Math.sin(t * 17 + sg * 0.35); v.set(sg * hipW * 0.85, ankle + g * 0.22, lerp(-0.2, 0.52, g)); return lerp(1.2, 0.3, g) }
+    /* one leg of the crane is drawn up */
+    if (id === 'rusty') { v.set(sg * (hipW + (sg > 0 ? 0.02 : 0.1)), sg > 0 ? ankle : ankle + 0.42, sg > 0 ? 0 : 0.3); return sg > 0 ? 0.2 : 0.8 }
+    if (id === 'blaze') { v.set(sg * (hipW + 0.07), ankle + 0.05 + (sg > 0 ? 0.14 : 0), sg * 0.1 - 0.05); return 0.9 }
+    if (id === 'coby') { v.set(sg * (hipW + 0.36), ankle + 0.1, 0.02); return 0.8 }
+    if (id === 'chameleon') { v.set(sg * (hipW + 0.1) , dims.hipY * 0.66, 0.4); return 0.2 }
+    v.set(sg * hipW * 0.9, ankle + 0.03, -0.04 + sg * 0.05)
+    return 1.15
+  }
   if (id === 'dash') {
     if (move === 0) { v.set(sg * dims.hipW * 0.72, dims.ankle - 0.05, -0.06); return 1.25 }
     if (move === 2) { v.set(sg * (dims.hipW + 0.1), dims.hipY * 0.62, 0.42 + sg * Math.sin(t * 9) * 0.08); return 0.1 }
@@ -6714,7 +7709,7 @@ function poseRig(rig, st) {
         if (on[m] <= 0) return
         /* what comes later is laid on top, so each trick ends up with exactly its own share */
         let after = 0
-        for (let k = m + 1; k < 4; k++) after += on[k]
+        for (let k = m + 1; k < on.length; k++) after += on[k]
         mixPose(want, pose(time, p), on[m] / Math.max(1e-6, 1 - after))
       })
     }
@@ -6899,6 +7894,69 @@ function poseRig(rig, st) {
     }
   }
 
+  const last = on[FINAL]
+  if (last > 0) {
+    /* whole turns between two moments of the Finisher; cut short, the nearest whole turn is finished */
+    const round = (n, a, b) => {
+      const x = TAU * n * smooth(a, b, p)
+      return lerp(Math.round(x / TAU) * TAU, x, live)
+    }
+    /* turns the body about its own middle while the board goes its own way */
+    const about = (x, y, z, high, up = 0) => {
+      turn(Q[0], x, y, z)
+      V[1].set(0, high, 0)
+      V[0].copy(V[1]).negate().applyQuaternion(Q[0]).add(V[1])
+      V[0].y += 0.13 + up
+      char.quaternion.slerp(Q[0], last)
+      char.position.lerp(V[0], last)
+    }
+    const fly = (x, y, z) => board.position.lerp(V[0].set(x, y, z), last)
+    const face = (x, y, z, order) => board.quaternion.slerp(turn(Q[0], x, y, z, order), Math.min(1, last * 2))
+    if (id === 'dash') {
+      const g = Math.sin(time * 13)
+      turn(Q[0], -1.32 - g * 0.13, 0, 0)
+      char.quaternion.slerp(Q[0], last)
+      char.position.lerp(V[0].set(0, 1.12 + g * 0.07, 0.95), last)
+      pivot.rotation.z += round(-1, 0.52, 0.9)
+      inner.position.y += 0.5 * last
+      face(0, 0, round(2, 0.1, 0.9))
+    } else if (id === 'rusty') {
+      /* slow and light on thin air, the board turning under him like a coin */
+      about(0, round(1, 0.1, 0.64), 0, 1, 0.55 + Math.sin(p * TAU) * 0.08)
+      fly(0, -0.12, 0)
+      face(0, round(-2, 0, 0.94), 0)
+    } else if (id === 'blaze') {
+      char.position.y += 0.55 * last
+      pivot.rotation.y += round(1, 0.76, 0.98)
+      face(0, 0, round(2, 0.05, 0.6))
+    } else if (id === 'coby') {
+      about(0, 0, round(2, 0.06, 0.92), 1, 0.85)
+      fly(0, -0.1, 0)
+      face(0, round(3, 0, 0.92), 0)
+    } else if (id === 'croc') {
+      pivot.rotation.z += Math.sin(p * TAU * 1.5) * 0.16 * last
+      pivot.rotation.x += Math.sin(p * TAU) * 0.14 * last
+      inner.position.y += 0.35 * last
+    } else if (id === 'eagle') {
+      about(-0.5 * phase(p, 0.2, 0.4, 0.8, 0.96), 0, 0, 1, 0.3)
+      pivot.rotation.z += round(1, 0.52, 0.88)
+      inner.position.y += (0.5 + Math.sin(p * TAU * 2.6 - 2.4) * 0.16 * smooth(0.2, 0.4, p)) * last
+    } else if (id === 'tamaraw') {
+      const up = smooth(0.24, 0.42, p)
+      pivot.rotation.y += round(2, 0.28, 0.9)
+      inner.position.y += (0.15 + Math.sin(time * 47) * 0.03 * (1 - up) + 1.15 * phase(p, 0.24, 0.46, 0.7, 1)) * last
+    } else if (id === 'chameleon') {
+      about(0, 0, 0, 1, 0.75 + Math.sin(time * 4) * 0.05)
+      pivot.rotation.y += round(1, 0.5, 0.94)
+      fly(0, -0.1, 0)
+      face(0, round(-3, 0.04, 0.94), 0)
+    } else {
+      /* tank */
+      inner.position.y += (0.35 + 0.5 * phase(p, 0.44, 0.6, 0.66, 0.78)) * last
+      tilt.rotation.x -= 0.2 * phase(p, 0.66, 0.74, 0.88, 1) * last
+    }
+  }
+
   hips.updateMatrix()
   chest.updateMatrix()
   const chestM = M4[0].multiplyMatrices(hips.matrix, chest.matrix)
@@ -7060,7 +8118,7 @@ function poseRig(rig, st) {
   }
   if (id === 'croc' && w > 0) {
     /* the tail: straight out behind the roll, or a whip */
-    const stiff = Math.max(toUp, toDown)
+    const stiff = Math.max(toUp, toDown, last * 0.7)
     for (let i = 0; i < 5; i++) {
       const b = bone[`tail${i}`].rotation
       b.x = lerp(b.x, [toUp * -0.55 + toDown * 0.25, 0.1, 0.1, -0.05, -0.1][i], stiff)
@@ -7073,7 +8131,7 @@ function poseRig(rig, st) {
       const hold = [-0.9, -0.31, -0.53, -0.68, 0.35]
       for (let i = 0; i < 5; i++) { const b = bone[`tail${i}`].rotation; b.x = lerp(b.x, hold[i], toLeft); b.y = lerp(b.y, 0, toLeft) }
     }
-    rig.morph.value.set(Math.max(toDown, toRight * 0.55, 0.35 * toUp) * (w > 0 ? 1 : 0), 0.96 * toRight * smooth(0.12, 0.45, p) * (1 - smooth(0.74, 0.96, p)), time * 1.3)
+    rig.morph.value.set(Math.max(toDown, on[FINAL], toRight * 0.55, 0.35 * toUp) * (w > 0 ? 1 : 0), 0.96 * toRight * smooth(0.12, 0.45, p) * (1 - smooth(0.74, 0.96, p)), time * 1.3)
     rig.tongue.visible = toUp > 0.1
     if (rig.tongue.visible) {
       rig.root.updateMatrixWorld(true)
@@ -7099,7 +8157,8 @@ function poseRig(rig, st) {
       rig.rotor.material.opacity = 0.2 * whip
       rig.rotor.position.copy(hips.position)
     } else if (toDown > 0) for (let i = 1; i < 5; i++) bone[`tail${i}`].rotation.x += 0.45 * toDown
-    rig.staff.visible = toLeft > 0.15
+    const pole = Math.max(toLeft, last)
+    rig.staff.visible = pole > 0.15
     if (rig.staff.visible) {
       /* the pole runs through both fists */
       rig.root.updateMatrixWorld(true)
@@ -7107,7 +8166,7 @@ function poseRig(rig, st) {
       const b = char.worldToLocal(bone.gripR.getWorldPosition(V[1]))
       rig.staff.position.addVectors(a, b).multiplyScalar(0.5)
       rig.staff.quaternion.setFromUnitVectors(UP_Y, a.sub(b).normalize())
-      rig.staff.scale.setScalar(smooth(0.15, 0.5, toLeft))
+      rig.staff.scale.setScalar(smooth(0.15, 0.5, pole))
     }
   }
 }
@@ -8750,7 +9809,7 @@ const measure = (def, tip, lid) => (MEASURED[def.id + tip + lid] ??= (() => {
   const { at: [oy, oz], nap } = HAT_AT[def.id]
   const press = (lid && HAT_AT[def.id].press) || 1
   const lean = HAT_AT[def.id].lean + tip
-  const list = animalParts(def).dims.skull.filter((q) => !q.cut).map((q) => (q.t ? { ...q, inv: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...q.t))).elements } : q))
+  const list = animalParts(def).dims.skull.filter((q) => !q.cut).map((q) => (q.t ? { ...q, inv: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...q.t))).elements } : q)).map(readyPrim)
   const [cos, sin] = [Math.cos(lean), Math.sin(lean)]
   const inside = (x, v, f) => {
     const z = oz + v * sin + f * cos
@@ -9243,15 +10302,18 @@ const FIELD_GLSL = `
     float a = hash21(i), b = hash21(i+vec2(1,0)), c = hash21(i+vec2(0,1)), d = hash21(i+vec2(1,1));
     return vec3(a+(b-a)*u.x+(c-a)*u.y+(a-b-c+d)*u.x*u.y, du*(vec2(b-a,c-a)+(a-b-c+d)*u.yx)); }`
 
-/* Draw something once and keep the result as a mip-mapped texture. */
-function bakeTexture(renderer, w, h, scene, camera, { srgb = false, repeat = false, samples = 0, clear = '#000000', anisotropy = 4, type = THREE.UnsignedByteType } = {}) {
+/* Pictures drawn once by the chip and kept as mip-mapped textures. readyBake hands the shader over and returns what draws the picture: in between, the browser
+   prepares the shader by itself while the game goes on loading. */
+const bakeTexture = (...all) => readyBake(...all)()
+function readyBake(renderer, w, h, scene, camera, { srgb = false, repeat = false, samples = 0, clear = '#000000', anisotropy = 4, type = THREE.UnsignedByteType } = {}) {
   const colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
   const first = new THREE.WebGLRenderTarget(w, h, { samples, colorSpace, type, generateMipmaps: !samples, minFilter: samples ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter })
-  const oldColor = renderer.getClearColor(new THREE.Color())
-  const oldAlpha = renderer.getClearAlpha()
-  const draw = (target, sc, cam) => {
+  /* said before the target is first used: that is when the chip takes it over */
+  const tile = (target) => {
     target.texture.wrapS = target.texture.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
     target.texture.anisotropy = anisotropy
+  }
+  const draw = (target, sc, cam) => {
     renderer.setRenderTarget(target)
     renderer.setClearColor(clear, 0)
     renderer.clear()
@@ -9270,19 +10332,30 @@ function bakeTexture(renderer, w, h, scene, camera, { srgb = false, repeat = fal
     target.scissorTest = false
     renderer.autoClear = auto
   }
-  draw(first, scene, camera)
-  let out = first
-  if (samples) {
-    /* copy to a plain texture so the large multisample buffer can be freed */
-    out = new THREE.WebGLRenderTarget(w, h, { colorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
-    const copy = screenPass('uniform sampler2D uMap; varying vec2 vP; void main(){ gl_FragColor = texture2D(uMap, vP); }', { uMap: { value: first.texture } })
-    draw(out, copy.scene, copy.camera)
-    copy.dispose()
-    first.dispose()
-  }
+  tile(first)
+  renderer.setRenderTarget(first)
+  renderer.compile(scene, camera)
   renderer.setRenderTarget(null)
-  renderer.setClearColor(oldColor, oldAlpha)
-  return out
+  const bake = () => {
+    const oldColor = renderer.getClearColor(new THREE.Color())
+    const oldAlpha = renderer.getClearAlpha()
+    draw(first, scene, camera)
+    let out = first
+    if (samples) {
+      /* copy to a plain texture so the large multisample buffer can be freed */
+      out = new THREE.WebGLRenderTarget(w, h, { colorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+      const copy = screenPass('uniform sampler2D uMap; varying vec2 vP; void main(){ gl_FragColor = texture2D(uMap, vP); }', { uMap: { value: first.texture } })
+      tile(out)
+      draw(out, copy.scene, copy.camera)
+      copy.dispose()
+      first.dispose()
+    }
+    renderer.setRenderTarget(null)
+    renderer.setClearColor(oldColor, oldAlpha)
+    return out
+  }
+  bake.texture = first.texture
+  return bake
 }
 
 function screenPass(fragmentShader, uniforms = {}) {
@@ -9294,6 +10367,18 @@ function screenPass(fragmentShader, uniforms = {}) {
   mesh.frustumCulled = false
   scene.add(mesh)
   return { scene, camera: new THREE.Camera(), dispose: () => { mesh.geometry.dispose(); mesh.material.dispose() } }
+}
+
+/* a flat picture, and its clean-up once it is drawn */
+function passBake(pass, renderer, w, h, how) {
+  const bake = readyBake(renderer, w, h, pass.scene, pass.camera, how)
+  const run = () => {
+    const out = bake()
+    pass.dispose()
+    return out
+  }
+  run.texture = bake.texture
+  return run
 }
 
 /* ---------- the ruins of Cagsawa: all that the volcano left of a church is its bell tower ---------- */
@@ -9501,10 +10586,13 @@ function bakePeaks(renderer) {
   mesh.frustumCulled = false
   scene.add(mesh)
   const w = Math.min(pick(6144, 3072, 2048), renderer.capabilities.maxTextureSize)
-  const out = bakeTexture(renderer, w, Math.round(w * 0.125), scene, new THREE.Camera(), { srgb: true, samples: pick(4, 2, 0), clear: '#c9ae8c' })
-  geo.dispose()
-  mat.dispose()
-  return out
+  const bake = readyBake(renderer, w, Math.round(w * 0.125), scene, new THREE.Camera(), { srgb: true, samples: pick(4, 2, 0), clear: '#c9ae8c' })
+  return () => {
+    const out = bake()
+    geo.dispose()
+    mat.dispose()
+    return out
+  }
 }
 
 /* ---------- ground: normals for the ridden trail (rg) and for turf (ba), and a second sheet with
@@ -9544,9 +10632,7 @@ const SOIL_GLSL = `varying vec2 vP;
 function bakeSoil(renderer) {
   const draw = (body) => {
     const pass = screenPass(`${SOIL_GLSL} void main(){ ${body} }`)
-    const out = bakeTexture(renderer, SOIL_PX, SOIL_PX, pass.scene, pass.camera, { repeat: true, anisotropy: 4 })
-    pass.dispose()
-    return out
+    return passBake(pass, renderer, SOIL_PX, SOIL_PX, { repeat: true, anisotropy: 4 })
   }
   /* rg: height of the trail and of the turf */
   const shape = screenPass(`${SOIL_GLSL} void main(){ vec2 p = vP; float worn = smoothstep(.4,.66, n(p,5.,3.)*.6+n(p+.37,13.,9.)*.4);
@@ -9555,21 +10641,21 @@ function bakeSoil(renderer) {
       + rut(p,.12,.1)+rut(p,.31,.55)+rut(p,.55,.3)+rut(p,.8,.8);
     float turf = n(p,6.,6.)*.36 + n(p,22.,24.)*.16 + blades(p)*.075 + sqrt(stones(p+.2,17.,.08).x)*.12 + litter(p,46.)*.02;
     gl_FragColor = vec4(trail, turf, 0., 1.); }`)
-  const height = bakeTexture(renderer, SOIL_PX, SOIL_PX, shape.scene, shape.camera, { repeat: true, type: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType })
-  shape.dispose()
+  const height = passBake(shape, renderer, SOIL_PX, SOIL_PX, { repeat: true, type: renderer.extensions.has('EXT_color_buffer_float') || renderer.extensions.has('EXT_color_buffer_half_float') ? THREE.HalfFloatType : THREE.UnsignedByteType })
   const slope = screenPass(`uniform sampler2D uHigh; varying vec2 vP; void main(){ float e = 1./${SOIL_PX}.; vec2 x = vec2(e,0.), y = vec2(0.,e);
     vec4 d = vec4(textureLod(uHigh,vP+x,0.).rg-textureLod(uHigh,vP-x,0.).rg, textureLod(uHigh,vP+y,0.).rg-textureLod(uHigh,vP-y,0.).rg)/(2.*e*${SOIL_TILE}.);
     gl_FragColor = clamp(d.xzyw*.5,-.5,.5)+.5; }`, { uHigh: { value: height.texture } })
-  const relief = bakeTexture(renderer, SOIL_PX, SOIL_PX, slope.scene, slope.camera, { repeat: true })
-  slope.dispose()
-  height.dispose()
-  return {
-    relief,
-    grain: draw(`float rut4 = min(min(rut(vP,.12,.1),rut(vP,.31,.55)),min(rut(vP,.55,.3),rut(vP,.8,.8)));
+  const relief = passBake(slope, renderer, SOIL_PX, SOIL_PX, { repeat: true })
+  const grain = draw(`float rut4 = min(min(rut(vP,.12,.1),rut(vP,.31,.55)),min(rut(vP,.55,.3),rut(vP,.8,.8)));
       float soil = n(vP,5.,4.)*.3 + n(vP,16.,13.)*.2 + n(vP,60.,54.)*.22 + n(vP,200.,190.)*.28 + rut4*2.2;
       float grass = mix(.75*blades(vP)+.35*n(vP,24.,26.), .92, litter(vP,46.)*.55);
       vec2 a = stones(vP+.4,21.,.06), b = stones(vP,52.,.16); float big = smoothstep(0.,.14,a.x), small = smoothstep(.0,.25,b.x)*.85;
-      gl_FragColor = vec4(soil, grass, max(small, big), big > .05 ? a.y : small > .05 ? b.y : 1.-cracks(vP,54.));`),
+      gl_FragColor = vec4(soil, grass, max(small, big), big > .05 ? a.y : small > .05 ? b.y : 1.-cracks(vP,54.));`)
+  return () => {
+    const high = height()
+    const out = { relief: relief(), grain: grain() }
+    high.dispose()
+    return out
   }
 }
 
@@ -9980,6 +11066,13 @@ function treeKit(renderer) {
 }
 
 /* trees: [{ p, k, tall, turn, kind }]. Each frame the closest are drawn in full, the rest as pictures. */
+/* only the first n places hold something new */
+function send(attribute, n) {
+  attribute.clearUpdateRanges()
+  if (!n) return
+  attribute.addUpdateRange(0, n * attribute.itemSize)
+  attribute.needsUpdate = true
+}
 function plantForest(parent, kit, trees, from, to, reach) {
   const near0 = from * pick(1, 0.42, 0.2)
   const near1 = to * pick(1, 0.42, 0.22)
@@ -10044,10 +11137,12 @@ function plantForest(parent, kit, trees, from, to, reach) {
     }
     for (const s of full) {
       s.mesh.count = s.n
-      s.mesh.instanceMatrix.needsUpdate = s.gone.needsUpdate = true
+      send(s.mesh.instanceMatrix, s.n)
+      send(s.gone, s.n)
     }
     fg.instanceCount = f
-    spot.needsUpdate = look.needsUpdate = true
+    send(spot, f)
+    send(look, f)
   }
 }
 
@@ -10118,9 +11213,7 @@ function bakeSky(renderer) {
       float n = puff(p), up = puff(p+vec2(-.09,.05)), cloud = smoothstep(.5,.68,n)*smoothstep(.05,.2,y)*smoothstep(1.,.6,y);
       vec3 body = mix(vec3(1.,.985,.95), vec3(.66,.7,.8), smoothstep(.02,.16,up-.52)*.75);
       gl_FragColor = vec4(mix(k, body, cloud*.92), 1.); }`, { a: c('#1a5fc4'), b: c('#4f9fe8'), c: c('#b4dcf2'), d: c(FOG) })
-  const out = bakeTexture(renderer, 2048, 512, pass.scene, pass.camera, { srgb: true })
-  pass.dispose()
-  return out
+  return passBake(pass, renderer, 2048, 512, { srgb: true })
 }
 
 /* the same sky with the lid on: low grey cloud, stored as its brightness against the horizon (0.8 = the same) */
@@ -10132,16 +11225,15 @@ function bakeClouds(renderer) {
       vec2 q = p + 1.4*vec2(puff(p*.7), puff(p*.7+5.2)); float n = puff(q), up = puff(q+vec2(-.12,.07));
       float body = .8*(.62 + .62*smoothstep(.25,.75,n) - .55*smoothstep(-.02,.13,up-n)*.6);
       gl_FragColor = vec4(vec3(mix(.8, body, smoothstep(.0,.2,y))), 1.); }`)
-  const out = bakeTexture(renderer, 2048, 512, pass.scene, pass.camera)
-  pass.dispose()
-  return out
+  return passBake(pass, renderer, 2048, 512)
 }
 
-function buildNature(renderer) {
-  const peaks = bakePeaks(renderer)
-  const soil = bakeSoil(renderer)
-  const heaven = bakeSky(renderer)
-  const clouds = bakeClouds(renderer)
+/* in two steps: the shaders first, and what they draw once they are ready */
+function readyNature(renderer) {
+  const drawings = [bakePeaks, bakeSoil, bakeSky, bakeClouds].map((f) => f(renderer))
+  return () => buildNature(renderer, drawings.map((draw) => draw()))
+}
+function buildNature(renderer, [peaks, soil, heaven, clouds]) {
   const trees = treeKit(renderer)
   return {
     peaks: peaks.texture, heaven: heaven.texture, clouds: clouds.texture, ground: groundMaterial(soil), trees, boulders: [3, 14, 59].map(boulderGeometry),
@@ -10380,7 +11472,10 @@ function growTufts(parent, spots, tries, seed) {
   const r = seeded(seed)
   const list = []
   for (let i = 0; i < tries * pick(1, 0.5, 0.25); i++) { const p = spots(r); if (p) list.push(p) }
-  const mesh = new THREE.InstancedMesh(TUFTS[seed % TUFTS.length], BLADES, list.length)
+  /* made empty first: Three would fill in every place only for it to be written over */
+  const mesh = new THREE.InstancedMesh(TUFTS[seed % TUFTS.length], BLADES, 0)
+  mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 16), 16)
+  mesh.count = list.length
   const m = new THREE.Matrix4()
   const q = new THREE.Quaternion()
   const e = new THREE.Euler()
@@ -10391,7 +11486,7 @@ function growTufts(parent, spots, tries, seed) {
     mesh.setMatrixAt(i, m)
     /* mostly fresh, some of it gone to straw */
     const dry = r()
-    TMP_C.set('#4c7a14').lerp(DRY, dry > 0.8 ? 0.75 : dry * 0.3).multiplyScalar(0.8 + r() * 0.4)
+    TMP_C.copy(FRESH).lerp(DRY, dry > 0.8 ? 0.75 : dry * 0.3).multiplyScalar(0.8 + r() * 0.4)
     mesh.setColorAt(i, TMP_C)
   })
   mesh.receiveShadow = true
@@ -10400,6 +11495,7 @@ function growTufts(parent, spots, tries, seed) {
   return mesh
 }
 const DRY = new THREE.Color('#b39a48')
+const FRESH = new THREE.Color('#4c7a14')
 const TUFTS = [3, 8, 15].map(tuftGeometry)
 
 /* What the surprises look like: one maker per kind, each returning an object that can move or vanish on its own. */
@@ -12113,7 +13209,47 @@ function stageOf(id) {
 const DEMO = 4.6
 /* how the camera looks at one thing in the Gold Shop: [sideways, height, distance, how far above] */
 const SHOP_VIEW = { bundle: [-0.3, 1.3, 9.4, 1.5], board: [-0.5, 2.05, 7.1, 0.7], hat: [0, 0, 5.6, 0.3], fit: [0, 1.75, 6.6, 0.4], wheels: [0.1, 1.25, 5.5, 0.8], trail: [-0.9, 1.35, 8, 2.3] }
-const DEMO_MOVES = [[0], [1], [2], [3]]
+const DEMO_MOVES = [[0], [1], [2], [3], [FINAL]]
+
+/* The fire behind the W-I-L-D letters: twenty pictures of one flame, painted once in a row and handed to the style sheet.
+   Only the strip moves after that, so burning costs the race next to nothing. */
+const [FIRE_W, FIRE_H, FIRE_N] = [80, 128, 20]
+let burning = false
+function lightFire() {
+  if (burning) return
+  burning = true
+  const r = seeded(88)
+  const spot = Float32Array.from({ length: 64 * 8 }, () => r())
+  /* soft noise that repeats every `loop` steps upwards: the last picture runs on into the first */
+  const noise = (x, y, loop) => {
+    const [i, j] = [Math.floor(x), Math.floor(y)]
+    const [a, b] = [smooth(0, 1, x - i), smooth(0, 1, y - j)]
+    const at = (p, q) => spot[(p & 63) + 64 * (q % loop)]
+    return lerp(lerp(at(i, j), at(i + 1, j), a), lerp(at(i, j + 1), at(i + 1, j + 1), a), b)
+  }
+  const heat = [[0.1, 120, 12, 0], [0.32, 226, 44, 0], [0.52, 255, 122, 8], [0.74, 255, 206, 62], [1, 255, 250, 214]]
+  const c = document.createElement('canvas')
+  c.width = FIRE_W * FIRE_N
+  c.height = FIRE_H
+  const pen = c.getContext('2d')
+  const img = pen.createImageData(c.width, c.height)
+  for (let f = 0; f < FIRE_N; f++) for (let j = 0; j < FIRE_H; j++) for (let i = 0; i < FIRE_W; i++) {
+    const [v, t] = [j / FIRE_H, f / FIRE_N]
+    const sway = (noise(7, (1 - v) * 1.2 + 3 + t * 4, 4) - 0.5) * (1 - v) * 0.8
+    const u = (i + 0.5) / FIRE_W * 2 - 1 + sway
+    const n = noise(u * 2.2 + 20, v * 2.4 + t * 4, 4) * 0.6 + noise(u * 5 + 40, v * 5 + t * 8, 8) * 0.4
+    const k = n * 1.5 + 0.2 - (1 - v) * 1.02 - Math.abs(u) ** 2.4 * (0.62 + (1 - v) * 1.1)
+    if (k <= 0.06) continue
+    let q = 1
+    while (q < heat.length - 1 && k > heat[q][0]) q++
+    const m = clamp((k - heat[q - 1][0]) / (heat[q][0] - heat[q - 1][0]), 0, 1)
+    const o = (i + f * FIRE_W + j * c.width) * 4
+    for (let z = 0; z < 3; z++) img.data[o + z] = lerp(heat[q - 1][z + 1], heat[q][z + 1], m)
+    img.data[o + 3] = 255 * smooth(0.06, 0.3, k) * smooth(1, 0.93, Math.abs((i + 0.5) / FIRE_W * 2 - 1)) * smooth(1, 0.9, v)
+  }
+  pen.putImageData(img, 0, 0)
+  document.documentElement.style.setProperty('--fire', `url(${c.toDataURL()})`)
+}
 
 /* The four tricks used so far this round, as W-I-L-D letters. */
 const count = (used) => used.filter(Boolean).length
@@ -12135,6 +13271,10 @@ class Game {
     this.cruise = false
     this.aimed = -1
     this.selected = 0
+    /* outfits whose shaders are ready, the ones in line, and the materials that hold on to them */
+    this.seams = new Map()
+    this.toSew = []
+    this.samples = []
     this.selectT = 0
     this.riders = []
     this.shake = 0
@@ -12180,17 +13320,25 @@ class Game {
     this.turn = 0
   }
 
-  async build(progress) {
+  async build(progress, { owned, ...worn }) {
+    const r = this.renderer
+    /* can the browser prepare shaders on the side? then the ones of the race wait until the menu is on screen */
+    const aside = r.extensions.has('KHR_parallel_shader_compile')
+    let nature = null
     const steps = [
-      () => { this.track = new Track() },
-      () => { this.nature = buildNature(this.renderer) },
-      () => this.buildReflections(),
+      () => { this.track = new Track(); nature = readyNature(r) },
       ...ANIMALS.map((def) => () => animalParts(def)),
+      () => { this.nature = nature() },
+      () => this.buildReflections(),
       () => { this.course = buildCourse(this.track, this.nature) },
       () => this.buildRaceScene(),
       () => this.buildMenuScene(),
-      () => this.warmUp(this.menuScene),
-      () => this.warmUp(this.scene),
+      () => {
+        /* dressed before the shaders are prepared, because the outfit is part of them */
+        this.outfit({ owned, ...worn })
+        return this.warmUp(this.menuScene)
+      },
+      ...(aside ? [] : [() => this.readyRace(true)]),
     ]
     for (const [i, step] of steps.entries()) {
       progress(i / steps.length)
@@ -12200,7 +13348,6 @@ class Game {
       await step()
     }
     if (this.gone) return false
-    this.dress()
     const { host } = this
     this.ro = new ResizeObserver(() => this.resize())
     this.ro.observe(host)
@@ -12208,24 +13355,76 @@ class Game {
     this.last = performance.now()
     this.tick = this.tick.bind(this)
     this.raf = requestAnimationFrame(this.tick)
+    /* without it the race still starts, only less smoothly */
+    if (aside) this.raceReady = this.readyRace().catch((e) => { console.error(e); this.toSend = null; this.raceSet = this.settled = true })
     return true
   }
 
-  /* Shaders and pictures are prepared before the game starts. Otherwise each new thing on the trail would stop the race
-     for a moment the first time it comes into view. */
-  async warmUp(scene) {
-    if (!LEVEL) return
-    await Promise.race([this.renderer.compileAsync(scene, this.camera), new Promise((go) => setTimeout(go, 9000))])
+  /* Shaders are prepared before they are needed. Otherwise each new thing on the trail would stop the race for a moment
+     the first time it comes into view. */
+  warmUp(scene) {
+    return Promise.race([this.renderer.compileAsync(scene, this.camera), new Promise((go) => setTimeout(go, 9000))])
+  }
+
+  /* The shaders of the race, while the player looks at the menu. After that its pictures and shapes go to the chip, a few
+     with every frame (see sendSome), or all at once when nothing is on screen yet. */
+  async readyRace(now = false) {
+    await this.warmUp(this.scene)
     if (this.gone) return
-    const seen = new Set()
-    scene.traverse((o) => {
-      for (const m of [o.material].flat()) for (const k of ['map', 'normalMap', 'envMap']) {
+    const pictures = new Set()
+    const shapes = new Map()
+    this.scene.traverse((o) => {
+      if (!o.geometry) return
+      for (const m of [o.material].flat()) for (const k of ['map', 'normalMap']) {
         const t = m?.[k]
-        if (!t || seen.has(t) || t.isRenderTargetTexture || !t.image) continue
-        seen.add(t)
-        this.renderer.initTexture(t)
+        if (t && !t.isRenderTargetTexture && t.image) pictures.add(t)
       }
+      if (!shapes.has(o.geometry)) shapes.set(o.geometry, o)
     })
+    this.toSend = { pictures: [...pictures], shapes: [...shapes.values()] }
+    lightFire()
+    this.raceSet = true
+    if (this.raf) this.dress()
+    /* the chip finishes a shader only when it first draws with it, so wait until it has worked through all of them */
+    while (this.toSend && !this.gone && !this.lost) {
+      if (now) this.sendSome()
+      else await new Promise((go) => setTimeout(go, 40))
+    }
+    const gl = this.renderer.getContext()
+    const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
+    gl.flush()
+    for (let i = 0; mark && i < 200 && !this.gone && gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.UNSIGNALED; i++) await new Promise((go) => setTimeout(go, 40))
+    gl.deleteSync(mark)
+    this.settled = true
+  }
+
+  sendSome() {
+    const { renderer: r, toSend: { pictures, shapes }, scene } = this
+    if (pictures.length) return r.initTexture(pictures.pop())
+    const some = []
+    for (let size = 0; shapes.length && some.length < 24 && size < 9e4;) {
+      const o = shapes.pop()
+      size += o.geometry.attributes.position?.count || 0
+      some.push({ o, seen: o.visible, culled: o.frustumCulled })
+      o.visible = true
+      o.frustumCulled = false
+    }
+    /* drawn into one corner pixel, in a scene that borrows them together with the light of the race */
+    this.stand ??= Object.assign(new THREE.Scene(), { matrixWorldAutoUpdate: false, fog: scene.fog })
+    this.stand.children = [this.sun, this.sun.userData.soft, ...some.map((q) => q.o)]
+    const auto = r.shadowMap.autoUpdate
+    r.shadowMap.autoUpdate = false
+    r.setScissorTest(true)
+    r.setScissor(0, 0, 1, 1)
+    r.render(this.stand, this.camera)
+    r.setScissorTest(false)
+    r.shadowMap.autoUpdate = auto
+    this.stand.children = []
+    for (const { o, seen, culled } of some) {
+      o.visible = seen
+      o.frustumCulled = culled
+    }
+    if (!shapes.length) this.toSend = null
   }
 
   /* the sky, blurred into an environment map, lights eyes, goggles, boards and fabric */
@@ -12296,6 +13495,7 @@ class Game {
       return { id, def, rig, tag, blob, trail, fx: def.fx.map((c) => new THREE.Color(c)), bits: def.bits.map((c) => new THREE.Color(c)), frame: newFrame() }
     })
     this.enter(this.stable.slice(0, 4))
+    this.finale = new Finale(sc, this.stable[0].rig)
     this.coins = layCoins().map((c) => ({ ...c, at: this.track.point(c.s, c.x, ground(c.s, c.x) + 1.05, new THREE.Vector3()), t: 0 }))
     this.wake = new Wake()
     sc.add(this.wake.group)
@@ -12401,6 +13601,7 @@ class Game {
     sc.add(tower)
     this.menuSpark = new Particles(700, true)
     this.menuDust = new Particles(260, false)
+    this.menuFinale = new Finale(sc, this.stable[0].rig)
     this.menuWake = new Wake()
     sc.add(this.menuSpark.points, this.menuDust.points, this.menuWake.group)
     /* a padlock hangs over every animal that is still for sale */
@@ -12450,6 +13651,7 @@ class Game {
 
   startRace(i) {
     this.selected = i
+    this.finale.prepare(this.stable[i].def.id)
     this.shown = 0
     this.mode = 'race'
     this.phase = 'countdown'
@@ -12480,7 +13682,7 @@ class Game {
     this.riders.forEach((r) => {
       Object.assign(r, {
         isPlayer: r.id === i, s: 0, x: lanes[r.id], v: 0, vx: 0, h: 0, vy: 0, state: 'ground', charge: 0, charging: false,
-        spin: 0, flip: 0, spinRate: 0, flipRate: 0, grabT: 0, grabN: 0, uberT: -1, uberOut: -1, uberSet: 0, moves: [], used: [false, false, false, false], landed: 0, slam: 0, tricks: [], rail: null, railD: 0, ramp: null,
+        spin: 0, flip: 0, spinRate: 0, flipRate: 0, grabT: 0, grabN: 0, uberT: -1, uberOut: -1, uberSet: 0, moves: [], used: [false, false, false, false], landed: 0, slam: 0, final: false, blaze: 0, tricks: [], rail: null, railD: 0, ramp: null,
         letters: 0, wildT: 0, boost: 40, boosting: false, padT: 0, score: 0, bestTrick: 0, crashT: 0, safeT: 0, slowT: 0, pushV: 0, wobT: 0,
         shoveCd: 0, chain: 0, chainT: 0, finished: false, finishTime: 0, lean: 0, steer: 0, pitch: 0, tuckV: 0, visH: 0,
         chargeV: 0, squash: 0, squashV: 0, pop: 0, faceV: 0, spinV: 0, flipV: 0, lastSpin: 0, lastFlip: 0, grabKind: -1, grabAge: 9, grabV: 0, slide: 0, hitT: 0, hitDir: 1, dust: 0, revert: 0, tumble: 0, airV: 0, uberV: -1, uberC: -1, uberO: 0, uberHeld: false, uberFade: 0,
@@ -12509,6 +13711,7 @@ class Game {
     this.gates = 0
     this.waves.forEach((w) => { w.visible = false; w.userData.t = 1 })
     this.cracks.visible = false
+    this.finale.hide()
     this.course.gate.visible = true
     this.course.gate.rotation.x = 0
     Object.assign(this.cam, { x: this.player.x, h: 0, dist: 9, fov: 62, look: this.player.x, show: 0, star: 0, flair: 0, orbit: 0, side: 1 })
@@ -12531,15 +13734,66 @@ class Game {
   has(id) { return this.owned.has(id) }
   dress() {
     this.look = { ...this.wears, ...this.fitting }
-    const put = (rig, look) => dressRig(rig, look, this.wears.board)
+    const put = (rig, look, scene) => {
+      /* an outfit whose shader is still being prepared goes on when that is done: the old one stays on until then */
+      if (!this.sewn(rig, look.fit, scene)) {
+        this.sew(rig, look.fit, scene).then(() => { if (!this.gone) this.dress() })
+        look = { ...look, fit: rig.worn }
+      }
+      rig.worn = look.fit
+      dressRig(rig, look, this.wears.board)
+    }
     /* on the menu only the chosen animal is dressed up; the others show their own boards and clothes */
     this.menuRigs.forEach((m, i) => {
-      put(m.rig, i === this.selected ? this.look : {})
+      put(m.rig, i === this.selected ? this.look : {}, this.menuScene)
       m.lock.visible = !!m.rig.def.price && !this.has(m.rig.def.id)
       m.bare = !(i === this.selected && this.look.board)
     })
-    for (const r of this.stable) put(r.rig, r === this.player ? this.look : {})
+    for (const r of this.stable) put(r.rig, r === this.player ? this.look : {}, this.scene)
+    /* the race needs its own version, and who is in the shop may look at the outfits */
+    if (this.raceSet && this.mode === 'menu') {
+      const { rig } = this.menuRigs[this.selected]
+      this.toSew = [[this.stable[this.selected].rig, this.wears.fit, this.scene]]
+      if (this.fitting && LEVEL < 2) {
+        const at = FITS.indexOf(this.fitting.fit)
+        for (const f of [...FITS.slice(at + 1), ...FITS.slice(0, at)]) this.toSew.push([rig, f, this.menuScene])
+      }
+      this.sewOn()
+    }
   }
+
+  /* Each outfit is a shader of its own. It is prepared on the side, one at a time, so that nothing stops for it. */
+  sewn(rig, fit, scene) { return !fit || !this.raf || this.seams.get(rig.gear.uuid + fit + scene.uuid) === true }
+  sew(rig, fit, scene) {
+    const key = rig.gear.uuid + fit + scene.uuid
+    if (!fit || this.seams.get(key) === true) return Promise.resolve()
+    if (!this.seams.has(key)) {
+      const swap = new Map([...new Set([rig.gear, rig.stiff])].map((m) => [m, m.cut(FITS.indexOf(fit) + 1)]))
+      const back = []
+      rig.root.traverse((o) => { if (swap.has(o.material)) { back.push([o, o.material]); o.material = swap.get(o.material) } })
+      const done = this.renderer.compileAsync(rig.root, this.camera, scene)
+      for (const [o, m] of back) o.material = m
+      /* kept, so that the shader stays */
+      this.samples.push(...swap.values())
+      this.seams.set(key, Promise.race([done, new Promise((go) => setTimeout(go, 6000))]).then(() => { this.seams.set(key, true) }))
+    }
+    return this.seams.get(key)
+  }
+  async sewOn() {
+    if (this.sewing) return
+    this.sewing = true
+    while (this.toSew.length && !this.gone && this.mode === 'menu') {
+      await this.sew(...this.toSew.shift())
+      await new Promise((go) => setTimeout(go, 60))
+    }
+    this.sewing = false
+  }
+  /* all a race with this animal needs */
+  async readyFor(i) {
+    await Promise.race([this.raceReady, new Promise((go) => setTimeout(go, 15000))])
+    await this.sew(this.stable[i].rig, this.wears.fit, this.scene)
+  }
+  isReadyFor(i) { return !!this.settled && (!this.wears.fit || this.seams.get(this.stable[i].rig.gear.uuid + this.wears.fit + this.scene.uuid) === true) }
 
   /* boost trails from the Gold Shop */
   shopTrail(kind, times, wheel, put) {
@@ -12733,6 +13987,7 @@ class Game {
 
   dispose() {
     this.gone = true
+    this.samples.forEach((m) => m.dispose())
     if (!this.ro) {
       this.renderer.dispose()
       this.renderer.domElement.remove()
@@ -12780,6 +14035,7 @@ class Game {
     this.last = now
     this.adaptQuality(raw)
     this.advance(clamp(raw, 0, 0.1))
+    if (this.toSend) this.sendSome()
     this.render()
     this.checkPicture()
   }
@@ -12937,7 +14193,11 @@ class Game {
       this.fireworks(dt)
       this.fountains(dt)
       this.tears(dt)
-      if (Math.floor(this.podT / 5) > Math.floor((this.podT - dt) / 5)) sound.cheer(0.6, 2.4)
+      const now = (at, every = 1e9) => Math.floor((this.podT - at) / every) > Math.floor((this.podT - dt - at) / every)
+      /* the winner calls out when the fanfare is over, then the runner-up */
+      if (now(4.5)) sound.say(this.results[0].def.id, 4, { vol: 0.8 })
+      if (now(6.3)) sound.say(this.results[1].def.id, 2, { vol: 0.45, pan: -0.3 })
+      if (now(9, 11) && this.podT > 10) sound.applause(0.34, 5)
       return
     }
     this.raceTime += dt
@@ -13180,7 +14440,7 @@ class Game {
       return -1
     }
     if (hits.jump) this.pressedAt = p.airT
-    if (p.uberT >= 0 || p.ttl < 0.62) return -1
+    if (p.uberT >= 0 || p.ttl < (p.final ? 0.3 : 0.62)) return -1
     /* both still held from the ride up to the ramp: only on a jump with plenty of time */
     if (h.boost && aim >= 0 && (hits.boost || fresh || (p.airT > 0.28 && p.ttl > 1))) return aim
     if (!h.jump || this.pressedAt < 0) return -1
@@ -13255,12 +14515,14 @@ class Game {
       if (r.chainT <= 0) r.chain = 0
     }
     if (wild) {
-      r.wildT -= dt
+      /* the clock waits for the Finisher */
+      if (r.uberT < 0 || r.moves[0] !== FINAL) r.wildT -= dt
       r.boost = 100
       if (r.wildT <= 0) {
         r.wildT = 0
         r.letters = 0
         r.used.fill(false)
+        r.final = false
         if (r.isPlayer) sound.wild = false
       }
     }
@@ -13430,12 +14692,12 @@ class Game {
     const far = r.isPlayer ? 0 : Math.hypot(r.s - me.s, r.x - me.x) / 55
     if (this.phase !== 'race' || far >= 1) return
     const m = grab ? r.grabN % 4 : r.moves[r.uberSet]
-    const big = r.uberSet === MAX_SETS - 1 || (r.wildT > 0 && !r.uberSet)
+    const big = m === FINAL || r.uberSet === MAX_SETS - 1 || (r.wildT > 0 && !r.uberSet)
     const usual = 2 + (m % 2)
     r.said = grab ? 1 : big ? 4 : r.uberSet && r.said === usual ? 5 - usual : usual
     sound.say(r.def.id, r.said, {
       vol: r.isPlayer ? (grab ? 0.8 : 1 + r.uberSet * 0.08) : 0.55 * (1 - far),
-      rate: [1, 1.05, 0.95, 1.09][m],
+      rate: [1, 1.05, 0.95, 1.09, 0.92][m],
       pan: r.isPlayer ? 0 : clamp((r.x - me.x) / 9, -0.8, 0.8),
     })
   }
@@ -13454,10 +14716,18 @@ class Game {
     r.uberT = 0
     r.uberOut = -1
     r.uberSet = 0
-    r.moves = [this.pick(r, m, [])]
+    r.moves = [r.final ? FINAL : this.pick(r, m, [])]
     r.grabT = 0
     r.grabKind = -1
     r.spinRate = r.flipRate = 0
+    if (r.final) {
+      /* up, until there is time for all of it */
+      const fall = 26 - r.def.air * 1.2
+      const time = r.def.final.time + OUT_TIME + 0.34
+      r.vy = Math.max(r.vy, (fall * time) / 2 - Math.max(0, r.h - ground(r.s, r.x)) / time)
+      this.burst(r, 30)
+      if (r.isPlayer) this.shake = Math.max(this.shake, 0.45)
+    }
     this.callSet(r)
   }
 
@@ -13472,11 +14742,16 @@ class Game {
     this.call(r)
     if (!r.isPlayer) return
     const m = r.moves[r.uberSet]
+    if (m === FINAL) {
+      sound.finisher(r.def.id)
+      this.pop(r.def.final.name, `Wild Finisher +${FINAL_POINTS.toLocaleString('en-US')}`, 'uber')
+      return
+    }
     const before = r.moves.slice(0, r.uberSet)
     const next = r.letters + before.filter((k, i) => !r.used[k] && before.indexOf(k) === i).length
     const isNew = !r.used[m] && !before.includes(m)
     sound.uber(r.def.id, m)
-    this.pop(r.def.tricks[m].name, r.wildT > 0 ? 'Double points' : isNew ? `Land it to earn the letter ${LETTERS[next].ch}` : 'Already used: points and boost only', 'uber')
+    this.pop(r.def.tricks[m].name, r.wildT > 0 ? 'Double points' : isNew ? `Land it to earn the letter ${LETTERS[next]}` : 'Already used: points and boost only', 'uber')
   }
 
   /* uberT counts in sets. Held: on to the next one, in whatever direction is held by then.
@@ -13491,9 +14766,10 @@ class Game {
     }
     const fall = 26 - r.def.air * 1.2
     const left = (r.vy + Math.sqrt(r.vy * r.vy + 2 * fall * Math.max(0, r.h - ground(r.s, r.x)))) / fall
-    r.uberHeld = r.isPlayer ? inp.wild : left > OUT_TIME + 0.14
-    r.uberT = Math.min(MAX_SETS, r.uberT + dt / r.def.tricks[r.moves[r.uberSet]].time)
-    if (r.uberT >= MAX_SETS || (!r.uberHeld && r.uberT >= 0.5)) {
+    const sets = setsOf(r.moves)
+    r.uberHeld = r.isPlayer && sets > 1 ? inp.wild : left > OUT_TIME + 0.14
+    r.uberT = Math.min(sets, r.uberT + dt / trickOf(r.def, r.moves[r.uberSet]).time)
+    if (r.uberT >= sets || (!r.uberHeld && r.uberT >= 0.5)) {
       r.uberOut = 0
       sound.calm(r.def.id, r.said === 4 ? 0.8 : 0.35)
     } else if (Math.floor(r.uberT) > r.uberSet) {
@@ -13563,6 +14839,12 @@ class Game {
     const sets = Math.min(MAX_SETS, Math.floor(r.uberT + (late ? 0 : 0.5)))
     r.uberT = -1
     r.moves.slice(0, sets).forEach((m) => {
+      if (m === FINAL) {
+        r.tricks.push({ n: r.def.final.name, p: FINAL_POINTS, m })
+        r.slam = 1
+        r.final = false
+        return
+      }
       const isNew = !r.used[m] && !r.tricks.some((t) => t.m === m)
       r.tricks.push({ n: r.def.tricks[m].name, p: (isNew ? NEW_POINTS : REPEAT_POINTS) * (r.wildT > 0 ? 2 : 1), m })
       if ((r.def.id === 'tank' && m === 0) || (r.def.id === 'tamaraw' && m === 3)) r.slam = Math.max(r.slam, isNew || r.wildT > 0 ? 1 : 0.45)
@@ -13648,7 +14930,7 @@ class Game {
     this.bankRotation(r)
     this.bank(r)
     if (r.slam) {
-      this.kong(r, r.slam)
+      this.kong(r, r.slam, r.moves[0] === FINAL)
       r.slam = 0
     }
   }
@@ -13669,7 +14951,7 @@ class Game {
     /* W-I-L-D: only a signature trick that is not on the list yet lights the next letter */
     const before = r.letters
     if (r.wildT <= 0) {
-      for (const t of list) if (t.m >= 0) r.used[t.m] = true
+      for (const t of list) if (t.m >= 0 && t.m < FINAL) r.used[t.m] = true
       r.letters = count(r.used)
     }
     const full = r.letters === 4 && before < 4
@@ -13680,12 +14962,13 @@ class Game {
       for (let i = before; i < r.letters; i++) sound.letter(i)
       if (full && this.phase === 'race') {
         r.wildT = WILD_TIME
+        r.final = true
         r.boost = 100
         sound.wild = true
         sound.wildStart()
         sound.say(r.def.id, 4, { vol: 1.15, rate: 0.94 })
         this.shake = 0.5
-        this.pop('Wild Boost', 'All 4 signature tricks landed', 'wild')
+        this.pop('Wild Boost', `${r.def.final.name} unlocked`, 'wild')
       }
     } else if (full) {
       r.used.fill(false)
@@ -13714,8 +14997,10 @@ class Game {
     }
   }
 
-  /* the landing of a Jungle Slam: k is 1 for a fresh one, less for a repeat */
-  kong(r, k) {
+  /* the landing of a Jungle Slam or a Wild Finisher (final): k is 1 for a fresh one, less for a repeat */
+  kong(r, k, final = false) {
+    const heavy = !final || r.def.id === 'tank' || r.def.id === 'tamaraw'
+    const loose = LOOSE[r.def.id]
     this.waves.forEach((w, i) => {
       w.visible = true
       w.userData.t = -i * 0.16
@@ -13734,8 +15019,8 @@ class Game {
       const a = (i / 84) * TAU + rand(-0.05, 0.05)
       const [x, z] = [Math.cos(a), Math.sin(a)]
       const v = rand(12, 19) * (0.6 + k * 0.4)
-      this.dirt.emit(o.x + (R.x * x + F.x * z) * 1.2, o.y + (R.y * x + F.y * z) * 1.2, o.z + (R.z * x + F.z * z) * 1.2, (R.x * x + F.x * z) * v + F.x * r.v * 0.45, (R.y * x + F.y * z) * v + F.y * r.v * 0.45 + rand(0.4, 2.4), (R.z * x + F.z * z) * v + F.z * r.v * 0.45, r.fx[i % 3], rand(1.5, 2.7), rand(0.7, 1.25), 0.4, 0.5)
-      if (i % 2) this.dirt.emit(o.x + (R.x * x + F.x * z) * rand(0.4, 2.6), o.y, o.z + (R.z * x + F.z * z) * rand(0.4, 2.6), F.x * r.v * 0.6 + rand(-3, 3), rand(4, 11), F.z * r.v * 0.6 + rand(-3, 3), r.bits[i % 4], rand(0.14, 0.42), rand(0.7, 1.2), 17, 1, CLOD)
+      this.dirt.emit(o.x + (R.x * x + F.x * z) * 1.2, o.y + (R.y * x + F.y * z) * 1.2, o.z + (R.z * x + F.z * z) * 1.2, (R.x * x + F.x * z) * v + F.x * r.v * 0.45, (R.y * x + F.y * z) * v + F.y * r.v * 0.45 + rand(0.4, 2.4), (R.z * x + F.z * z) * v + F.z * r.v * 0.45, r.fx[i % r.fx.length], rand(1.5, 2.7), rand(0.7, 1.25), 0.4, 0.5)
+      if (i % 2) this.dirt.emit(o.x + (R.x * x + F.x * z) * rand(0.4, 2.6), o.y, o.z + (R.z * x + F.z * z) * rand(0.4, 2.6), F.x * r.v * 0.6 + rand(-3, 3), rand(4, 11), F.z * r.v * 0.6 + rand(-3, 3), r.bits[i % r.bits.length], loose === DROP ? rand(0.07, 0.16) : rand(0.14, 0.42), rand(0.7, 1.2), 17, 1, heavy ? CLOD : loose)
     }
     /* the ground splits, following every bump in it */
     const at = this.cracks.geometry.attributes.position
@@ -13747,7 +15032,7 @@ class Game {
       at.setXYZ(n, TMP_V.x, TMP_V.y, TMP_V.z)
     }
     at.needsUpdate = true
-    this.cracks.visible = !rampAt(r.s, r.x)
+    this.cracks.visible = heavy && !rampAt(r.s, r.x)
     this.cracks.userData.t = 0
     let hit = 0
     for (const o of this.riders) {
@@ -13757,7 +15042,7 @@ class Game {
       o.pushV = (Math.sign(o.x - r.x) || 1) * 8
       hit++
     }
-    if (r.isPlayer) this.pop('Shockwave', hit ? `${hit} rival${hit > 1 ? 's' : ''} slowed` : 'No rivals in range', 'shove')
+    if (r.isPlayer) this.pop(final ? 'Wild Finisher' : 'Shockwave', hit ? `${hit} rival${hit > 1 ? 's' : ''} slowed` : 'No rivals in range', 'shove')
   }
 
   pickups(r) {
@@ -13965,8 +15250,7 @@ class Game {
     this.cam.fov = 40
     this.course.stage.show(list)
     this.riders.forEach((r) => r.rig.root.scale.setScalar(1.22))
-    sound.cheer(1, 2.8)
-    sound.stopRace()
+    sound.awards()
     sound.ride({})
     this.dirt.clear()
     this.cb.onPhase('podium')
@@ -13995,16 +15279,16 @@ class Game {
     if (p.state === 'air' && deg >= 180) live.push(`${deg} Spin`)
     if (p.state === 'air' && Math.abs(p.flip) > Math.PI) live.push(p.flip > 0 ? 'Front Flip' : 'Backflip')
     if (p.state === 'rail') live.push('Grinding')
-    if (p.uberT >= 0) live.push(p.def.tricks[p.moves[p.uberSet]].name)
+    if (p.uberT >= 0) live.push(trickOf(p.def, p.moves[p.uberSet]).name)
     return {
       time: p.finished ? p.finishTime : this.raceTime,
       lesson: this.lesson(),
       weather: WEATHERS[this.weather].id,
       count: this.phase === 'countdown' ? Math.min(3, Math.ceil(this.count - 0.1)) : 0,
-      letters: p.wildT > 0 ? 4 : p.letters, wildT: p.wildT, score: p.score, gold: this.purse, live: live.slice(-4),
+      letters: p.wildT > 0 ? 4 : p.letters, wildT: p.wildT, final: p.final && p.wildT > 0 && p.uberT < 0, score: p.score, gold: this.purse, live: live.slice(-4),
       kmh: Math.round(p.v * 3.6), boost: p.boost, boosting: p.boosting, charge: p.charging ? p.charge : 0,
       air: p.state === 'air', star: p.uberT >= 0, cruise: this.cruise || p.wildT > 0, pos: this.rank(p),
-      letGo: p.uberT >= 0 && p.uberOut < 0 && p.uberHeld && p.ttl < OUT_TIME + 0.34 && (p.uberSet + 1 - p.uberT) * p.def.tricks[p.moves[p.uberSet]].time > p.ttl - 0.1,
+      letGo: p.uberT >= 0 && p.moves[0] !== FINAL && p.uberOut < 0 && p.uberHeld && p.ttl < OUT_TIME + 0.34 && (p.uberSet + 1 - p.uberT) * p.def.tricks[p.moves[p.uberSet]].time > p.ttl - 0.1,
       used: p.used.map((u) => u || p.wildT > 0), doing: p.uberT >= 0 ? p.moves[p.uberSet] : -1,
       tip: this.phase === 'race' && p.landed < 3 && p.wildT <= 0 && p.uberT < 0 && p.state === 'air' && p.ttl > 0.55,
       racers: this.riders.map((r) => ({ id: r.id, n: this.rank(r), color: r.def.color, me: r.isPlayer, p: clamp(r.s / FINISH, 0, 1) })),
@@ -14029,7 +15313,7 @@ class Game {
     const { bone } = r.rig
     r.rig.root.updateMatrixWorld(true)
     this.course.stage.cry(show, bone.eyeL.getWorldPosition(V[0]), bone.eyeR.getWorldPosition(V[1]), within(show % 7.4, 4.8, 7.2))
-    if (Math.floor(show / 3.7) > Math.floor((show - dt) / 3.7)) sound.sob(r.def.id, 0.6)
+    if (show > 7.5 && show < 32 && Math.floor(show / 7.4) > Math.floor((show - dt) / 7.4)) sound.sob(r.def.id, 0.6)
   }
 
   /* gold sparks from the corners of the stage */
@@ -14104,7 +15388,7 @@ class Game {
       r.revert = damp(r.revert, 0, flying ? 3 : 6.5, dt)
       r.tumble = damp(r.tumble, 0, 9, dt)
       if (r.uberT >= 0) {
-        r.uberV = r.uberT / MAX_SETS
+        r.uberV = r.uberT / setsOf(r.moves)
         r.uberC = r.uberT
         r.uberO = Math.max(0, r.uberOut)
         r.uberFade = 1
@@ -14119,7 +15403,7 @@ class Game {
     r.ttl = ttl
     const holding = flying && r.uberT < 0 && r.grabKind >= 0 && ttl > 0.16 && (r.grabAge < 0.5 || (r.grabAge < 1.15 && ttl > 0.42))
     r.grabV = clamp(r.grabV + (holding ? 7 : -6) * dt, 0, 1)
-    r.faceV = damp(r.faceV, r.uberT >= 0 && r.uberOut < 0 ? r.def.tricks[r.moves[r.uberSet]].face : 0, 8, dt)
+    r.faceV = damp(r.faceV, r.uberT >= 0 && r.uberOut < 0 ? trickOf(r.def, r.moves[r.uberSet]).face : 0, 8, dt)
     r.rig.dust.value = r.dust * 0.52
     poseRig(r.rig, {
       time: this.time + r.id, speed: clamp(r.v / 48, 0, 1), lean: r.lean, steer: r.steer, tuck: r.tuckV, charge: r.chargeV, pitch: r.pitch, squash: r.squash,
@@ -14145,6 +15429,7 @@ class Game {
     const t = this.time
     if (this.phase === 'podium') {
       this.wake.clear()
+      this.finale.hide()
       this.results.forEach((r, i) => {
         const { x, top: h } = STEPS[i]
         const root = r.rig.root
@@ -14222,6 +15507,11 @@ class Game {
     const { F, R, N } = r.frame
     const near = Math.abs(r.s - this.player.s) < 110
     if (r.isPlayer) this.wake.update(dt, this.look.trail, r.uberT < 0 && (r.boosting || r.wildT > 0), c, F, R, N, r.v, this.time)
+    if (r.isPlayer) {
+      const on = r.uberT >= 0 && r.uberOut < 0 && r.moves[0] === FINAL
+      r.blaze = damp(r.blaze, on ? 1 : 0, on ? 7 : 9, dt)
+      this.finale.show(r.rig, r.blaze, r.uberV, this.time, this.camera)
+    }
     const aura = r.rig.aura
     aura.visible = r.wildT > 0
     if (aura.visible) {
@@ -14233,7 +15523,7 @@ class Game {
     if (soul) {
       const m = r.uberT >= 0 ? r.moves[r.uberSet] : -1
       r.soul = damp(r.soul || 0, soul === 'dash' ? (m >= 0 ? 0.9 : r.boosting || r.wildT > 0 ? 0.75 : 0) : m >= 0 ? 1 : 0, 6, dt)
-      showSpirit(r.rig, near ? r.soul : 0, this.time, this.camera, false)
+      showSpirit(r.rig, near ? r.soul * (soul === 'blaze' ? 1 : 1 - r.blaze) : 0, this.time, this.camera, false, r.blaze)
     }
     if (!near) return
     const emit = (pool, back, side, up, spread, rise, color, size, life, grav, carry = 0.55, alpha = 1) => pool.emit(
@@ -14322,16 +15612,17 @@ class Game {
     if (r.uberT >= 0) {
       /* the turning body drags the air round with it: two arms, thrown off along the turn */
       const m = r.moves[r.uberSet]
-      const flat = SPINS_FLAT[id].includes(m)
-      const roll = ((id === 'dash' || id === 'croc') && !m) || (m === 1 && (id === 'eagle' || id === 'chameleon'))
-      const slam = (id === 'tank' && !m) || (id === 'tamaraw' && m === 3)
-      const wide = id === 'blaze' || id === 'coby' || id === 'eagle' || id === 'croc'
+      const final = m === FINAL
+      const flat = final ? id === 'rusty' || id === 'blaze' || id === 'coby' || id === 'tamaraw' : SPINS_FLAT[id].includes(m)
+      const roll = ((id === 'dash' || id === 'croc') && (!m || final)) || (final && (id === 'eagle' || id === 'chameleon')) || (m === 1 && (id === 'eagle' || id === 'chameleon'))
+      const slam = (id === 'tank' && (!m || final)) || (id === 'tamaraw' && m === 3)
+      const wide = final || id === 'blaze' || id === 'coby' || id === 'eagle' || id === 'croc'
       const swirl = (rate, speed, fly, loose = 0.6) => {
-        for (let i = times(rate); i > 0; i--) {
+        for (let i = times(final ? rate * 1.5 : rate); i > 0; i--) {
           const a = this.time * (id === 'dash' ? 11 : 8) + (i % 2) * Math.PI + rand(-loose, loose)
           const [s, k] = [Math.sin(a), Math.cos(a)]
           const y = Math.random()
-          const v = speed * rand(0.6, 1.2)
+          const v = speed * rand(0.6, 1.2) * (final ? 1.35 : 1)
           if (slam) fly([(i % 2 ? 1 : -1) * rand(0.6, 1.5), rand(2.3, 3.4), rand(-0.4, 0.4)], [rand(-1.4, 1.4), rand(-0.5, 2), rand(-1, 1)])
           else if (roll) fly([k * 1.2, 1.1 + s * 1.2, rand(0.5, 2.7)], [-s * v, k * v, 1])
           else if (flat) {
@@ -14393,6 +15684,8 @@ class Game {
       angle += c.show * 0.25
       const star = smooth(0, 1, c.star)
       const film = SHOTS[p.def.id]
+      /* the Finisher needs room: the camera stands a little further off and looks more at the rider */
+      c.wide = damp(c.wide || 0, p.uberT >= 0 && p.moves[0] === FINAL ? 1 : 0, 4, dt)
       this.riders.forEach((r) => { r.tag.visible = !r.isPlayer && this.phase !== 'countdown' && star < 0.2 })
       const busy = this.phase === 'race' && p.state === 'air' && p.uberT < 0 && p.airT > 0.1 && p.ttl > 0.5 && p.airT + p.ttl > 1.05 && (Math.abs(p.spinV) + Math.abs(p.flipV) > 2 || p.grabV > 0.2)
       c.flair = damp(c.flair, busy ? 1 : 0, busy ? 6 : 5.5, dt)
@@ -14403,7 +15696,7 @@ class Game {
       /* how far the camera has left its place behind the rider, and how much of that is the signature trick */
       const away = 1 - (1 - star) * (1 - flair)
       const big = away > 0 ? star / away : 0
-      const shot = (name) => lerp(FLAIR[name], film[name], big)
+      const shot = (name) => lerp(FLAIR[name], film[name] * (name === 'dist' ? 1 + c.wide * 0.16 : name === 'rise' ? 1 + c.wide * 0.1 : 1), big)
       const swing = lerp(lerp(FLAIR.from, FLAIR.to, smooth(0, 1, c.orbit)), lerp(film.from, film.to, smooth(0, 1, p.uberV)), big)
       if (away > 0) angle = lerp(angle, (c.side * swing) / tall, away)
       const lift = p.h - profile(p.s, p.x)
@@ -14422,7 +15715,7 @@ class Game {
       cam.up.copy(up)
       const ahead = lerp(9, 0, smooth(0, 1.2, Math.abs(angle)))
       const look = this.track.point(p.s + ahead, lerp(c.look, c.x, 0.4), c.h + 1.5)
-      if (away > 0) look.lerp(this.track.point(p.s + LOOK_AHEAD, p.x, p.h + shot('look'), TMP_V), away)
+      if (away > 0) look.lerp(this.track.point(p.s + LOOK_AHEAD * (1 - 0.6 * c.wide * big), p.x, p.h + shot('look') + c.wide * big * 1.1, TMP_V), away)
       cam.lookAt(look)
       fov = lerp(62 + clamp((p.v - 28) * 0.75, 0, 18) + (tall - 1) * 10 - c.show * 13, 58, away)
       if (this.shake > 0) {
@@ -14485,19 +15778,21 @@ class Game {
       grey.value = m.lock.visible ? 1 : damp(grey.value, 0, 2.2, dt)
       deck.value = m.bare ? grey.value : 0
       const loop = this.selectT % DEMO
-      const act = Math.floor(this.selectT / DEMO) % 4
-      const { time } = m.rig.def.tricks[act]
+      const act = Math.floor(this.selectT / DEMO) % DEMO_MOVES.length
+      const { time } = trickOf(m.rig.def, act)
       const long = time + OUT_TIME + 0.1
       const model = on && !!kind
       const show = on && !model && loop > 1.6 && loop < 1.6 + long
       const u = show ? (loop - 1.6) / long : -1
       const sets = (loop - 1.65) / time
-      const hop = show ? Math.sin(u * Math.PI) * 1.5 : 0
+      const hop = show ? Math.sin(u * Math.PI) * (act === FINAL ? 0 : 1.5) : 0
       m.rig.root.position.set(m.x, 0.47 + hop, m.z)
       const turns = model && (kind === 'hat' || kind === 'fit')
       m.spun = turns ? (m.spun || 0) + dt * 0.9 : damp(((m.spun || 0) + Math.PI) % TAU - Math.PI, model && rides ? (kind === 'bundle' ? -0.95 + Math.sin(t * 0.45) * 1.2 : kind === 'wheels' ? -1.72 + Math.sin(t * 0.5) * 0.42 : -2.05 + Math.sin(t * 0.4) * 0.16) : 0, 6, dt)
       m.rig.root.rotation.y = (show ? 0.75 : Math.sin(t * 0.7 + i) * (model ? 0.08 : 0.28)) + m.spun
-      m.rig.root.scale.setScalar((0.92 + m.sel * 0.16) * near)
+      /* a Finisher needs more room than the menu has */
+      m.far = damp(m.far || 0, show && act === FINAL ? 1 : 0, 7, dt)
+      m.rig.root.scale.setScalar((0.92 + m.sel * 0.16) * near * (1 - m.far * (this.h < 520 ? 0.34 : 0.2)))
       const clock = t + i * 1.7
       if (model && rides) poseRig(m.rig, { time: clock, speed: kind === 'wheels' ? 0.1 : 0.6, tuck: 0.25, lean: Math.sin(t * 1.3) * 0.18 })
       else if (!show) poseRig(m.rig, { time: clock, stand: 1, cheer: on && loop < 0.7 ? 1 : 0 })
@@ -14510,7 +15805,9 @@ class Game {
         m.rig.board.quaternion.premultiply(TMP_Q.setFromAxisAngle(UP_Y, m.twirl))
       } else m.twirl = 2.5
       m.soul = damp(m.soul || 0, show && u > 0.05 && u < 0.85 ? 1 : 0, 6, dt)
-      showSpirit(m.rig, m.soul, t, cam, true)
+      showSpirit(m.rig, act === FINAL && m.rig.def.id !== 'blaze' ? 0 : m.soul, t, cam, true, act === FINAL ? m.soul : 0)
+      if (on) this.menuFinale.prepare(m.rig.def.id)
+      if (on) this.menuFinale.show(m.rig, act === FINAL ? m.soul : 0, clamp(sets, 0, 1), t, cam)
       const id = m.rig.def.id
       if (show && u > 0.08 && u < 0.92) {
         const p = m.rig.root.position
@@ -14588,7 +15885,7 @@ const TOUCH_CONTROLS = [
 ]
 const ARROWS = [ArrowUp, ArrowDown, ArrowLeft, ArrowRight]
 
-const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, score: 0, gold: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
+const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, final: false, score: 0, gold: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
 
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
 /* the first name of the game: it has to stay, or every player would lose what was saved under it */
@@ -14757,7 +16054,21 @@ function SoundButtons({ audio, size, right = false }) {
   )
 }
 
-/* the four signature tricks with their directions; onShow plays one on the menu */
+function FinisherChip({ animal, onShow }) {
+  const Item = onShow ? 'button' : 'span'
+  return (
+    <Item
+      {...(onShow ? { type: 'button', onClick: () => onShow(FINAL), title: `Show ${animal.final.name}` } : {})}
+      aria-label={`Wild Finisher: ${animal.final.name}`}
+      className={`flex items-center gap-1.5 display whitespace-nowrap rounded-md bg-dusk/90 py-1 pl-1 pr-2.5 text-base text-sun ring-1 ring-flare sm:text-lg short:py-0.5 short:pr-2 short:text-sm ${onShow ? 'transition-colors hover:bg-ice hover:text-night' : ''}`}
+    >
+      <span className="grid size-6 place-items-center rounded bg-flare text-night short:size-5"><Flame size={16} strokeWidth={3} aria-hidden="true" /></span>
+      {animal.final.name}
+    </Item>
+  )
+}
+
+/* the four signature tricks with their directions, and the Wild Finisher; onShow plays one on the menu */
 function TrickList({ animal, onShow }) {
   const Item = onShow ? 'button' : 'span'
   return (
@@ -14776,6 +16087,7 @@ function TrickList({ animal, onShow }) {
           </li>
         )
       })}
+      <li className="short:hidden"><FinisherChip animal={animal} onShow={onShow} /></li>
     </ul>
   )
 }
@@ -14789,6 +16101,8 @@ function AnimalInfo({ a, onShow }) {
         <Stat label="Speed" value={a.speed} color={a.color} />
         <Stat label="Air" value={a.air} color={a.color} />
         <Stat label="Shove" value={a.shove} color={a.color} />
+        {/* on a phone the row below is full */}
+        <span className="hidden short:block"><FinisherChip animal={a} onShow={onShow} /></span>
       </div>
       <TrickList animal={a} onShow={onShow} />
     </div>
@@ -15151,16 +16465,20 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad
 function WildMeter({ letters, wildT, used, doing, animal }) {
   return (
     <div className="flex flex-col items-center">
-      <div className="flex gap-1.5">
-        {LETTERS.map((l, i) => {
+      {/* each letter earned catches fire, and all four together blaze */}
+      <div className={`flex gap-1.5 ${letters >= LETTERS.length ? 'blaze' : ''}`}>
+        {LETTERS.map((ch, i) => {
           const on = i < letters
           return (
             <span
-              key={`${l.ch}${on}`}
-              className={`display grid h-11 w-10 place-items-center text-3xl sm:h-14 sm:w-13 sm:text-5xl short:h-9 short:w-9 short:text-2xl ${on ? 'lit' : ''}`}
-              style={on ? { background: l.color, color: '#21130a', boxShadow: `0 0 22px ${l.color}` } : { background: 'rgba(33,19,10,.72)', color: 'rgba(255,245,228,.4)' }}
+              key={`${ch}${on}`}
+              className={`display relative grid h-11 w-10 place-items-center text-3xl sm:h-14 sm:w-13 sm:text-5xl short:h-9 short:w-9 short:text-2xl ${on ? 'lit ablaze' : ''}`}
+              style={on ? { '--i': i } : { background: 'rgba(33,19,10,.72)', color: 'rgba(255,245,228,.4)' }}
             >
-              {l.ch}
+              {on && <span className="fire" aria-hidden="true"><i /></span>}
+              <b>{ch}</b>
+              {on && <span className="fire low" aria-hidden="true"><i /></span>}
+              {on && <span className="embers" aria-hidden="true"><i /><i /><i /></span>}
             </span>
           )
         })}
@@ -15302,6 +16620,14 @@ function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
           <p className="display ink flex items-center gap-3 bg-night/80 px-4 py-2 text-lg uppercase text-sun sm:text-2xl [@media(max-height:500px)]:text-xs">
             <span className="bg-sun px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'Stick + Trick' : 'Shift + Arrow'}</span>
             Signature trick
+          </p>
+        </div>
+      )}
+      {hud.final && !uber && (
+        <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[25%] [@media(max-height:500px)]:bottom-[5%]' : 'bottom-[17%] sm:bottom-[9%]'}`}>
+          <p className="display ink finisher flex items-center gap-3 bg-night/80 px-4 py-2 text-lg uppercase text-sun sm:text-2xl short:flex-col short:gap-1 short:px-3 short:py-1.5 short:text-sm" role="status">
+            <span className="bg-flare px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'In the air: hold Trick' : 'In the air: hold Space'}</span>
+            {animal.final.name}
           </p>
         </div>
       )}
@@ -15572,7 +16898,7 @@ export default function App() {
     const boot = setTimeout(async () => {
       try {
         game.current = new Game(host.current, cb)
-        if (await game.current.build(setLoad)) setReady(true)
+        if (await game.current.build(setLoad, purse.current)) setReady(true)
       } catch (e) {
         console.error(e)
         if (game.current?.lost || (CHIP && LEVEL < 2 && lowerGraphics())) return
@@ -15856,13 +17182,23 @@ export default function App() {
     }
   }, [bank, selected, shop])
 
+  const setting = useRef(false)
   const start = useCallback(() => {
     if (!open) return sound.deny()
     sound.init()
     sound.click()
     document.activeElement?.blur?.()
     if (touch) wideScreen()
-    afterBreak(() => {
+    afterBreak(async () => {
+      /* straight from the loading screen into a race: a moment for the last shaders */
+      if (game.current && !game.current.isReadyFor(selected)) {
+        if (setting.current) return
+        setting.current = true
+        setAdOn('setting')
+        await game.current.readyFor(selected)
+        setting.current = false
+        setAdOn('')
+      }
       setPops([])
       setResults(null)
       setPaused(false)
@@ -16051,7 +17387,7 @@ export default function App() {
 
       {adOn && (
         <div className={`absolute inset-0 z-30 grid place-items-center ${adOn === 'waiting' ? '' : 'bg-night/90'}`} role="status">
-          <p className="display text-3xl uppercase short:text-2xl">{{ asking: 'Loading the ad', playing: testAd ? 'Test ad, 3 seconds' : 'Ad playing' }[adOn]}</p>
+          <p className="display text-3xl uppercase short:text-2xl">{{ asking: 'Loading the ad', setting: 'Loading', playing: testAd ? 'Test ad, 3 seconds' : 'Ad playing' }[adOn]}</p>
         </div>
       )}
       {note && !error && <button type="button" onClick={() => setNote('')} className="absolute inset-x-4 top-20 z-20 mx-auto max-w-lg rounded-lg bg-night/90 p-3 text-center text-sm text-ice">{note} <strong>OK</strong></button>}
