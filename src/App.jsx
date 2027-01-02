@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
-  ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Clock, CloudDrizzle, CloudLightning, Flag, Flame, Gamepad2, HelpCircle, Lock, Music, Pause, Play,
+  ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Clock, CloudDrizzle, CloudLightning, Flag, Flame, Gamepad2, HelpCircle, Lock, Magnet, Music, Pause, Play,
   RotateCcw, Sparkles, Store, Sun, Trophy, Users, Video, Volume2, VolumeX, X, Zap,
 } from 'lucide-react'
 import { PORTAL, adState, hasBreaks, loadAds, onAdState, takeBreak, tellPlaying, testAd, watchAd } from './ads.js'
@@ -184,6 +184,10 @@ const REPEAT_POINTS = 600
    It is a single long set that lifts the rider high enough to complete it, and its landing slows the rivals nearby. */
 const FINAL = 4
 const FINAL_POINTS = 10000
+/* Signature tricks and the Wild Finisher need a ramp or a high jump: the Jump button held this far (0 to 1), or a take-off
+   this many metres above the ground. */
+const HIGH_CHARGE = 0.85
+const HIGH_ABOVE = 4
 const trickOf = (def, m) => (m === FINAL ? def.final : def.tricks[m])
 const setsOf = (moves) => (moves[0] === FINAL ? 1 : MAX_SETS)
 /* how high the deck rides above the ground, and the size of the tyres */
@@ -1342,6 +1346,20 @@ class Sound {
     this.hit('knock', { vol: 0.8, rate: 1.15 })
     this.hit('clap', { vol: 0.4, rate: 0.8 })
     this.hit('white', { vol: 0.06, type: 'bandpass', freq: 1800, to: 700, dur: 0.16 })
+  }
+  /* a signature trick landed: a deep drum and a short run of bells, longer for a longer combo */
+  stick(sets) {
+    if (!this.ctx) return
+    this.hit('thud', { vol: 0.75, rate: 0.72 })
+    this.tone(92, 0.42, { type: 'sine', vol: 0.4, to: 46, soft: 0.01 })
+    for (let i = 0; i <= sets + 1; i++) this.bell([64, 71, 76, 80, 83][i], 0.11, 0.05 + i * 0.06)
+  }
+  /* a magnet wakes up: a hum that climbs, with a bright ring on top */
+  magnet() {
+    if (!this.ctx) return
+    this.tone(150, 0.55, { type: 'triangle', vol: 0.3, to: 620, soft: 0.05, wet: 0.3 })
+    this.tone(300, 0.55, { type: 'sine', vol: 0.16, to: 1240, soft: 0.05, wet: 0.4 })
+    for (let i = 0; i < 3; i++) this.bell([83, 88, 95][i], 0.1, 0.3 + i * 0.07)
   }
   trick(level) {
     const scale = [69, 72, 76, 79, 81, 84, 88]
@@ -5145,8 +5163,13 @@ function sculptAnimal(def) {
     put('ears', [], [
       pelt({ prims: ears, cell: 0.019, color: '#a85c22', comb: [0, -0.7, 0.6], paint: (x, y, z, s) => { mix(s, '#7d4015', smooth(0.05, 0.1, z) * 0.6); s.col.multiplyScalar(1 + fuzz(x, y, z, 40) * 0.2) } }),
     ])
+    const groove = (x, y, z, q) => mix(q, '#9a3444', smooth(0.006, 0.001, Math.abs(x)) * 0.7)
+    /* the part that hangs out while he pants: it draws back into the mouth, see `lick` */
+    const lolling = sculpt({ prims: [ball(0, -0.016, 0.3, 0.03, 0.013, 0.06), limb([0, -0.016, 0.34], [0.012, -0.075, 0.41], 0.03, 0.026), ball(0.014, -0.1, 0.415, 0.029, 0.032, 0.012)], cell: 0.0115, color: '#cf5b68', surface: WET, paint: groove })
+    lolling.userData.rigid = 'tongue'
     put('jaw', [
-      sculpt({ prims: [ball(0, -0.016, 0.27, 0.036, 0.014, 0.12), limb([0, -0.016, 0.34], [0.012, -0.075, 0.41], 0.03, 0.026), ball(0.014, -0.1, 0.415, 0.029, 0.032, 0.012)], cell: 0.0115, color: '#cf5b68', surface: WET, paint: (x, y, z, q) => mix(q, '#9a3444', smooth(0.006, 0.001, Math.abs(x)) * 0.7) }),
+      sculpt({ prims: [ball(0, -0.02, 0.24, 0.036, 0.013, 0.1)], cell: 0.0115, color: '#cf5b68', surface: WET, paint: groove }),
+      lolling,
       ...fang(0.032, -0.03, 0.345, 0.032, 0.0075), ...fang(0.014, -0.03, 0.36, 0.013, 0.006),
     ], [
       pelt({ prims: [limb([0, -0.05, 0.08], [0, -0.052, 0.33], 0.07, 0.038, { f: 0.009 })], cell: 0.018, color: white, comb: [0, -0.6, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.038, -0.026, y) * smooth(0.14, 0.2, z); mix(q, '#0f0b0c', rim); q.fur *= 1 - rim } }),
@@ -5652,13 +5675,15 @@ function sculptAnimal(def) {
 
 /* ---------- skeleton: one continuous skin over about thirty bones ---------- */
 
-const BONES = ['hips', 'chest', 'head', 'jaw', ...['L', 'R'].flatMap((s) => ['arm', 'fore', 'hand', 'grip', 'thigh', 'shin', 'boot', 'ear', 'eye', 'lid'].map((n) => n + s)), 'tail0', 'tail1', 'tail2', 'tail3', 'tail4']
+const BONES = ['hips', 'chest', 'head', 'jaw', ...['L', 'R'].flatMap((s) => ['arm', 'fore', 'hand', 'grip', 'thigh', 'shin', 'boot', 'ear', 'eye', 'lid'].map((n) => n + s)), 'tail0', 'tail1', 'tail2', 'tail3', 'tail4', 'tongue']
 const BONE = Object.fromEntries(BONES.map((n, i) => [n, i]))
 
 /* Where every bone sits while the figure hangs straight, in the space the skin is stored in. */
 function restPose(d) {
   const at = { hips: [0, d.hipY, 0], chest: [0, d.hipY + d.chestY, 0], head: [0, d.hipY + d.headY, d.headZ] }
   at.jaw = [0, at.head[1] + d.jaw[0], at.head[2] + d.jaw[1]]
+  /* the root of a tongue that can hang out */
+  at.tongue = [0, at.head[1] - 0.02, at.head[2] + 0.3]
   for (const [s, k] of [['L', 1], ['R', -1]]) {
     const x = d.shoulder[0] * k
     const y = d.hipY + d.shoulder[1]
@@ -6150,6 +6175,206 @@ const FINALE = {
 const WALL = {
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
 }
+
+/* ---------- the highlight of a signature trick ----------
+   Behind the rider a seal of light in the animal's own sign, which bursts open anew with every trick of a combo;
+   two ribbons of light from the ends of the board that draw its path through the air; and the same seal printed
+   on the ground when the combo is landed. Only for the player, and only one draw call each. */
+const HIGHLIGHT = {
+  dash: ['#ff8a1f', '#fff0b8'], rusty: ['#ff3d0c', '#ffd27a'], blaze: ['#2f74ff', '#e2f0ff'], coby: ['#2f6bff', '#ffe14a'], croc: ['#0fb89a', '#dcfff4'],
+  eagle: ['#ffae00', '#fff8d8'], tamaraw: ['#c9661a', '#ffe0a3'], chameleon: ['#ff3fa4', '#8dfff0'], tank: ['#3fa51f', '#eaff9c'],
+}
+/* One piece of the seal, drawn round 0,0 with the middle of the seal below it: [how many in the ring, drawing]. */
+const SIGNS = {
+  /* swift curved blades */
+  dash: [9, (c) => { c.moveTo(-34, 26); c.quadraticCurveTo(-6, -22, 58, -34); c.quadraticCurveTo(16, -4, 2, 34); c.closePath() }],
+  /* tongues of fire */
+  rusty: [10, (c) => { c.moveTo(-26, 32); c.bezierCurveTo(-36, -2, -8, -12, 6, -50); c.bezierCurveTo(14, -22, 36, -8, 24, 32); c.bezierCurveTo(14, 12, 4, 8, 0, -6); c.bezierCurveTo(-4, 12, -14, 14, -26, 32) }],
+  /* three claws */
+  blaze: [8, (c) => { for (const x of [-22, 0, 22]) { c.moveTo(x - 6, 30); c.quadraticCurveTo(x - 10, -10, x + 10, -42); c.quadraticCurveTo(x + 10, 0, x + 5, 30); c.closePath() } }],
+  /* paws */
+  coby: [8, (c) => { c.ellipse(0, 14, 22, 18, 0, 0, TAU); for (const [x, y, a] of [[-26, -8, -0.4], [-10, -25, -0.12], [10, -25, 0.12], [26, -8, 0.4]]) { c.moveTo(x, y); c.ellipse(x, y, 7.5, 11, a, 0, TAU) } }],
+  /* a row of teeth, large and small */
+  croc: [13, (c) => { c.moveTo(-25, -26); c.lineTo(25, -26); c.lineTo(3, 36); c.closePath(); c.moveTo(27, -26); c.lineTo(50, -26); c.lineTo(39, 4); c.closePath() }],
+  /* the eight rays of the Philippine sun */
+  eagle: [8, (c) => { for (const [x, top, w] of [[0, -52, 11], [-21, -34, 7], [21, -34, 7]]) { c.moveTo(x - w * 0.6, 38); c.lineTo(x - w, -8); c.lineTo(x, top); c.lineTo(x + w, -8); c.lineTo(x + w * 0.6, 38); c.closePath() } }],
+  /* a pair of horns */
+  tamaraw: [7, (c) => { for (const k of [-1, 1]) { c.moveTo(k * 5, 32); c.bezierCurveTo(k * 50, 28, k * 52, -10, k * 20, -46); c.bezierCurveTo(k * 30, -8, k * 24, 8, k * 5, 10); c.closePath() } }],
+  /* the curl of a tail */
+  chameleon: [8, (c) => { const p = []; for (let i = 0; i <= 40; i++) p.push([i * 0.27, 34 * Math.pow(1 - i / 48, 1.1), 9 * (1 - i / 50)]); p.forEach(([a, r, w], i) => c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * (r + w), Math.sin(a) * (r + w))); p.reverse().forEach(([a, r, w]) => c.lineTo(Math.cos(a) * (r - w * 0.2), Math.sin(a) * (r - w * 0.2))); c.closePath() }],
+  /* broken rock */
+  tank: [9, (c) => { c.moveTo(-34, 30); c.lineTo(-26, -14); c.lineTo(-4, -44); c.lineTo(6, -4); c.lineTo(-8, 34); c.closePath(); c.moveTo(4, 34); c.lineTo(16, -8); c.lineTo(36, -24); c.lineTo(34, 20); c.closePath() }],
+}
+const SEALS = {}
+const sealArt = (id) => (SEALS[id] ??= canvasTexture(512, 512, (c, w) => {
+  const [many, draw] = SIGNS[id]
+  c.fillStyle = '#000'
+  c.fillRect(0, 0, w, w)
+  c.translate(w / 2, w / 2)
+  c.fillStyle = c.strokeStyle = '#fff'
+  for (const [r, line] of [[246, 4], [136, 6], [126, 2]]) { c.lineWidth = line; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke() }
+  for (let i = 0; i < many; i++) {
+    c.save()
+    c.rotate((i / many) * TAU)
+    c.translate(0, -190)
+    c.beginPath()
+    draw(c)
+    c.fill()
+    c.restore()
+  }
+}))
+
+class Highlight {
+  constructor(scene) {
+    const seal = (print) => {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        ...WALL,
+        uniforms: { uMap: { value: sealArt('dash') }, uA: { value: 0 }, uT: { value: 0 }, uBeat: { value: 9 }, uPrint: { value: print }, uC: { value: new THREE.Color() }, uD: { value: new THREE.Color() } },
+        vertexShader: 'varying vec2 vU; void main(){ vU = uv*2.-1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
+        fragmentShader: `uniform sampler2D uMap; uniform float uA, uT, uBeat, uPrint; uniform vec3 uC, uD; varying vec2 vU;
+          void main(){ float r = length(vU); if (r > 1.) discard; float a = atan(vU.y, vU.x), hit = exp(-uBeat*3.6), k;
+          /* the sign grows out of the middle and turns slowly */
+          float size = uPrint > .5 ? mix(.2, .98, 1.-exp(-uBeat*5.5)) : mix(.4, .84, 1.-exp(-uBeat*10.)) + .05*hit;
+          float s = sin(uT*.4), c = cos(uT*.4); vec2 q = mat2(c, s, -s, c)*vU/size; float sign = length(q) < 1. ? texture2D(uMap, q*.5+.5).r : 0.;
+          if (uPrint > .5) {
+            float wave = exp(-pow((r-size)/.05, 2.)); k = (sign*1.05 + wave*.9 + .5*exp(-r*r*6.)*hit)*smoothstep(.75, .15, uBeat);
+          } else {
+            float run = min(1., uBeat*3.4), wave = exp(-pow((r-run)/(.02+.05*run), 2.))*(1.-run);
+            float ray = pow(.5+.5*cos(a*9.+uT*.9), 5.)*(.45+.55*cos(a*4.-uT*1.3)*cos(a*4.-uT*1.3));
+            k = sign*(.5+1.1*hit) + wave*1.5 + ray*smoothstep(1., .25, r)*smoothstep(.06, .3, r)*(.3+.9*hit) + exp(-r*r*7.)*(.24+.8*hit);
+          }
+          k *= smoothstep(1., .9, r)*uA; if (k < .004) discard;
+          vec3 col = mix(uC, uD, smoothstep(.35, 1.15, k))*k; gl_FragColor = vec4(col, min(.45, k*.32));
+          #include <colorspace_fragment>
+          }`,
+      }))
+      m.visible = m.frustumCulled = false
+      m.renderOrder = 1.4
+      scene.add(m)
+      return m
+    }
+    this.seal = seal(0)
+    this.print = seal(1)
+    /* the ribbons: two strips, each point remembers where an edge of the board was */
+    this.ages = new Float32Array(Highlight.N).fill(9)
+    const n = Highlight.N * 4
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage))
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage))
+    const idx = []
+    for (const o of [0, 2]) for (let i = 0; i < Highlight.N - 1; i++) { const a = i * 4 + o; idx.push(a, a + 1, a + 4, a + 1, a + 5, a + 4) }
+    g.setIndex(idx)
+    this.ribbon = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }))
+    this.ribbon.frustumCulled = this.ribbon.visible = false
+    this.ribbon.renderOrder = 3
+    scene.add(this.ribbon)
+    this.was = new THREE.Vector3()
+    this.reset()
+  }
+
+  /* the sign and the colours of this animal, ready before the race starts */
+  prepare(id, renderer) {
+    renderer.initTexture(sealArt(id))
+    for (const { material: { uniforms: u } } of [this.seal, this.print]) {
+      u.uMap.value = sealArt(id)
+      u.uC.value.set(HIGHLIGHT[id][0])
+      u.uD.value.set(HIGHLIGHT[id][1])
+    }
+  }
+
+  reset() {
+    this.glow = 0
+    this.set = -1
+    this.beat = this.printT = 9
+    this.sets = 0
+    this.ages.fill(9)
+    this.hide()
+  }
+
+  hide() { this.seal.visible = this.print.visible = this.ribbon.visible = false }
+
+  land(sets) {
+    this.printT = 0
+    this.sets = sets
+  }
+
+  /* r: the player, at: where a point over the ground is */
+  show(r, dt, time, camera, track) {
+    const { seal, print } = this
+    const on = r.uberT >= 0 && r.uberOut < 0 && r.moves[0] !== FINAL
+    this.beat += dt
+    if (on && r.uberSet !== this.set) this.beat = 0
+    this.set = on ? r.uberSet : -1
+    this.glow = damp(this.glow, on ? 1 : 0, on ? 16 : 8, dt)
+    seal.visible = this.glow > 0.02
+    if (seal.visible) {
+      const u = seal.material.uniforms
+      u.uA.value = this.glow
+      u.uT.value = time
+      u.uBeat.value = this.beat
+      /* behind the rider, as seen from here, and larger with every trick of the combo */
+      r.rig.bone.chest.getWorldPosition(seal.position).addScaledVector(camera.getWorldDirection(TMP_V), 1.7)
+      seal.quaternion.copy(camera.quaternion)
+      seal.scale.setScalar(damp(seal.scale.x, 2.7 + 0.35 * Math.max(0, r.uberSet), 9, dt))
+    }
+    this.printT += dt
+    print.visible = this.printT < 0.75
+    if (print.visible) {
+      const u = print.material.uniforms
+      u.uA.value = 1
+      u.uT.value = time
+      u.uBeat.value = this.printT
+      print.position.copy(track.point(r.s, r.x, ground(r.s, r.x) + 0.16, TMP_V))
+      track.quat(r.s, print.quaternion)
+      print.quaternion.multiply(Highlight.FLAT)
+      print.scale.setScalar(3.4 + 0.8 * this.sets)
+    }
+    this.draw(r, dt, on)
+  }
+
+  draw(r, dt, on) {
+    const { ribbon, ages, was } = this
+    const { N, LIFE } = Highlight
+    const root = r.rig.root.position
+    const [mx, my, mz] = [(root.x - was.x) * 0.87, (root.y - was.y) * 0.87, (root.z - was.z) * 0.87]
+    was.copy(root)
+    const live = ages.some((a) => a < LIFE)
+    ribbon.visible = on || live
+    if (!ribbon.visible || dt <= 0) return
+    const pos = ribbon.geometry.attributes.position
+    const col = ribbon.geometry.attributes.color
+    const p = pos.array
+    /* every point moves along with the rider, only a little slower */
+    for (let i = 0; i < p.length; i += 3) { p[i] += mx; p[i + 1] += my; p[i + 2] += mz }
+    p.copyWithin(12, 0, p.length - 12)
+    ages.copyWithin(1, 0, N - 1)
+    for (let i = 1; i < N; i++) ages[i] += dt
+    ages[0] = on ? 0 : 9
+    const deck = r.rig.deck
+    if (!deck.geometry.boundingBox) deck.geometry.computeBoundingBox()
+    const { min, max } = deck.geometry.boundingBox
+    ;[[-0.17, max.z], [0.17, max.z], [-0.17, min.z], [0.17, min.z]].forEach(([x, z], i) => deck.localToWorld(TMP_V.set(x, max.y, z * 0.97)).toArray(p, i * 3))
+    /* a fresh ribbon starts here, not where the last one ended */
+    if (!live) for (let i = 12; i < p.length; i++) p[i] = p[i - 12]
+    const [a, b] = [this.seal.material.uniforms.uC.value, this.seal.material.uniforms.uD.value]
+    for (let i = 0; i < N; i++) {
+      const k = ages[i] < LIFE ? Math.pow(1 - ages[i] / LIFE, 1.5) : 0
+      const hot = k * k
+      for (let j = 0; j < 4; j++) {
+        /* nose: the bright colour, tail: the deep one */
+        const mixed = j < 2 ? hot : hot * 0.35
+        const o = (i * 4 + j) * 3
+        col.array[o] = (a.r + (b.r - a.r) * mixed) * k
+        col.array[o + 1] = (a.g + (b.g - a.g) * mixed) * k
+        col.array[o + 2] = (a.b + (b.b - a.b) * mixed) * k
+      }
+    }
+    pos.needsUpdate = col.needsUpdate = true
+  }
+}
+Highlight.N = 30
+Highlight.LIFE = 0.44
+Highlight.FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2)
 
 /* One part of a sculpture. tone = its colour and how much it glows; key = what moves it (see the vertex shader); pattern = keep the uv. */
 function part(geo, color, glow = 0, key = [0, 0, 0, 0], pattern = false) {
@@ -6896,6 +7121,7 @@ function buildAnimal(def) {
   hang('chest', 'hips')
   hang('head', 'chest')
   hang('jaw', 'head')
+  hang('tongue', 'jaw')
   bone.head.scale.setScalar(dims.head)
   for (const s of ['L', 'R']) {
     hang(`arm${s}`, 'chest')
@@ -7074,9 +7300,9 @@ function buildAnimal(def) {
    Arm targets are measured from the shoulder in arm lengths: x out, y up, z forward. */
 const POSE = {
   k: 0.84, hx: -0.04, hz: 0, yaw: STANCE, fold: 0.3, side: 0, twist: 0.35, gaze: Math.PI, nod: 0.08, roll: 0, pole: 0,
-  bx: 0, by: 0, bz: 0, tipX: 0, tipY: 0, tipZ: 0, lx: 0.6, ly: -0.5, lz: 0.35, rx: 0.62, ry: -0.5, rz: 0.1, curl: 0.35, free: 0, prop: 0, lift: 0, cork: 0, slide: 0, wipe: 0, lids: 0, jaw: 0,
+  bx: 0, by: 0, bz: 0, tipX: 0, tipY: 0, tipZ: 0, lx: 0.6, ly: -0.5, lz: 0.35, rx: 0.62, ry: -0.5, rz: 0.1, curl: 0.35, free: 0, prop: 0, lift: 0, cork: 0, slide: 0, wipe: 0, lids: 0, jaw: 0, lick: 0,
 }
-const PACE = { jaw: 20, k: 17, hx: 14, hz: 14, twist: 11, gaze: 9, nod: 10, lx: 11, ly: 11, lz: 11, rx: 10, ry: 10, rz: 10, free: 18, prop: 12, cork: 7, slide: 10, lift: 12 }
+const PACE = { jaw: 20, lick: 9, k: 17, hx: 14, hz: 14, twist: 11, gaze: 9, nod: 10, lx: 11, ly: 11, lz: 11, rx: 10, ry: 10, rz: 10, free: 18, prop: 12, cork: 7, slide: 10, lift: 12 }
 
 const TUCK = { k: 0.6, hx: -0.17, fold: 1.0, twist: 0.3, lx: 0.62, ly: -0.42, lz: 0.5, rx: 0.3, ry: -0.62, rz: 0.4 }
 const LOAD = { k: 0.5, hx: -0.16, fold: 0.95, twist: 0.1, lx: 0.4, ly: -0.7, lz: -0.3, rx: 0.4, ry: -0.65, rz: -0.45 }
@@ -7233,6 +7459,8 @@ const BEARING = {
   tamaraw: { k: 0.92, fold: 0.2, lx: 0.26, ly: -0.86, lz: 0.32, curl: 0.6 },
   chameleon: { k: 0.8, fold: 0.34, lx: 0.3, ly: -0.5, lz: 0.56, curl: 0.6 },
 }
+/* a dog panting: the mouth half open, the tongue out */
+const pant = (want, time, k) => mixPose(want, { jaw: 0.48 + Math.sin(time * 13) * 0.12, lick: 1 }, k)
 /* The little things animals do on their own, one after the other. */
 function idle(want, id, time) {
   const c = time % 10
@@ -7250,14 +7478,16 @@ function idle(want, id, time) {
     want.nod += (Math.sin(time * 14) * 0.035 - 0.12) * within(c, 4, 5.8)
     mixPose(want, { wipe: 1, nod: 0.2, fold: 0.26, roll: -0.12, lids: 0.8 }, within(c, 6.2, 9.2))
   } else if (id === 'coby') {
-    /* pants happily, cocks its head at a sound, barks twice, sits and offers a paw, shakes itself */
-    want.jaw = 0.42 + Math.sin(time * 13) * 0.13
+    /* cocks its head at a sound, barks twice, sits and offers a paw, shakes itself. The mouth is closed; only now and then,
+       every other time the paw is up, it pants a little with the tongue out */
+    want.jaw = 0.03
     const listen = within(c, 0.8, 3)
     mixPose(want, { roll: Math.sin(time * 1.9) > 0 ? 0.42 : -0.42, jaw: 0.02, lids: 1 }, listen)
     const bark = within(c, 3.3, 4.6, 0.2)
     want.jaw += Math.max(0, Math.sin(time * 14)) * 0.6 * bark
     want.nod -= Math.max(0, Math.sin(time * 14)) * 0.2 * bark
-    mixPose(want, { k: 0.72, fold: 0.18, nod: -0.16, lx: 0.12, ly: 0.02 + Math.sin(time * 6) * 0.1, lz: 0.94, curl: 0.1, jaw: 0.5 }, within(c, 5, 7.7))
+    mixPose(want, { k: 0.72, fold: 0.18, nod: -0.16, lx: 0.12, ly: 0.02 + Math.sin(time * 6) * 0.1, lz: 0.94, curl: 0.1, jaw: 0.08 }, within(c, 5, 7.7))
+    pant(want, time, within(time % 20, 5.6, 7.2))
     const shake = within(c, 8.2, 9.3, 0.25)
     want.roll += Math.sin(time * 36) * 0.42 * shake
     want.twist += Math.sin(time * 36 + 1) * 0.24 * shake
@@ -7318,7 +7548,8 @@ function proud(want, id, rank, t) {
   } else if (id === 'rusty') mixPose(want, { jaw: 0.3 + beat * 0.35 }, 1)
   else if (id === 'blaze') mixPose(want, { nod: -0.85, jaw: 0.65, lids: 0.6 }, within(t % 6.4, 0.6, 3.4))
   else if (id === 'coby') {
-    mixPose(want, { jaw: 0.5 + Math.sin(t * 13) * 0.18, roll: Math.sin(t * 2.4) * 0.26 }, 0.9)
+    mixPose(want, { jaw: 0.22 + beat * 0.1, roll: Math.sin(t * 2.4) * 0.26 }, 0.9)
+    pant(want, t, within(t % 7, 3, 5))
     want.jaw += Math.max(0, Math.sin(t * 14)) * 0.4 * within(t % 4, 0.4, 1.4, 0.2)
   }
   else if (id === 'croc') mixPose(want, { nod: -0.4, jaw: 0.55 + Math.max(0, Math.sin(t * 7)) * 0.45 }, within(t % 5, 0.4, 3.4))
@@ -7407,7 +7638,7 @@ const SIGNATURE = {
     /* one paw keeps the board, the other is offered for a shake */
     (t) => ({ k: 0.66, hx: -0.06, fold: 0.62, side: 0.05, twist: 0.45, tipZ: 0.2, lx: 0.3, ly: 0.4 + Math.sin(t * 13) * 0.24, lz: 0.8, nod: 0.05, curl: 0.05, jaw: 0.6 }),
     /* a star in front of the star: every paw stretched out, tongue flying */
-    (t) => ({ ...LYING, k: 0.98, yaw: 0, gaze: 0, nod: -0.08, fold: 0.02, side: Math.sin(t * 6) * 0.05, lx: 0.9, ly: 0.44 + Math.sin(t * 11) * 0.06, lz: 0.08, rx: 0.9, ry: 0.44 - Math.sin(t * 11) * 0.06, rz: 0.08, curl: -0.05, jaw: 0.95 }),
+    (t) => ({ ...LYING, k: 0.98, yaw: 0, gaze: 0, nod: -0.08, fold: 0.02, side: Math.sin(t * 6) * 0.05, lx: 0.9, ly: 0.44 + Math.sin(t * 11) * 0.06, lz: 0.08, rx: 0.9, ry: 0.44 - Math.sin(t * 11) * 0.06, rz: 0.08, curl: -0.05, jaw: 0.95, lick: 1 }),
   ],
   croc: [
     /* stretched out flat, legs tucked away, jaws clamped on whatever it caught: the roll does the rest */
@@ -7611,7 +7842,10 @@ function poseRig(rig, st) {
       mixPose(want, { fold: 1.12, nod: -0.16, lx: 0.34, ly: -0.5, lz: -0.6, rx: 0.34, ry: -0.5, rz: -0.6, curl: 0.3 }, tuck * 0.85)
       want.side += Math.sin(time * 6) * 0.04 * (1 - speed)
       want.jaw = 0.12 + 0.2 * speed
-    } else if (id === 'coby') want.jaw = 0.34 + 0.2 * speed + Math.sin(time * 12) * 0.12
+    } else if (id === 'coby') {
+      want.jaw = 0.04 + 0.05 * speed
+      pant(want, time, 0.9 * speed * within(time % 18, 12, 13.8))
+    }
     else if (id === 'blaze') want.jaw = 0.2 + 0.24 * speed + Math.sin(time * 6) * 0.06
     else if (id === 'tank') {
       /* long arms hang low; a carve drags the knuckles through the dirt */
@@ -8098,6 +8332,7 @@ function poseRig(rig, st) {
   const angle = 2 * Math.acos(clamp(neck.w, -1, 1))
   head.quaternion.identity().slerp(neck, angle > 0.01 ? Math.min(1, 1.3 / angle) : 1)
   bone.jaw.rotation.x = now.jaw * ({ tank: 0.62, croc: 0.78, chameleon: 0.7 }[id] || 0.55)
+  if (id === 'coby') bone.tongue.scale.setScalar(clamp(now.lick, 0.02, 1))
   const dart = Math.sin(Math.floor(time * 0.9 + def.speed) * 12.9898) * 0.2
   const blink = smooth(0.05, 0.02, Math.abs(((time * 0.27 + def.air * 0.31) % 1) - 0.5)) * (1 - down) + down
   for (const side of ['L', 'R']) {
@@ -13360,6 +13595,10 @@ function lightFire() {
   document.documentElement.style.setProperty('--fire', `url(${c.toDataURL()})`)
 }
 
+/* The coin magnet: on during Wild Boost, and for MAGNET_TIME seconds from a mystery box. It reaches this far ahead and to the sides, in metres. */
+const MAGNET_TIME = 10
+const MAGNET_AHEAD = 15
+const MAGNET_WIDE = 11
 const count = (used) => used.filter(Boolean).length
 /* What a row of signature tricks does for W-I-L-D: every full set of the four arrows earns one letter, and the arrows start again. */
 const spell = (letters, arrows, moves) => {
@@ -13720,6 +13959,8 @@ class Game {
     this.enter(this.stable.slice(0, 4))
     this.finale = new Finale(sc, this.stable[0].rig)
     yield
+    this.highlight = new Highlight(sc)
+    yield
     this.coins = layCoins().map((c) => ({ ...c, at: this.track.point(c.s, c.x, ground(c.s, c.x) + 1.05, new THREE.Vector3()), t: 0 }))
     this.wake = new Wake()
     sc.add(this.wake.group)
@@ -13856,6 +14097,7 @@ class Game {
   startRace(i) {
     this.selected = i
     this.finale.prepare(this.stable[i].def.id)
+    this.highlight.prepare(this.stable[i].def.id, this.renderer)
     this.shown = 0
     this.mode = 'race'
     this.phase = 'countdown'
@@ -13887,7 +14129,7 @@ class Game {
       Object.assign(r, {
         isPlayer: r.id === i, s: 0, x: lanes[r.id], v: 0, vx: 0, h: 0, vy: 0, state: 'ground', charge: 0, charging: false,
         spin: 0, flip: 0, spinRate: 0, flipRate: 0, grabT: 0, grabN: 0, uberT: -1, uberOut: -1, uberSet: 0, moves: [], used: [false, false, false, false], landed: 0, slam: 0, final: false, blaze: 0, tricks: [], rail: null, railD: 0, ramp: null,
-        letters: 0, wildT: 0, boost: 40, boosting: false, padT: 0, score: 0, bestTrick: 0, crashT: 0, safeT: 0, slowT: 0, pushV: 0, wobT: 0,
+        letters: 0, magT: 0, high: false, told: false, wildT: 0, boost: 40, boosting: false, padT: 0, score: 0, bestTrick: 0, crashT: 0, safeT: 0, slowT: 0, pushV: 0, wobT: 0,
         shoveCd: 0, chain: 0, chainT: 0, finished: false, finishTime: 0, lean: 0, steer: 0, pitch: 0, tuckV: 0, visH: 0,
         chargeV: 0, squash: 0, squashV: 0, pop: 0, faceV: 0, spinV: 0, flipV: 0, lastSpin: 0, lastFlip: 0, grabKind: -1, grabAge: 9, grabV: 0, slide: 0, hitT: 0, hitDir: 1, dust: 0, revert: 0, tumble: 0, airV: 0, uberV: -1, uberC: -1, uberO: 0, uberHeld: false, uberFade: 0,
         pace: pace[r.id], lane: lanes[r.id], bank: 0, lastS: 0, mood: Math.random() * 10, railWish: null, airT: 0, peak: 0, sprayT: 0,
@@ -13906,7 +14148,8 @@ class Game {
     this.purse = this.coinRun = 0
     this.coins.forEach((c) => { c.t = 0 })
     this.course.rings.forEach((g) => { g.taken = 0; g.mesh.visible = true; g.mesh.scale.setScalar(1) })
-    this.luck = Math.floor(Math.random() * 4)
+    this.luck = Math.floor(Math.random() * 5)
+    this.lowNotes = 0
     this.course.hazards.forEach((h) => {
       h.mesh.visible = true
       h.passed = false
@@ -13916,6 +14159,7 @@ class Game {
     this.waves.forEach((w) => { w.visible = false; w.userData.t = 1 })
     this.cracks.visible = false
     this.finale.hide()
+    this.highlight.reset()
     this.course.gate.visible = true
     this.course.gate.rotation.x = 0
     Object.assign(this.cam, { x: this.player.x, h: 0, dist: 9, fov: 62, look: this.player.x, show: 0, star: 0, flair: 0, orbit: 0, side: 1 })
@@ -14057,9 +14301,9 @@ class Game {
     let n = 0
     for (const c of this.coins) {
       if (c.s < me.s - 14) { if (!c.t) continue } else if (c.s > me.s + 190) break
-      if (c.t > 0.22 || n >= SHOWN) continue
+      if (c.t > (c.fly || 0.22) || n >= SHOWN) continue
       if (c.t) c.t += dt
-      const k = c.t / 0.22
+      const k = c.t / (c.fly || 0.22)
       TMP_V.copy(c.at)
       if (c.t) TMP_V.lerp(COIN_TO.copy(goal).setY(goal.y + 1.2), k * k)
       else TMP_V.y += Math.sin(this.time * 2.6 + c.s) * 0.1
@@ -14568,13 +14812,13 @@ class Game {
     }
   }
 
-  /* what is inside the mystery box: four gifts, dealt anew every race */
+  /* what is inside the mystery box: five gifts, dealt anew every race */
   unbox(r, o) {
     o.mesh.visible = false
     this.puff(o.mesh.position)
     sound.ring()
     sound.shove()
-    let gift = (Math.round(o.s + o.x / 6) + this.luck) % 4
+    let gift = (this.course.hazards.filter((h) => h.kind === 'crate').indexOf(o) + this.luck) % 5
     if (gift === 1 && (r.uberT >= 0 || r.state === 'rail')) gift = 0
     if (gift === 0) {
       r.boost = 100
@@ -14583,9 +14827,16 @@ class Game {
       sound.pad()
       this.pop('Turbo', 'Boost refilled', 'gift')
     } else if (gift === 1) {
-      if (r.state === 'ground') this.launch(r, 21)
-      else r.vy = Math.max(r.vy, 19)
+      if (r.state === 'ground') this.launch(r, 21, true)
+      else {
+        r.vy = Math.max(r.vy, 19)
+        r.high = true
+      }
       this.pop('Super Jump', 'Perfect for a signature trick', 'gift')
+    } else if (gift === 4) {
+      r.magT = MAGNET_TIME
+      sound.magnet()
+      this.pop('Coin Magnet', `Pulls in coins for ${MAGNET_TIME} seconds`, 'gift')
     } else if (gift === 2) {
       r.score += 1500
       sound.bell(100, 0.12, 0.1)
@@ -14650,6 +14901,10 @@ class Game {
     }
     if (hits.jump) this.pressedAt = p.airT
     if (p.uberT >= 0 || p.ttl < (p.final ? 0.3 : 0.62)) return -1
+    if (!p.high) {
+      this.tooLow(p, aim)
+      return -1
+    }
     /* both still held from the ride up to the ramp: only on a jump with plenty of time */
     if (h.boost && aim >= 0 && (hits.boost || fresh || (p.airT > 0.28 && p.ttl > 1))) {
       this.by = 'boost'
@@ -14658,6 +14913,15 @@ class Game {
     if (!h.jump || this.pressedAt < 0 || p.airT - this.pressedAt <= 0.2) return -1
     this.by = 'jump'
     return aim >= 0 ? aim : 4
+  }
+
+  /* asked for a signature trick on a small hop: said once a jump, and only the first few times */
+  tooLow(p, aim) {
+    const { held: h } = this
+    if (p.told || this.lowNotes >= 4 || !((h.boost && aim >= 0 && this.hits.boost) || (h.jump && this.pressedAt >= 0 && p.airT - this.pressedAt > 0.2))) return
+    p.told = true
+    this.lowNotes++
+    this.pop('Too Low', 'Use a ramp or a full jump', 'ring')
   }
 
   /* not steering, but aimed almost right: the rider is eased onto the ramp or rail ahead */
@@ -14726,6 +14990,7 @@ class Game {
       r.chainT -= dt
       if (r.chainT <= 0) r.chain = 0
     }
+    r.magT = Math.max(0, r.magT - dt)
     if (wild) {
       /* the clock waits for the Finisher */
       if (r.uberT < 0 || r.moves[0] !== FINAL) r.wildT -= dt
@@ -14803,7 +15068,7 @@ class Game {
       if (r.s > k.s + k.len && !k.up) {
         const extra = r.charging ? 1.5 + r.charge * 5 : 0
         r.h = profile(r.s, r.x) + k.h
-        this.launch(r, k.vy * clamp(0.6 + r.v / 85, 0.65, 1.12) + extra)
+        this.launch(r, k.vy * clamp(0.6 + r.v / 85, 0.65, 1.12) + extra, true)
         if (k.push) r.vx = k.push
         return
       }
@@ -14818,7 +15083,7 @@ class Game {
     if (!down) {
       const boost = r.charging ? 1.5 + r.charge * 5 : 0
       if (ramp?.up && r.lastS < lipOf(ramp) && r.s >= lipOf(ramp)) {
-        this.launch(r, ramp.vy * clamp(0.6 + r.v / 85, 0.65, 1.12) + boost)
+        this.launch(r, ramp.vy * clamp(0.6 + r.v / 85, 0.65, 1.12) + boost, true)
         return
       }
       /* crest of a roller: fast riders float to the next one */
@@ -14834,7 +15099,7 @@ class Game {
       const out = r.vx * Math.sign(r.x)
       if (Math.abs(r.x) > 14.4 && out > 3 && pipeAt(r.s) > 0.7) {
         const side = Math.sign(r.x)
-        this.launch(r, 12.5 + out * 0.32 + boost)
+        this.launch(r, 12.5 + out * 0.32 + boost, true)
         r.vx = -side * 2.6
         r.tricks.push({ n: 'Pipe Air', p: 200 })
         return
@@ -14854,7 +15119,7 @@ class Game {
         r.charge = Math.min(1, r.charge + dt / 0.42)
       } else if (r.charging || inp.jumpHit) {
         if (r.isPlayer) this.taught.jump = true
-        this.launch(r, 10.5 + Math.max(r.charge, 0.4) * 8 + (r.wildT > 0 ? 2.5 : 0))
+        this.launch(r, 10.5 + Math.max(r.charge, 0.4) * 8 + (r.wildT > 0 ? 2.5 : 0), r.charge >= HIGH_CHARGE)
         return
       }
     }
@@ -14866,7 +15131,10 @@ class Game {
     }
   }
 
-  launch(r, vy) {
+  /* high: off a ramp, or thrown up as far. Only then is there room for a signature trick or the Wild Finisher. */
+  launch(r, vy, high = r.h - ground(r.s, r.x) > HIGH_ABOVE) {
+    r.high = high
+    r.told = false
     r.state = 'air'
     r.vy = vy + (vy > 0 ? r.def.air * 0.55 : 0)
     r.airT = 0
@@ -14885,7 +15153,7 @@ class Game {
     if (!r.isPlayer) {
       const g = 26 - r.def.air * 1.2
       const T = (r.vy + Math.sqrt(r.vy * r.vy + 2 * g * Math.max(0, r.h))) / g
-      if (T > 1.3 && Math.random() < 0.6) {
+      if (r.high && T > 1.3 && Math.random() < 0.6) {
         this.startUber(r, 4)
       } else if (T > 0.95) {
         const n = Math.max(1, Math.floor((T - 0.15) / 0.64))
@@ -15164,31 +15432,67 @@ class Game {
     r.score += r.isPlayer ? total : Math.round(total * 0.08) * 10
     r.bestTrick = Math.max(r.bestTrick, total)
     r.boost = Math.min(100, r.boost + clamp(total / 40, 10, 55))
-    /* W-I-L-D: a letter for every full set of the four arrows */
-    const before = r.letters
-    if (r.wildT <= 0) Object.assign(r, spell(r.letters, r.used, list.map((t) => t.m)))
-    const full = r.letters === 4 && before < 4
-    /* a letter also brings a short push, for the rivals as well */
-    if (r.letters > before) r.padT = Math.max(r.padT, 1.5)
     if (r.isPlayer) {
       if (list.some((t) => t.m >= 0)) r.landed++
+      const sets = list.filter((t) => t.m >= 0 && t.m !== FINAL).length
+      if (sets && r.crashT <= 0) this.nailed(r, sets)
       this.pop(`+${total.toLocaleString('en-US')}`, list.map((t) => t.n).join(' + ') + (mult > 1 ? `  x${mult}` : ''), 'trick')
       sound.trick(Math.floor(Math.log2(total / 120 + 1)))
-      for (let i = before; i < r.letters; i++) sound.letter(i)
-      if (full && this.phase === 'race') {
-        r.used.fill(false)
-        r.wildT = WILD_TIME
-        r.final = true
-        r.boost = 100
-        sound.wild = true
-        sound.wildStart()
-        sound.say(r.def.id, 4, { vol: 1.15, rate: 0.94 })
-        this.shake = 0.5
-        this.pop('Wild Boost', `${r.def.final.name} unlocked`, 'wild')
-      }
-    } else if (full) {
-      r.used.fill(false)
+    }
+    this.fill(r, list.map((t) => t.m))
+  }
+
+  /* W-I-L-D: a letter for every full set of the four arrows, whether they come from landed tricks or from rings */
+  fill(r, moves) {
+    if (r.wildT > 0) return
+    const before = r.letters
+    Object.assign(r, spell(r.letters, r.used, moves))
+    /* a letter also brings a short push, for the rivals as well */
+    if (r.letters > before) r.padT = Math.max(r.padT, 1.5)
+    if (r.isPlayer) for (let i = before; i < r.letters; i++) sound.letter(i)
+    if (r.letters < LETTERS.length) return
+    r.used.fill(false)
+    if (!r.isPlayer) {
       r.letters = 0
+      return
+    }
+    if (this.phase !== 'race') return
+    r.wildT = WILD_TIME
+    r.final = true
+    r.boost = 100
+    sound.wild = true
+    sound.wildStart()
+    sound.say(r.def.id, 4, { vol: 1.15, rate: 0.94 })
+    this.shake = 0.5
+    this.pop('Wild Boost', `${r.def.final.name} unlocked`, 'wild')
+  }
+
+  /* every ring is worth one arrow: one that is not lit yet, and if possible not one the jump in the air is about to light */
+  ringArrow(r) {
+    if (r.wildT > 0) return ''
+    const soon = spelled(r, r.uberT >= 0 ? r.moves : []).used
+    const open = [0, 1, 2, 3].filter((k) => !r.used[k])
+    const k = open.find((q) => !soon[q]) ?? open[0]
+    const letter = r.letters
+    this.fill(r, [k])
+    if (r.wildT > 0) return null
+    return r.letters > letter ? `Letter ${LETTERS[letter]} is on fire` : `Arrow ${count(r.used)} of 4 for the letter ${LETTERS[letter]}`
+  }
+
+  /* a signature trick landed: the sign on the ground, and sparks in the colours of the animal that ride along */
+  nailed(r, sets) {
+    this.highlight.land(sets)
+    this.shake = Math.max(this.shake, 0.4 + sets * 0.07)
+    sound.stick(sets)
+    const { F, R } = r.frame
+    const o = this.track.point(r.s, r.x, ground(r.s, r.x) + 0.25, TMP_V.clone())
+    const tones = HIGHLIGHT[r.def.id].map((c) => new THREE.Color(c))
+    const many = pick(44, 30, 20) + sets * pick(14, 10, 6)
+    for (let i = 0; i < many; i++) {
+      const a = (i / many) * TAU
+      const v = rand(3, 7.5)
+      const [x, z] = [Math.cos(a) * v, Math.sin(a) * v + r.v * 0.93]
+      this.spark.emit(o.x, o.y, o.z, R.x * x + F.x * z, R.y * x + F.y * z + rand(2.5, 8), R.z * x + F.z * z, tones[i % 2], rand(0.09, 0.2), rand(0.4, 0.85), 13)
     }
   }
 
@@ -15275,11 +15579,14 @@ class Game {
       }
     }
     if (r.isPlayer) {
-      const [wide, tall] = this.has('up-magnet') ? [5.5, 6] : [1.35, 2.3]
+      const magnet = r.wildT > 0 || r.magT > 0
+      const [wide, tall, ahead] = magnet ? [MAGNET_WIDE, 16, MAGNET_AHEAD] : [1.35, 2.3, 1.4]
       for (const c of this.coins) {
-        if (c.s > r.s + 1.4) break
+        if (c.s > r.s + ahead) break
         if (c.t || c.s < r.lastS - 0.6 || Math.abs(c.x - r.x) > wide || Math.abs(ground(c.s, c.x) - r.h) > tall) continue
         c.t = 0.001
+        /* from far away it takes longer to fly in */
+        c.fly = magnet ? 0.24 + rand(0, 0.1) + 0.012 * Math.abs(c.x - r.x) : 0.22
         this.purse++
         this.coinRun = this.time - (this.coinTime ?? -9) < 0.9 ? this.coinRun + 1 : 0
         this.coinTime = this.time
@@ -15293,7 +15600,8 @@ class Game {
         r.score += 200
         r.v = Math.min(48, r.v + 4)
         sound.ring()
-        this.pop('Ring +200', '', 'ring')
+        const lit = this.ringArrow(r)
+        if (lit !== null) this.pop('Ring +200', lit, 'ring')
       }
     }
     if (r.safeT > 0) return
@@ -15316,7 +15624,7 @@ class Game {
       }
       if (o.kind === 'geyser') {
         if (r.state !== 'ground' || r.crashT > 0) continue
-        this.launch(r, 19.5)
+        this.launch(r, 19.5, true)
         r.v = Math.max(r.v, 35)
         if (r.isPlayer) {
           r.score += 300
@@ -15500,12 +15808,12 @@ class Game {
       lesson: this.lesson(),
       weather: WEATHERS[this.weather].id,
       count: this.phase === 'countdown' ? Math.min(3, Math.ceil(this.count - 0.1)) : 0,
-      letters: p.wildT > 0 ? 4 : p.letters, wildT: p.wildT, final: p.final && p.wildT > 0 && p.uberT < 0, score: p.score, gold: this.purse, live: live.slice(-4),
+      letters: p.wildT > 0 ? 4 : p.letters, wildT: p.wildT, final: p.final && p.wildT > 0 && p.uberT < 0, score: p.score, gold: this.purse, magnet: p.wildT > 0 ? p.wildT / WILD_TIME : p.magT / MAGNET_TIME, live: live.slice(-4),
       kmh: Math.round(p.v * 3.6), boost: p.boost, boosting: p.boosting, charge: p.charging ? p.charge : 0,
-      air: p.state === 'air', star: p.uberT >= 0, cruise: this.cruise || p.wildT > 0, pos: this.rank(p),
+      air: p.state === 'air', high: p.high, star: p.uberT >= 0, cruise: this.cruise || p.wildT > 0, pos: this.rank(p),
       letGo: p.uberT >= 0 && p.moves[0] !== FINAL && p.uberOut < 0 && p.uberHeld && p.ttl < OUT_TIME + 0.34 && (p.uberSet + 1 - p.uberT) * p.def.tricks[p.moves[p.uberSet]].time > p.ttl - 0.1,
       used: p.used.map((u) => u || p.wildT > 0), doing: p.uberT >= 0 ? p.moves[p.uberSet] : -1,
-      tip: this.phase === 'race' && p.landed < 3 && p.wildT <= 0 && p.uberT < 0 && p.state === 'air' && p.ttl > 0.55,
+      tip: this.phase === 'race' && p.landed < 3 && p.wildT <= 0 && p.uberT < 0 && p.state === 'air' && p.high && p.ttl > 0.55,
       racers: this.riders.map((r) => ({ id: r.id, n: this.rank(r), color: r.def.color, me: r.isPlayer, p: clamp(r.s / FINISH, 0, 1) })),
     }
   }
@@ -15645,6 +15953,7 @@ class Game {
     if (this.phase === 'podium') {
       this.wake.clear()
       this.finale.hide()
+      this.highlight.reset()
       this.results.forEach((r, i) => {
         const { x, top: h } = STEPS[i]
         const root = r.rig.root
@@ -15726,6 +16035,7 @@ class Game {
       const on = r.uberT >= 0 && r.uberOut < 0 && r.moves[0] === FINAL
       r.blaze = damp(r.blaze, on ? 1 : 0, on ? 7 : 9, dt)
       this.finale.show(r.rig, r.blaze, r.uberV, this.time, this.camera)
+      this.highlight.show(r, dt, this.time, this.camera, this.track)
     }
     const aura = r.rig.aura
     aura.visible = r.wildT > 0
@@ -15764,15 +16074,23 @@ class Game {
       else emit(this.dirt, rand(-0.6, 1.3), rand(-0.4, 0.4), 0, 2.5, 4, this.straw[i % 4], rand(0.14, 0.34), rand(0.3, 0.6), 14, 1, BLADE)
     }
     /* p and v: sideways, up, back; carry: the share of the rider's own speed it keeps */
-    const put = (pool, [x, y, z], [vx, vy, vz], carry, ...rest) => {
+    const put = (pool, [x, y, z], [vx, vy, vz], carry, color, size, life, grav, alpha, kind) => {
+      /* in a signature trick the big puffs between the camera and the rider are thin, so that the trick stays in view */
+      if (r.isPlayer && r.uberT >= 0 && pool === this.dirt && size > 0.55) alpha *= z > 0.2 ? 0.3 : 0.62
       const on = r.v * carry - vz
       const lift = vy + (r.state === 'air' ? r.vy * carry * 0.6 : 0)
       pool.emit(c.x + R.x * x + N.x * y - F.x * z, c.y + R.y * x + N.y * y - F.y * z, c.z + R.z * x + N.z * y - F.z * z,
-        F.x * on + R.x * vx + N.x * lift, F.y * on + R.y * vx + N.y * lift, F.z * on + R.z * vx + N.z * lift, ...rest)
+        F.x * on + R.x * vx + N.x * lift, F.y * on + R.y * vx + N.y * lift, F.z * on + R.z * vx + N.z * lift, color, size, life, grav, alpha, kind)
     }
     const any = (list) => list[Math.floor(Math.random() * list.length)]
     const { dirt, spark } = this
     const id = r.def.id
+    if (r.isPlayer && this.phase === 'race' && (r.magT > 0 || r.wildT > 0)) for (let i = times(pick(60, 40, 26)); i > 0; i--) {
+      /* the field of the magnet: gold dust drawn in from a wide ring */
+      const a = rand(0, TAU)
+      const far = rand(2.6, 3.8)
+      put(spark, [Math.cos(a) * far, 1 + Math.sin(a) * 0.9, Math.sin(a) * far - 0.6], [-Math.cos(a) * far * 2.4, rand(-0.2, 0.5), -Math.sin(a) * far * 2.4], 1, i % 4 ? this.goldSpark : this.white, rand(0.09, 0.18), 0.4, 0)
+    }
     if (r.uberT < 0 && (r.boosting || r.wildT > 0)) {
       const wheel = (back = 0.5) => [(Math.random() > 0.5 ? 0.6 : -0.6) + rand(-0.12, 0.12), rand(0.05, 0.35), AXLE_Z + rand(0, back)]
       if (r.isPlayer && this.look.trail) this.shopTrail(this.look.trail, times, wheel, (pool, ...rest) => put(this[pool], ...rest))
@@ -15916,7 +16234,8 @@ class Game {
       /* how far the camera has left its place behind the rider, and how much of that is the signature trick */
       const away = 1 - (1 - star) * (1 - flair)
       const big = away > 0 ? star / away : 0
-      const shot = (name) => lerp(FLAIR[name], film[name] * (name === 'dist' ? 1 + c.wide * 0.16 : name === 'rise' ? 1 + c.wide * 0.1 : 1), big)
+      const push = 1 - 0.08 * Math.exp(-this.highlight.beat * 5)
+      const shot = (name) => lerp(FLAIR[name], film[name] * (name === 'dist' ? lerp(0.84 * push, 1.16, c.wide) : name === 'rise' ? 1 + c.wide * 0.1 : 1), big)
       const swing = lerp(lerp(FLAIR.from, FLAIR.to, smooth(0, 1, c.orbit)), lerp(film.from, film.to, smooth(0, 1, p.uberV)), big)
       if (away > 0) angle = lerp(angle, (c.side * swing) / tall, away)
       const lift = p.h - profile(p.s, p.x)
@@ -16095,17 +16414,17 @@ const KEYMAP = {
 const CONTROLS = [
   { keys: ['←', '→'], alt: 'A D', trail: 'Steer', air: 'Spin' },
   { keys: ['↑', '↓'], alt: 'W S', trail: 'Boost / Brake', air: 'Front flip / Backflip' },
-  { keys: ['Space'], alt: '', trail: 'Hold and release to jump', air: 'Tap: grab. Hold: signature trick' },
-  { keys: ['Shift'], alt: 'E', trail: 'Boost', air: 'Hold + arrow: signature trick' },
+  { keys: ['Space'], alt: '', trail: 'Hold and release to jump', air: 'Tap: grab. Hold, off a ramp or a full jump: signature trick' },
+  { keys: ['Shift'], alt: 'E', trail: 'Boost', air: 'Hold + arrow, off a ramp or a full jump: signature trick' },
 ]
 const TOUCH_CONTROLS = [
   { keys: ['Left thumb'], trail: 'Steer', air: 'Sideways: spin. Up or down: flip' },
-  { keys: ['Jump'], trail: 'Hold and release to jump', air: 'Hold: signature trick' },
+  { keys: ['Jump'], trail: 'Hold and release to jump', air: 'Tap: grab. Hold, off a ramp or a full jump: signature trick' },
   { keys: ['Boost'], trail: 'Tap to boost', air: '' },
 ]
 const ARROWS = [ArrowUp, ArrowDown, ArrowLeft, ArrowRight]
 
-const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, final: false, score: 0, gold: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
+const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, final: false, score: 0, gold: 0, magnet: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, high: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
 
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
 /* the first name of the game: it has to stay, or every player would lose what was saved under it */
@@ -16790,7 +17109,7 @@ const hasLearned = () => { try { return !!localStorage.getItem(LEARNED) } catch 
 const LESSONS = {
   steer: { keys: ['←', '→'], text: 'Steer' },
   jump: { keys: ['Space'], text: 'Hold, then release to jump' },
-  trick: { keys: ['Shift', '←'], text: 'Hold both in the air for a trick' },
+  trick: { keys: ['Shift', '←'], text: 'Off a ramp: hold both for a trick' },
 }
 function Coach({ lesson, touch, onSkip }) {
   const { keys, text } = LESSONS[lesson]
@@ -16807,7 +17126,7 @@ function Coach({ lesson, touch, onSkip }) {
             </span>
           ))}
         </span>}
-        <span className="display text-lg text-sun short:text-sm">{touch ? 'In the air: hold Trick' : text}</span>
+        <span className="display text-lg text-sun short:text-sm">{touch ? 'Ramp or full jump: hold Trick in the air' : text}</span>
         <button type="button" onClick={onSkip} className="pointer-events-auto rounded px-2 py-1 text-sm font-semibold text-[#e6cfae] hover:bg-ice hover:text-night short:text-xs">Skip</button>
       </div>
     </div>
@@ -16845,7 +17164,7 @@ function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
       {hud.final && !uber && (
         <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[5%]' : 'bottom-[9%]'}`}>
           <p className="display ink finisher flex items-center gap-3 bg-night/80 px-3 py-1.5 text-base uppercase text-sun sm:text-lg short:gap-2 short:px-2 short:py-1 short:text-xs" role="status">
-            <span className="bg-flare px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'In the air: hold Trick' : 'In the air: hold Space'}</span>
+            <span className="bg-flare px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'Off a ramp: hold Trick' : 'Off a ramp: hold Space'}</span>
             {animal.final.name}
           </p>
         </div>
@@ -16873,6 +17192,12 @@ function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
         <p className="display ink num text-xl leading-none text-ice sm:text-3xl short:text-lg">{hud.score.toLocaleString('en-US')}</p>
         <p className="label ink short:sr-only">Score</p>
         <p className="display ink num mt-1 flex items-center justify-end gap-1.5 text-base leading-none text-sun sm:text-xl short:text-sm"><Coin />{hud.gold}<span className="sr-only"> gold</span></p>
+        {hud.magnet > 0 && (
+          <div className="mt-1 flex items-center justify-end gap-1.5" role="img" aria-label="Coin magnet is on">
+            <Magnet className="size-4 text-sun drop-shadow short:size-3.5" strokeWidth={3} aria-hidden="true" />
+            <span className="block h-1.5 w-14 overflow-hidden bg-night/80 short:w-12"><span className="block h-full bg-sun" style={{ width: `${Math.min(1, hud.magnet) * 100}%` }} /></span>
+          </div>
+        )}
         {trick && hud.live.length === 0 && (
           <div key={trick.key} className="pop mt-2">
             <p className="display ink num text-lg leading-tight text-sun sm:text-2xl short:text-base">{trick.text}</p>
@@ -17057,7 +17382,7 @@ function ThumbStick({ onSteer, hint, glow }) {
 }
 
 function TouchControls({ hud, lesson, onPress, onSteer }) {
-  const act = hud.letGo ? 'Release' : hud.star ? 'Hold' : hud.air ? 'Trick' : 'Jump'
+  const act = hud.letGo ? 'Release' : hud.star ? 'Hold' : hud.air ? (hud.high ? 'Trick' : 'Grab') : 'Jump'
   useEffect(() => {
     if (hud.letGo) navigator.vibrate?.(40)
   }, [hud.letGo])
@@ -17068,7 +17393,7 @@ function TouchControls({ hud, lesson, onPress, onSteer }) {
         <TouchButton name="boost" label="Boost" on={hud.cruise} onPress={onPress} className="display size-20 text-base uppercase"><span className="grid place-items-center gap-0.5"><Zap size={26} fill="currentColor" />Boost</span></TouchButton>
         <div className="relative">
           {lesson === 'jump' && <p className="ink absolute -top-8 right-0 whitespace-nowrap text-sm font-bold">Hold and release to jump</p>}
-          <TouchButton name="jump" label="Jump, grab or signature trick" onPress={onPress} className={`display size-30 text-2xl uppercase ${hud.air ? 'touch-trick' : ''} ${lesson === 'jump' || (lesson === 'trick' && hud.air) ? 'glow' : ''}`}>
+          <TouchButton name="jump" label="Jump, grab or signature trick" onPress={onPress} className={`display size-30 text-2xl uppercase ${hud.air && hud.high ? 'touch-trick' : ''} ${lesson === 'jump' || (lesson === 'trick' && hud.air) ? 'glow' : ''}`}>
             <span className="grid place-items-center gap-0.5">{hud.air ? <Sparkles size={30} /> : <ArrowBigUp size={34} fill="currentColor" />}{act}</span>
           </TouchButton>
         </div>

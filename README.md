@@ -21,13 +21,13 @@ The game opens in your browser.
 | Boost and brake, flips in the air | Up / Down or W / S |
 | Jump | Hold Space, then release |
 | Grab in the air | Tap Space |
-| Signature trick in the air | Hold Space, Shift or E with an arrow key. Release before landing |
+| Signature trick, off a ramp or a full jump | Hold Space, Shift or E with an arrow key. Release before landing |
 | Boost | Shift or E |
 | Pause, sounds on/off, music on/off | P or Esc, M, N |
 
-On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right. In the air, hold the big button for a signature trick; the stick is not needed for it.
+On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right. Off a ramp or a full jump, hold the big button for a signature trick; the stick is not needed for it. A small hop is only high enough for a grab.
 
-Each signature trick has its own arrow. Land all four arrows to light the first letter of W-I-L-D, then all four again for the next one; the fire grows with every arrow. All four letters start Wild Boost for 10 seconds and unlock the animal's Wild Finisher: hold the trick button on your next jump to perform it.
+Each signature trick has its own arrow. Land all four arrows to light the first letter of W-I-L-D, then all four again for the next one; the fire grows with every arrow. Every ring you ride through also lights one arrow. All four letters start Wild Boost for 10 seconds and unlock the animal's Wild Finisher: hold the trick button on your next jump to perform it.
 
 ## Commands
 
