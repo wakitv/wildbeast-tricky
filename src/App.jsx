@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
-  ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CloudDrizzle, CloudLightning, Flag, Gamepad2, HelpCircle, Lock, Music, Pause, Play,
-  RotateCcw, Sparkles, Store, Sun, Trophy, Users, Volume2, VolumeX, Zap,
+  ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, CloudDrizzle, CloudLightning, Flag, Gamepad2, Gift, HelpCircle, Lock, Music, Pause, Play,
+  RotateCcw, Sparkles, Store, Sun, Trophy, Users, Video, Volume2, VolumeX, Zap,
 } from 'lucide-react'
+import { adState, loadAds, onAdState, tellPlaying, testAd, watchAd } from './ads.js'
 import { inFrame } from './wide.js'
 
 /* ============================================================================
@@ -441,8 +442,8 @@ const railX = (r, s) => lerp(r.x0, r.x1, clamp((s - r.a) / (r.b - r.a), 0, 1))
 /* ---------- gold ---------- */
 
 /* what a race pays: the place, every coin picked up, and a little for good tricks */
-const PRIZES = [300, 200, 120, 60]
-const STYLE = { each: 1500, most: 150 }
+const PRIZES = [240, 160, 100, 50]
+const STYLE = { each: 1500, most: 100 }
 
 /* How special something is. Rare things are only sold in their own month of the year. */
 const RANKS = {
@@ -511,6 +512,43 @@ function lastChance() {
   const d = new Date()
   const left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate()
   return left ? `${left} day${left > 1 ? 's' : ''} left` : 'Last day'
+}
+/* The daily wheel. chance = how many times out of 100; the better the prize, the rarer it is. */
+const WHEEL = [
+  { id: 'g100', name: '100 Gold', chance: 35, gold: 100, color: '#8a5226', ink: '#fff5e4', big: '100' },
+  { id: 'g200', name: '200 Gold', chance: 25, gold: 200, color: '#f0dcc0', ink: '#21130a', big: '200' },
+  { id: 'g500', name: '500 Gold', chance: 14, gold: 500, color: '#ffc21a', ink: '#21130a', big: '500' },
+  { id: 'item', name: 'Common Item', chance: 12, color: '#19a8d8', ink: '#21130a', big: 'Item' },
+  { id: 'g1000', name: '1,000 Gold', chance: 7, gold: 1000, color: '#ff8a2a', ink: '#21130a', big: '1000' },
+  { id: 'x2', name: '2x Gold, 24 Hours', chance: 5, boost: 2, color: '#8fd14f', ink: '#21130a', big: '2x' },
+  { id: 'x3', name: '3x Gold, 24 Hours', chance: 2, boost: 3, color: '#d8341a', ink: '#ffffff', big: '3x' },
+]
+/* the order on the wheel; common prizes have two places */
+const SLICES = ['g100', 'x2', 'g200', 'item', 'g100', 'g1000', 'g200', 'g500', 'x3']
+const SLICE = 360 / SLICES.length
+/* what ads may give in one day: more spins, and one common item from the shop */
+const RESPINS = 3
+const AD_ITEMS = 1
+const HOURS_24 = 864e5
+function drawPrize(luck = Math.random()) {
+  let left = luck * WHEEL.reduce((sum, w) => sum + w.chance, 0)
+  return WHEEL.find((w) => (left -= w.chance) < 0) || WHEEL[0]
+}
+/* days are counted by the player's own calendar */
+const dayOf = (t) => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / HOURS_24) }
+const untilTomorrow = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1) - t }
+/* what was already used today; a clock that went back a day (travel) does not open a new one */
+function usedToday(b, t = Date.now()) {
+  const day = dayOf(t)
+  return b.day === day || b.day === day + 1 ? { day: b.day, spun: b.spun, respins: b.respins, unlocks: b.unlocks } : { day, spun: 0, respins: 0, unlocks: 0 }
+}
+const boostOf = (b, t = Date.now()) => (b.x3 > t ? 3 : b.x2 > t ? 2 : 1)
+const boostLeft = (b, t = Date.now()) => Math.max(0, (b.x3 > t ? b.x3 : b.x2) - t)
+const earned = (p) => (p.prize + p.coins + p.style) * p.boost
+function timeLeft(ms, exact) {
+  const s = Math.ceil(ms / 1000)
+  const [h, m] = [Math.floor(s / 3600), Math.floor(s / 60) % 60]
+  return exact ? [h, m, s % 60].map((v) => String(v).padStart(2, '0')).join(':') : h ? `${h}h ${m}m` : `${Math.max(1, m)}m`
 }
 const priceOf = (id) => (ANIMALS.find((a) => a.id === id) || GOODS.find((g) => g.id === id))?.price
 
@@ -820,11 +858,16 @@ class Sound {
 
   /* iPhones only give the sound back on a touch after a call or another app */
   wake() {
-    if (this.ctx && !document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
+    if (this.ctx && !this.quiet && !document.hidden && this.ctx.state !== 'running') this.ctx.resume().catch(() => {})
   }
 
+  /* an ad has its own sound: ours stays off until it is over */
+  hush(on) {
+    this.quiet = on
+    this.suspend(on || document.hidden)
+  }
   suspend(on) {
-    if (!this.ctx) return
+    if (!this.ctx || (!on && this.quiet)) return
     if (on) {
       this.ctx.suspend()
       this.song?.pause()
@@ -1090,6 +1133,7 @@ class Sound {
   /* a run of coins climbs the scale */
   coin(n) { this.bell([84, 86, 88, 91, 93, 96][n % 6], 0.085) }
   buy() { [76, 81, 84, 88, 93, 96].forEach((n, i) => this.bell(n, 0.12, i * 0.06)); this.hit('knock', { vol: 0.6, rate: 1.9 }); this.hit('clap', { vol: 0.3, rate: 1.6, at: 0.34, wet: 0.4 }) }
+  tick() { this.hit('knock', { vol: 0.28, rate: 2.3 }) }
   deny() { this.tone(196, 0.14, { type: 'triangle', vol: 0.3, to: 150 }) }
   ring() { [88, 93, 100].forEach((n, i) => this.bell(n, 0.09, i * 0.05)) }
   rail(wood) {
@@ -2074,8 +2118,35 @@ const SPOT_GLSL = `
   vec3 spotted(vec3 c, vec3 p){
     if (uSpots < .1) return c;
     float gold = smoothstep(.5, .72, (c.r-c.b)/(c.r+.004));
-    float d = texture(uSpotMap, p*(p.y > uSpots ? 2.35 : 1.36)).r + (n31(p*90.)-.5)*.1;
-    return mix(c, vec3(.011,.007,.006), smoothstep(.47, .56, d)*gold); }`
+    vec3 h = p - vec3(0., uSpots+.07, .045); vec3 ink = vec3(.011,.007,.006);
+    float fine = n31(p*90.)-.5, lip = smoothstep(.34, .08, c.r); vec3 was = c;
+    if (p.y < uSpots) return mix(c, ink, smoothstep(.47, .56, texture(uSpotMap, p*1.36).r + fine*.1)*gold);
+    float ax = abs(h.x), n = (n31(p*38.)-.5)*.012+fine*.005, front = smoothstep(.05, .11, h.z);
+    /* the crown is a shade deeper than the cheeks */
+    if (gold > .5) c *= mix(vec3(1.1,1.12,1.2), vec3(.94,.92,.9), smoothstep(.05, .24, h.y-.3*ax));
+    /* cream around the eyes, along the cheeks, over the muzzle and under the chin */
+    vec3 cream = vec3(.87,.79,.66);
+    float pale = smoothstep(.052, .034, length(vec2((ax-.084)*.82, (h.y-.098)*1.35))+n)*front;
+    pale = max(pale, smoothstep(.026, .012, length(vec2((ax-.07)*.5, h.y-.168))+n)*front*.85);
+    pale = max(pale, smoothstep(.05, .018, h.y+n-ax*.12)*smoothstep(-.02, .07, h.z));
+    pale = max(pale, smoothstep(.046, .034, length(vec2(ax-.036, (h.y-.02)*1.1))+n*.6)*smoothstep(.17, .2, h.z));
+    /* small spots stand in loose rows on the brow, smaller still toward the nose */
+    float d = texture(uSpotMap, p*3.5+vec3(.31,.07,.52)).r + fine*.06 - .05*smoothstep(.05, .13, h.z);
+    float bare = smoothstep(.03, .016, ax)*smoothstep(.13, .16, h.z)*smoothstep(.16, .13, h.y);
+    c = mix(c, ink, smoothstep(.5, .58, d)*gold*(1.-pale)*(1.-bare)*smoothstep(-.1, 0., h.y+.06));
+    c = mix(c, cream, pale);
+    /* the bridge of the nose, a little darker where it meets the leather */
+    c = mix(c, vec3(.36,.19,.075), bare*smoothstep(.17, .24, h.z)*smoothstep(.03, .05, h.y)*.75);
+    /* the tear line leaves the inner corner of the eye, runs beside the nose and bends out to the corner of the mouth */
+    float t = clamp((.116-h.y)/.13, 0., 1.), path = .05 - .012*sin(t*2.4) + .034*t*t;
+    float tear = smoothstep(1., .55, abs(ax-path+n*.35)/mix(.0135, .0088, smoothstep(.1, .7, t)))*smoothstep(.13, .118, h.y)*smoothstep(-.03, -.016, h.y)*smoothstep(.05, .08, h.z);
+    /* a dark line around the eye, drawn out toward the temple */
+    vec2 e = vec2((ax-.078)*.9, (h.y-.126)*1.22-(ax-.078)*.16); float rim = smoothstep(.0485, .041, length(e)+n*.3)*front;
+    float wing = smoothstep(.007, .003, abs(h.y-.128-(ax-.11)*.5)+n*.3)*smoothstep(.1, .112, ax)*smoothstep(.15, .125, ax)*front;
+    /* rows of dots where the whiskers stand */
+    vec2 g = vec2(h.z*92., h.y*104.+h.z*20.), q = fract(g)-.5;
+    float dots = smoothstep(.3, .16, length(q))*smoothstep(.026, .034, ax)*smoothstep(.2, .212, h.z)*smoothstep(-.006, .002, h.y)*smoothstep(.04, .032, h.y);
+    return mix(mix(c, ink, max(max(tear, rim), max(wing*.9, dots*.72))), was, lip); }`
 
 const FUR_TIME = { value: 0 }
 const FUR_WIND = { value: 0 }
@@ -2132,7 +2203,7 @@ const patchCoat = (sh) => {
     .replace('#include <common>', `#include <common>\nvarying vec3 vRoot;\nvarying vec2 vHair;\nvarying vec3 vAlong;\nuniform float uDust;\n${NOISE_GLSL}${DUSTED}${SPOT_GLSL}`)
     .replace('#include <color_fragment>', `#include <color_fragment>
       if (vHair.y < .006) discard;
-      float dens = mix(175., 104., smoothstep(.014,.09,vHair.y));
+      float dens = mix(175., 104., smoothstep(.014,.09,vHair.y)) + (uSpots > .1 ? mix(190., 50., smoothstep(.006,.03,vHair.y)) : 0.);
       float close = smoothstep(15., 4., vViewPosition.z);
       float clump = n31(vRoot*17.);
       vec3 q = vRoot*dens + clump*5., id = floor(q); float r = h31(id);
@@ -3869,7 +3940,7 @@ function sculptAnimal(def) {
 
   if (def.id === 'dash') {
     dims = { hipY: 0.88, hipW: 0.118, l1: 0.39, l2: 0.39, ankle: 0.12, shoulder: [0.232, 0.62], elbow: 0.31, wrist: 0.3, palm: 0.075, thumb: 0.04, girth: 0.1, chestY: 0.31, eye: [0.074, 0.125, 0.142, 0.34], ear: [0.128, 0.225, -0.04], tailPts: [[0, 0, 0], [0, -0.09, -0.2], [0, -0.24, -0.5], [0, -0.26, -0.84], [0, -0.08, -1.14], [0, 0.14, -1.28]], headY: 0.93, headZ: 0.045, jaw: [-0.02, 0.07], head: 1, armLen: 0.72, scale: 1.05, tail: [0, 0.04, -0.15], spread: 0.4, side: 0.75 }
-    const gold = '#cf8a34'
+    const gold = '#cc9a5c'
     const cream = '#f3ebdc'
     const belly = (x, y, z, s) => mix(s, cream, smooth(0.04, 0.12, z + fuzz(x, y, z) * 0.05) * smooth(0.17, 0.09, Math.abs(x)))
     const shell = [ball(0, 0.04, -0.005, 0.192, 0.19, 0.168), ball(0, 0.3, 0, 0.186, 0.3, 0.166), ball(0, 0.57, 0.01, 0.238, 0.18, 0.2)]
@@ -3892,49 +3963,47 @@ function sculptAnimal(def) {
       pelt({ prims: [limb([0, 0.64, 0], [0, 0.96, 0.03], 0.138, 0.124, { f: 0.032 })], cell: 0.034, color: gold, comb: [0, -0.9, -0.1], paint: (x, y, z, s) => { mix(s, cream, smooth(0.03, 0.1, z)); s.fur *= smooth(0.6, 0.68, y) } }),
       pelt({ prims: shell.map((q) => ({ ...q, f: 0.03 })), cell: 0.045, color: gold, comb: [0, -0.9, -0.2], paint: (x, y, z, s) => { belly(x, y, z, s); s.fur *= smooth(0.26, 0.18, y) } }),
     ])
-    /* a small round head with a short muzzle and high set eyes */
+    /* a small round head: a domed brow, eyes in shallow sockets, flat cheeks with a ruff, a short broad muzzle */
     const skull = [
-      ball(0, 0.12, -0.025, 0.168, 0.155, 0.186, { f: 0.024 }), ...both(ball(0.092, 0.012, 0.03, 0.086, 0.1, 0.1, { f: 0.034 })),
-      limb([0, 0.062, 0.11], [0, 0.03, 0.232], 0.088, 0.062, { f: 0.011 }), ...both(ball(0.036, 0.008, 0.228, 0.042, 0.038, 0.046, { f: 0.01, k: 0.03 })),
+      ball(0, 0.118, -0.03, 0.163, 0.148, 0.182, { f: 0.015 }), ...both(ball(0.094, 0.026, 0.016, 0.08, 0.1, 0.098, { f: 0.026 })),
+      ...both(ball(0.062, 0.168, 0.112, 0.05, 0.022, 0.034, { f: 0.01, k: 0.05 })), ...both(ball(0.098, 0.064, 0.108, 0.046, 0.032, 0.04, { f: 0.011, k: 0.05 })),
+      limb([0, 0.1, 0.09], [0, 0.056, 0.228], 0.07, 0.041, { f: 0.006 }), ball(0, 0.016, 0.196, 0.07, 0.044, 0.06, { f: 0.007 }),
+      ...both(ball(0.035, 0.014, 0.236, 0.041, 0.034, 0.044, { f: 0.006, k: 0.022 })),
+      ...both(ball(0.083, 0.125, 0.178, 0.036, 0.03, 0.032, { cut: true, k: 0.035 })),
     ]
-    const ears = both(ball(0.128, 0.262, -0.045, 0.062, 0.07, 0.026, { f: 0.024, k: 0.045, t: [-0.05, 0.38, -0.42] }))
+    const ears = both(ball(0.13, 0.248, -0.035, 0.064, 0.06, 0.026, { f: 0.013, k: 0.04, t: [-0.05, 0.38, -0.5] }), ball(0.136, 0.256, -0.004, 0.038, 0.038, 0.019, { cut: true, k: 0.02, t: [-0.05, 0.38, -0.5] }))
     const face = (x, y, z, s) => {
+      /* the markings are in SPOT_GLSL; here only the lips and the length of the hair */
       const ax = Math.abs(x)
-      const n = fuzz(x, y, z, 26) * 0.02
-      const front = smooth(0.05, 0.11, z)
-      mix(s, cream, smooth(0.056, 0.03, Math.hypot((ax - 0.072) * 0.9, (y - 0.094) * 1.25) + n) * front)
-      mix(s, cream, smooth(0.034, 0.012, y + n - ax * 0.06) * smooth(-0.02, 0.06, z))
-      mix(s, '#b87a33', smooth(0.03, 0.014, ax) * smooth(0.035, 0.06, y) * smooth(0.14, 0.2, z) * 0.7)
-      s.fur *= 1 - 0.65 * smooth(0.075, 0.04, Math.hypot(ax - 0.074, y - 0.125)) * smooth(0.07, 0.13, z)
-      /* the tear line runs from the inner corner of the eye past the nose to the corner of the mouth */
-      const down = clamp((0.112 - y) / 0.135, 0, 1)
-      const path = 0.046 + 0.004 * down + 0.032 * down * down
-      mix(s, '#0d0807', smooth(0.0175, 0.009, Math.abs(ax - path) + n * 0.12) * smooth(0.125, 0.11, y) * smooth(-0.036, -0.022, y) * smooth(0.06, 0.09, z))
-      const lip = smooth(-0.004, -0.018, y + ax * 0.12) * smooth(0.13, 0.18, z) * smooth(0.082, 0.07, ax)
+      s.fur *= 1 - 0.8 * smooth(0.07, 0.036, Math.hypot(ax - 0.078, y - 0.125)) * smooth(0.07, 0.13, z)
+      const lip = smooth(-0.013, -0.02, y + ax * 0.06) * smooth(0.12, 0.17, z) * smooth(0.082, 0.07, ax)
       mix(s, '#120b0a', lip)
-      mix(s, '#7a2c34', lip * smooth(0.05, 0.036, ax) * smooth(-0.02, -0.03, y))
+      mix(s, '#7a2c34', lip * smooth(0.05, 0.036, ax) * smooth(-0.022, -0.03, y))
       s.fur *= 1 - lip * 0.9
-      const dots = z > 0.19 && y > -0.004 && y < 0.036 ? smooth(0.4, 0.8, Math.sin(z * 210) * Math.sin(y * 290)) * smooth(0.028, 0.045, ax) : 0
-      mix(s, '#4b3a2e', dots * 0.7)
     }
     put('head', [
-      sculpt({ prims: [ball(0, 0.054, 0.284, 0.027, 0.017, 0.018), ball(0, 0.036, 0.281, 0.009, 0.02, 0.013), ...both(ball(0.013, 0.05, 0.301, 0.0062, 0.005, 0.009, { cut: true, k: 0.004 }))], cell: 0.0088, color: '#2a1613', surface: WET }),
-      ...fang(0.036, -0.012, 0.252, -0.036, 0.0075),
-      ...eyeball(0.074, 0.125, 0.147, 0.0365, 0.34, '#f0972a'), ...eyeball(-0.074, 0.125, 0.147, 0.0365, -0.34, '#f0972a'),
-      ...whiskers([[0.056, 0.026, 0.24, 0.9, 0.14, 0.1, 0.24], [0.06, 0.012, 0.236, 0.94, -0.02, 0.04, 0.27], [0.06, -0.002, 0.236, 0.9, -0.18, 0.06, 0.24], [0.05, 0.034, 0.25, 0.82, 0.3, 0.18, 0.18], [0.07, 0.19, 0.14, 0.45, 0.75, 0.3, 0.13]], '#fbf6ee'),
+      /* the leather of the nose: broad on top, wings around comma-shaped nostrils, a groove down to the lip */
+      sculpt({ prims: [ball(0, 0.058, 0.268, 0.027, 0.011, 0.016, { k: 0.02 }), ...both(ball(0.017, 0.048, 0.27, 0.014, 0.012, 0.014, { k: 0.016 })), ball(0, 0.042, 0.274, 0.012, 0.014, 0.013, { k: 0.016 }), limb([0, 0.034, 0.279], [0, 0.002, 0.277], 0.0045, 0.003, { k: 0.01 }),
+        ...both(ball(0.0135, 0.046, 0.286, 0.0052, 0.0042, 0.009, { cut: true, k: 0.004 })), ...both(ball(0.022, 0.0435, 0.281, 0.006, 0.0024, 0.009, { cut: true, k: 0.004, t: [0, 0, 0.35] }))], cell: pick(0.0045, 0.0075, 0.0088), color: '#1d1110', surface: [0.3, 0, 3, 0],
+        paint: (x, y, z, s) => mix(s, '#4a2c28', smooth(0.05, 0.062, y) * 0.55) }),
+      ...fang(0.034, -0.01, 0.254, -0.02, 0.0056),
+      ...eyeball(0.076, 0.125, 0.139, 0.0375, 0.32, '#e39a2c'), ...eyeball(-0.076, 0.125, 0.139, 0.0375, -0.32, '#e39a2c'),
+      ...whiskers([[0.056, 0.036, 0.228, 0.9, 0.14, 0.1, 0.24], [0.062, 0.01, 0.246, 0.94, -0.02, 0.04, 0.27], [0.064, -0.008, 0.216, 0.9, -0.18, 0.06, 0.24], [0.046, 0.036, 0.256, 0.82, 0.3, 0.18, 0.18], [0.07, 0.19, 0.14, 0.45, 0.75, 0.3, 0.13]], '#fbf6ee'),
       ...shades({ x: 0.196, y: 0.13, z: 0.236 }, { outline: SHIELD, tint: ['#ffb020', '#ff2e88'], metal: '#ffffff', rim: 0.009, arm: 0.012, top: true }),
-    ], [pelt({ prims: skull, cell: 0.0195, color: gold, comb: [0, -0.3, -1], paint: face })])
+    ], [pelt({ prims: skull, cell: pick(0.0155, 0.0195, 0.0195), color: gold, comb: [0, -0.3, -1], paint: face })])
     put('ears', [], [
-      pelt({ prims: ears, cell: 0.019, color: gold, comb: [0, 0.7, -0.2], paint: (x, y, z, s) => {
-        mix(s, '#17100c', smooth(-0.05, -0.066, z) * smooth(0.21, 0.24, y) * smooth(0.325, 0.3, y))
-        mix(s, '#efe4d2', smooth(-0.036, -0.022, z) * smooth(0.055, 0.035, Math.hypot(Math.abs(x) - 0.13, y - 0.26)))
+      pelt({ prims: ears, cell: 0.0155, color: gold, comb: [0, 0.7, -0.2], paint: (x, y, z, s) => {
+        const a = Math.hypot(Math.abs(x) - 0.13, y - 0.25)
+        mix(s, '#17100c', smooth(-0.042, -0.056, z) * smooth(0.2, 0.225, y) * smooth(0.07, 0.05, a))
+        mix(s, '#efe4d2', smooth(-0.046, -0.034, z) * smooth(0.058, 0.046, a))
+        mix(s, '#8a6656', smooth(-0.046, -0.034, z) * smooth(0.03, 0.008, a) * 0.7)
       } }),
     ])
     put('jaw', [
-      sculpt({ prims: [ball(0, -0.022, 0.16, 0.032, 0.012, 0.08), ball(0, -0.026, 0.215, 0.024, 0.01, 0.022)], cell: 0.0115, color: '#dd6672', surface: WET, paint: (x, y, z, q) => mix(q, '#a83c4c', smooth(0.006, 0.001, Math.abs(x)) * 0.7) }),
-      ...fang(0.029, -0.032, 0.242, 0.028, 0.0065),
+      sculpt({ prims: [ball(0, -0.024, 0.13, 0.023, 0.0095, 0.07), ball(0, -0.025, 0.182, 0.019, 0.0085, 0.02)], cell: 0.0095, color: '#c95a66', surface: WET, paint: (x, y, z, q) => mix(q, '#a83c4c', smooth(0.006, 0.001, Math.abs(x)) * 0.7) }),
+      ...fang(0.025, -0.02, 0.232, 0.016, 0.005),
     ], [
-      pelt({ prims: [limb([0, -0.05, 0.05], [0, -0.052, 0.222], 0.07, 0.04, { f: 0.013 })], cell: 0.017, color: cream, comb: [0, -0.6, -0.8], paint: (x, y, z, q) => { const rim = smooth(-0.038, -0.028, y) * smooth(0.09, 0.14, z); mix(q, '#120b0a', rim); q.fur *= 1 - rim } }),
+      pelt({ prims: [limb([0, -0.036, 0.05], [0, -0.041, 0.205], 0.074, 0.037, { f: 0.009 }), ball(0, -0.035, 0.228, 0.034, 0.028, 0.027, { f: 0.007, k: 0.03 })], cell: pick(0.0135, 0.017, 0.017), color: cream, comb: [0, -0.6, -0.8], clip: (x, y, z) => y + 0.011 - Math.abs(x) * 0.12 - Math.max(0, 0.085 - z) * 2, paint: (x, y, z, q) => { const rim = smooth(-0.019, -0.013, y - Math.abs(x) * 0.12) * smooth(0.06, 0.1, z); mix(q, '#120b0a', rim); q.fur *= 1 - rim } }),
     ])
     const inside = (x, y, z, q) => mix(q, cream, smooth(0.045, 0.1, z + fuzz(x, y, z) * 0.04) * 0.85)
     hindLegs(0.39, 0.39, 0.118, { color: gold, fur: 0.028, hock: 0.28, hips: belly, thigh: inside, shin: undefined }, hindPaw('#dba558', '#1c1412', 1.05))
@@ -13310,7 +13379,9 @@ const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, sc
 
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
 const SAVE = 'wildbeast-tricky'
-const NEW_BANK = { gold: 0, owned: [], ...Object.fromEntries(WORN.map((k) => [k, ''])) }
+/* day, spun, respins, unlocks: what was used today; x2, x3: until when gold counts double or triple */
+const COUNTS = ['day', 'spun', 'respins', 'unlocks', 'x2', 'x3']
+const NEW_BANK = { gold: 0, owned: [], ...Object.fromEntries(WORN.map((k) => [k, ''])), ...Object.fromEntries(COUNTS.map((k) => [k, 0])) }
 /* two copies: if one is ever damaged, the other is used */
 const SPARE = SAVE + '-copy'
 function savedBank() {
@@ -13329,7 +13400,7 @@ function loadBank() {
   /* something this version does not know stays on the list: it may belong to a newer one */
   const owned = had.filter((id) => !SHELVED[id])
   const back = had.reduce((sum, id) => sum + (SHELVED[id] || 0), 0)
-  return { gold: Math.max(0, Math.floor(Number(b.gold))) + back, owned, ...Object.fromEntries(WORN.map((k) => [k, owned.includes(b[k]) && priceOf(b[k]) ? b[k] : ''])) }
+  return { gold: Math.max(0, Math.floor(Number(b.gold))) + back, owned, ...Object.fromEntries(WORN.map((k) => [k, owned.includes(b[k]) && priceOf(b[k]) ? b[k] : ''])), ...Object.fromEntries(COUNTS.map((k) => [k, Math.max(0, Math.floor(Number(b[k]))) || 0])) }
 }
 function keepBank(b) {
   try {
@@ -13357,12 +13428,12 @@ function Coin({ size = '1em' }) {
 }
 
 /* the one big button: start, unlock, wear, or how much gold is still missing */
-function BuyButton({ price, gold, verb = 'Unlock', onBuy }) {
+function BuyButton({ price, gold, verb = 'Unlock', small = false, onBuy }) {
   const short = price - gold
   return (
     <button
       type="button" onClick={onBuy} aria-disabled={short > 0}
-      className={`cta display flex shrink-0 items-center gap-2.5 whitespace-nowrap px-8 py-3 text-2xl uppercase sm:text-3xl short:py-2.5 short:text-xl ${short > 0 ? 'cursor-not-allowed bg-[#6b3d1c] text-[#f0dcc0]' : 'bg-sun text-night hover:bg-ice'}`}
+      className={`cta display flex shrink-0 items-center gap-2.5 whitespace-nowrap px-8 py-3 text-2xl uppercase sm:text-3xl short:py-2.5 short:text-xl ${small ? 'short:px-5 short:max-[700px]:justify-center short:max-[700px]:py-1 short:max-[700px]:text-base' : ''} ${short > 0 ? 'cursor-not-allowed bg-[#6b3d1c] text-[#f0dcc0]' : 'bg-sun text-night hover:bg-ice'}`}
     >
       {short > 0 ? <><Lock size={22} aria-hidden="true" />Need <Coin />{short.toLocaleString('en-US')} more</> : <>{verb} <Coin />{price.toLocaleString('en-US')}</>}
     </button>
@@ -13477,9 +13548,138 @@ function AnimalInfo({ a, onShow }) {
   )
 }
 
+/* the time, renewed every so often */
+function useNow(every) {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), every)
+    return () => clearInterval(id)
+  }, [every])
+  return now
+}
+
+const onRim = (r, deg) => `${(Math.sin(deg * Math.PI / 180) * r).toFixed(2)} ${(-Math.cos(deg * Math.PI / 180) * r).toFixed(2)}`
+/* plain = only the colors, for the small picture on the menu button */
+function WheelFace({ plain = false }) {
+  return (
+    <>
+      {SLICES.map((id, i) => {
+        const w = WHEEL.find((q) => q.id === id)
+        return (
+          <g key={i} transform={`rotate(${i * SLICE})`} fill={w.ink}>
+            <path d={`M0 0L${onRim(92, -SLICE / 2)}A92 92 0 0 1 ${onRim(92, SLICE / 2)}Z`} fill={w.color} stroke="#21130a" strokeWidth="1.6" />
+            {!plain && <><text y={w.boost ? -60 : -64} textAnchor="middle" fontSize={w.boost ? 24 : 17} className="display">{w.big}</text>
+            {w.gold && <g transform="translate(-7 -56) scale(.58)"><circle cx="12" cy="12" r="11.5" fill="#21130a" /><circle cx="12" cy="12" r="9.5" fill="#ffd23a" /><path d="M12 4.6l1.3 4.1 3.9-1.9-1.9 3.9 4.1 1.3-4.1 1.3 1.9 3.9-3.9-1.9L12 19.4l-1.3-4.1-3.9 1.9 1.9-3.9L4.6 12l4.1-1.3-1.9-3.9 3.9 1.9z" fill="#fff8d8" /></g>}
+            {w.id === 'item' && <Gift x="-8" y="-58" width="16" height="16" color={w.ink} fill="none" />}
+            {w.boost && <text y="-47" textAnchor="middle" fontSize="9" className="display">24 h</text>}</>}
+          </g>
+        )
+      })}
+    </>
+  )
+}
+
+/* The daily wheel: one free spin a day, a few more for ads where there are ads. The prize is already safe when it starts to turn. */
+function DailySpin({ bank, ad, turn, onSpin, onStop, onClose }) {
+  const now = useNow(1000)
+  const used = usedToday(bank, now)
+  const disc = useRef(null)
+  const angle = useRef(0)
+  const main = useRef(null)
+  const busy = !!turn && !turn.done
+  useEffect(() => {
+    if (!turn || turn.done) return
+    const from = angle.current
+    const to = from + 360 * 5 + ((((-turn.slice * SLICE + turn.off - from) % 360) + 360) % 360)
+    const long = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 700 : 4600
+    let id = 0
+    let begin = 0
+    let last = 0
+    const step = (t) => {
+      begin ||= t
+      const k = Math.min(1, (t - begin) / long)
+      angle.current = from + (to - from) * (1 - Math.pow(1 - k, 3.2))
+      if (disc.current) disc.current.style.transform = `rotate(${angle.current}deg)`
+      const peg = Math.floor(angle.current / SLICE + 0.5)
+      if (peg !== last) { if (last) sound.tick(); last = peg }
+      if (k < 1) id = requestAnimationFrame(step)
+      else onStop()
+    }
+    id = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(id)
+  }, [turn, onStop])
+  useEffect(() => { main.current?.focus({ preventScroll: true }) }, [])
+  const boost = boostOf(bank, now)
+  const more = ad.state === 'ready' && used.respins < RESPINS
+  const key = 'cta display flex min-h-12 items-center justify-center gap-2 px-6 py-2.5 text-xl uppercase leading-tight disabled:opacity-50 short:min-h-10 short:py-1.5 short:text-base'
+  const won = turn?.done ? turn : null
+  return (
+    <div className="bare absolute inset-0 z-10 flex overflow-y-auto bg-night/95 p-4 short:p-2" role="dialog" aria-modal="true" aria-label="Daily Spin">
+      <div className="safe-l safe-r m-auto flex flex-col items-center gap-x-10 gap-y-4 beside:flex-row short:gap-x-5">
+        <svg viewBox="-100 -106 200 208" className="wheel shrink-0" aria-hidden="true">
+          <circle r="98" fill="#4a2a14" /><circle r="95" fill="#ffc21a" />
+          <g ref={disc} style={{ transform: `rotate(${angle.current}deg)` }}>
+            <WheelFace />
+            {SLICES.map((_, i) => <circle key={i} r="2.6" transform={`rotate(${(i + 0.5) * SLICE}) translate(0 -93)`} fill="#fff5e4" />)}
+          </g>
+          <circle r="17" fill="#21130a" /><circle r="13.5" fill="#ffe11a" />
+          <path d="M0 -7.5L2 -2.2L7.5 0L2 2.2L0 7.5L-2 2.2L-7.5 0L-2 -2.2Z" fill="#21130a" />
+          <path d="M-9 -105H9L0 -82Z" fill="#fff5e4" stroke="#21130a" strokeWidth="2" strokeLinejoin="round" />
+        </svg>
+        <div className="w-full max-w-sm short:max-w-[21rem]">
+          <h2 className="display text-4xl uppercase text-sun short:text-2xl">Daily Spin</h2>
+          <div className="mt-1 min-h-14 short:min-h-11" aria-live="polite">
+            {won ? (
+              <>
+                <p className="pop display flex items-center gap-2 text-2xl uppercase short:text-xl" style={{ transformOrigin: 'left' }}>{won.item ? <><Gift size={22} className="text-volt" aria-hidden="true" />{won.item.name}</> : <>{won.gold ? <Coin /> : null}{won.gold ? `+${won.gold.toLocaleString('en-US')} Gold` : won.prize.name}</>}</p>
+                <p className="text-sm text-[#f0dcc0]">{won.item ? 'New item unlocked. Find it in the Gold Shop.' : won.prize.boost ? 'All gold from finished races is multiplied.' : won.prize.id === 'item' ? 'You own every common item, so you get gold.' : 'Added to your gold.'}</p>
+              </>
+            ) : <p className="text-base short:text-sm">{busy ? 'Good luck!' : used.spun ? 'You used the free spin for today.' : 'One free spin every day.'}</p>}
+          </div>
+          <ul className="num my-3 grid grid-cols-2 gap-x-5 gap-y-1 text-sm short:my-1.5 short:gap-x-3 short:gap-y-0.5 short:text-xs" aria-label="Chances">
+            {WHEEL.map((w) => (
+              <li key={w.id} className="flex items-center gap-2 whitespace-nowrap"><span className="size-3 shrink-0 rounded-sm" style={{ background: w.color }} />{w.name}<strong className="ml-auto text-sun">{w.chance}%</strong></li>
+            ))}
+          </ul>
+          {boost > 1 && !busy && <p className="num mb-2 text-sm font-bold text-[#a8e06a] short:mb-1 short:text-xs">{boost}x gold is active: {timeLeft(boostLeft(bank, now))} left</p>}
+          {!used.spun || (busy && turn.free) ? (
+            <div className="grid grid-cols-2 gap-2">
+              <button ref={main} type="button" disabled={busy} onClick={() => onSpin(true)} className={`${key} bg-flare text-white hover:bg-hot`}>Spin Free</button>
+              <button type="button" disabled={busy} onClick={onClose} className={`${key} bg-[#6b3d1c] hover:bg-[#85502a]`}>Close</button>
+            </div>
+          ) : (
+            <>
+              <div className={`grid gap-2 ${more || busy ? 'grid-cols-2' : ''}`}>
+                {(more || busy) && <button type="button" disabled={busy} onClick={() => onSpin(false)} className={`${key} bg-flare text-white hover:bg-hot`}><Video size={20} className="shrink-0" aria-hidden="true" />Watch Ad to Spin</button>}
+                <button ref={main} type="button" disabled={busy} onClick={onClose} className={`${key} bg-flare text-white hover:bg-hot`}>{more || busy ? 'No Thanks' : 'Close'}</button>
+              </div>
+              <p className="num mt-2 text-sm text-[#f0dcc0] short:mt-1 short:text-xs">Next free spin in {timeLeft(untilTomorrow(now), true)}{ad.state === 'ready' ? `. Ad spins left today: ${RESPINS - used.respins}` : ''}</p>
+              {ad.state === 'blocked' && <p className="text-sm text-[#f0dcc0] short:text-xs">Extra spins need ads. An ad blocker is on.</p>}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* the way to the wheel; it also shows how long a boost still runs */
+function SpinButton({ bank, onOpen }) {
+  const now = useNow(20000)
+  const boost = boostOf(bank, now)
+  return (
+    <button type="button" onClick={onOpen} className="cta display pointer-events-auto flex items-center gap-2 whitespace-nowrap bg-[#6b3d1c] px-5 py-2 text-lg uppercase hover:bg-[#85502a] sm:px-7 sm:text-xl short:py-1.5 short:text-base">
+      <svg viewBox="-100 -100 200 200" className="size-7 shrink-0 short:size-6" aria-hidden="true"><circle r="100" fill="#ffc21a" /><WheelFace plain /><circle r="20" fill="#21130a" /></svg>
+      Daily Spin
+      {!usedToday(bank, now).spun && <span className="rounded bg-sun px-2 py-0.5 text-night">Free</span>}
+      {boost > 1 && <span className="num rounded bg-[#8fd14f] px-2 py-0.5 text-night">{boost}x {timeLeft(boostLeft(bank, now))}</span>}
+    </button>
+  )
+}
+
 const CARD = 'rounded-lg border-[3px] bg-dusk/90 text-left transition-transform hover:-translate-y-1'
 
-function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, music, onMusic, bank, onBuy, shop, onShop, onUse }) {
+function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, music, onMusic, bank, onBuy, shop, onShop, onUse, onWheel, ad, onAdItem }) {
   const a = ANIMALS[selected]
   const [help, setHelp] = useState(false)
   return (
@@ -13503,13 +13703,14 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
             <IconButton onClick={onMusic} label={music ? 'Turn music off (N)' : 'Turn music on (N)'} off={!music}><Music size={22} /></IconButton>
             <IconButton onClick={onMute} label={muted ? 'Unmute' : 'Mute'}>{muted ? <VolumeX size={22} /> : <Volume2 size={22} />}</IconButton>
           </div>
+          {onWheel && !shop && <SpinButton bank={bank} onOpen={onWheel} />}
           {help && <div className="slab hidden px-7 py-4 sm:block short:px-6 short:py-1.5"><ControlsGuide /></div>}
         </div>
       </header>
 
       <div className="pointer-events-auto bg-linear-to-t from-night via-night/85 to-transparent px-3 pb-4 pt-12 sm:px-6 sm:pb-6 short:px-4 short:pb-3 short:pt-6">
         <div className="safe-b mx-auto flex max-w-6xl flex-col gap-3 short:gap-2">
-          {shop ? <Shop {...{ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }} /> : (
+          {shop ? <Shop {...{ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad, onAdItem }} /> : (
             <>
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 short:flex-nowrap">
                 <AnimalInfo a={a} onShow={onShow} />
@@ -13549,13 +13750,17 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
 const COUNTERS = [['animals', 'Animals'], ['rare', 'Monthly Rare'], ['board', 'Boards'], ['hat', 'Headwear'], ['fit', 'Outfits'], ['wheels', 'Tires'], ['trail', 'Trails']]
 /* a rare thing is sold on its own counter for one month; afterwards only its owners still see it, among its kind */
 const goodsAt = (kind, owned) => (kind === 'animals' ? ANIMALS.filter((a) => a.price) : kind === 'rare' ? GOODS.filter((g) => g.month !== undefined && onSale(g)) : GOODS.filter((g) => g.kind === kind && (g.month === undefined || owned.includes(g.id))))
-function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }) {
+function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad, onAdItem }) {
   const kind = shop.kind
   const goods = goodsAt(kind, bank.owned)
   const item = goods.find((g) => g.id === (kind === 'animals' ? ANIMALS[selected].id : shop.id)) || goods[0]
   const mine = bank.owned.includes(item.id)
   const worn = bank[item.kind] === item.id
   const rank = RANKS[item.rank]
+  /* common things can also be had for an ad, one a day */
+  const now = useNow(20000)
+  const byAd = ad.state === 'ready' && item.rank === 'common' && !mine
+  const adLeft = byAd && usedToday(bank, now).unlocks < AD_ITEMS
   const big = 'cta display flex shrink-0 items-center gap-2.5 px-8 py-3 text-2xl uppercase sm:text-3xl short:py-2.5 short:text-xl'
   const tabs = useRef(null)
   const row = useRef(null)
@@ -13588,9 +13793,15 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse }) 
             )}
             <p className="display ink rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: item.color }}>{item.name}</p>
             <p className="ink mt-1 text-sm sm:text-base short:mt-0 short:text-sm">{item.text}</p>
+            {byAd && !adLeft && <p className="ink num mt-0.5 text-sm text-[#f0dcc0] short:text-xs">Next ad unlock in {timeLeft(untilTomorrow(now))}</p>}
           </div>
         )}
-        {!mine ? <BuyButton price={item.price} gold={bank.gold} verb="Buy" onBuy={() => onBuy(item.id)} />
+        {!mine ? (
+          <div className="flex shrink-0 flex-wrap items-stretch gap-2 min-[700px]:flex-nowrap short:max-[700px]:flex-col short:max-[700px]:gap-1">
+            {adLeft && <button type="button" onClick={() => onAdItem(item.id)} className={`${big} bg-sun text-night hover:bg-ice short:px-5 short:max-[700px]:justify-center short:max-[700px]:py-1 short:max-[700px]:text-base`}><Video size={22} aria-hidden="true" />Watch Ad</button>}
+            <BuyButton price={item.price} gold={bank.gold} verb="Buy" small={adLeft} onBuy={() => onBuy(item.id)} />
+          </div>
+        )
           : kind === 'animals' ? <button type="button" onClick={() => onShop(null)} className={`${big} bg-flare text-white hover:bg-hot`}><Flag size={24} />Select {item.name}</button>
             : <button type="button" onClick={() => onUse(item.kind, worn ? '' : item.id)} className={`${big} ${worn ? 'bg-[#6b3d1c] hover:bg-[#85502a]' : 'bg-flare text-white hover:bg-hot'}`}>{worn ? 'Unequip' : 'Equip'}</button>}
       </div>
@@ -13919,7 +14130,8 @@ function TouchControls({ hud, lesson, onPress, onSteer }) {
 
 const MEDALS = ['linear-gradient(160deg,#fffbd0,#ffd021 45%,#c27a06)', 'linear-gradient(160deg,#ffffff,#c9d6ee 45%,#7888ad)', 'linear-gradient(160deg,#ffe2c4,#e08a48 45%,#8a4418)', 'linear-gradient(160deg,#8a5a34,#6b3d1c)']
 
-function Podium({ results, pay, bank, onAgain, onMenu, onShop }) {
+function Podium({ results, pay, bank, ad, onAgain, onMenu, onShop, onDouble }) {
+  const offer = ad.state === 'ready' && pay && !pay.doubled && earned(pay) > 0
   const next = ANIMALS.find((a) => locked(a, bank) && a.price <= bank.gold)
   const me = results.find((r) => r.me)
   const head = ['First Place', 'Second Place', 'Third Place', 'Fourth Place'][me.place - 1]
@@ -13951,14 +14163,16 @@ function Podium({ results, pay, bank, onAgain, onMenu, onShop }) {
               <p className="num text-xs leading-snug text-[#f0dcc0] sm:text-sm short:text-xs">
                 <span className="display block text-lg uppercase text-ice short:text-base">Gold earned</span>
                 Prize {pay.prize} · Coins {pay.coins} · Tricks {pay.style}
+                {(pay.boost > 1 || pay.doubled) && <strong className="block text-[#a8e06a]">{[pay.boost > 1 && `${pay.boost}x gold boost`, pay.doubled && '2x from the ad'].filter(Boolean).join(' · ')}</strong>}
               </p>
-              <p className="display num flex items-center gap-1.5 text-3xl text-sun short:text-2xl">+{pay.prize + pay.coins + pay.style}<Coin /></p>
+              <p className="display num flex items-center gap-1.5 text-3xl text-sun short:text-2xl">+{(earned(pay) * (pay.doubled ? 2 : 1)).toLocaleString('en-US')}<Coin /></p>
             </div>
           )}
           {next && <button type="button" onClick={onShop} className="cta display mt-2 flex w-full items-center justify-center gap-2 bg-sun py-2 text-xl uppercase text-night hover:bg-ice short:py-1 short:text-base"><Store size={20} />{next.name} is available</button>}
           <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 short:mt-2">
+            {offer && <button type="button" onClick={onDouble} className="cta display flex items-center justify-center gap-2 bg-flare px-4 py-3 text-left text-lg uppercase text-white hover:bg-hot sm:text-xl short:py-1 short:text-base short:leading-[1.05]"><Video size={20} className="shrink-0" aria-hidden="true" />Watch Ad for 2x Coins</button>}
             <button type="button" onClick={onAgain} className="cta display flex items-center justify-center gap-2 whitespace-nowrap bg-flare py-3 text-lg uppercase text-white hover:bg-hot sm:text-xl short:py-2 short:text-base"><RotateCcw size={18} />Race Again</button>
-            <button type="button" onClick={onMenu} className="cta display flex items-center justify-center gap-2 whitespace-nowrap bg-[#6b3d1c] py-3 text-lg uppercase text-ice hover:bg-[#85502a] sm:text-xl short:py-2 short:text-base"><Users size={18} />Main Menu</button>
+            <button type="button" onClick={onMenu} className={`${offer ? 'col-span-2' : ''} cta display flex items-center justify-center gap-2 whitespace-nowrap bg-[#6b3d1c] py-3 text-lg uppercase text-ice hover:bg-[#85502a] sm:text-xl short:py-2 short:text-base`}><Users size={18} />Main Menu</button>
           </div>
         </div>
       </section>
@@ -13968,7 +14182,7 @@ function Podium({ results, pay, bank, onAgain, onMenu, onShop }) {
 
 /* phones: the whole screen, locked sideways. Where the browser cannot do this (iPhone), wide.js turns the picture instead.
    CrazyGames has its own full screen button and turns the phone itself, and does not allow a second one. */
-const OWN_SCREEN = import.meta.env.MODE !== 'crazygames'
+const OWN_SCREEN = !import.meta.env.MODE.startsWith('crazygames')
 async function wideScreen() {
   if (!OWN_SCREEN) return
   try {
@@ -13991,6 +14205,10 @@ export default function App() {
   const purse = useRef(bank)
   const [shop, setShop] = useState(null)
   const [pay, setPay] = useState(null)
+  const ad = useSyncExternalStore(onAdState, adState)
+  const [adOn, setAdOn] = useState('')
+  const [wheel, setWheel] = useState(false)
+  const [turn, setTurn] = useState(null)
   const [phase, setPhase] = useState('menu')
   const [selected, setSelected] = useState(0)
   const [hud, setHud] = useState(EMPTY_HUD)
@@ -14016,9 +14234,10 @@ export default function App() {
       },
       onHud: setHud,
       onResults: setResults,
-      onPay: (p) => {
+      onPay: (race) => {
+        const p = { ...race, boost: boostOf(purse.current) }
         setPay(p)
-        setBank((b) => ({ ...b, gold: b.gold + p.prize + p.coins + p.style }))
+        setBank((b) => ({ ...b, gold: b.gold + earned(p) }))
         holdOn()
       },
       onPop: (p) => {
@@ -14072,6 +14291,115 @@ export default function App() {
   }, [])
 
   const open = !locked(ANIMALS[selected], bank)
+
+  /* ---- ads and the daily wheel ---- */
+  useEffect(() => { if (ready) loadAds() }, [ready])
+  useEffect(() => { sound.setMuted(muted || ad.mute) }, [muted, ad.mute])
+  useEffect(() => { tellPlaying((phase === 'countdown' || phase === 'race') && !paused) }, [phase, paused])
+
+  /* one ad at a time; the screen is covered until the site answers. True only after a whole ad. */
+  const asking = useRef(false)
+  const watch = useCallback(async () => {
+    if (asking.current) return false
+    asking.current = true
+    document.activeElement?.blur?.()
+    setNote('')
+    setAdOn('asking')
+    const how = await watchAd(() => {
+      sound.hush(true)
+      setAdOn('playing')
+    })
+    sound.hush(false)
+    asking.current = false
+    setAdOn('')
+    if (how === 'done') return true
+    const why = how === 'adblock' ? 'An ad blocker is on, so there is no ad and no reward.' : 'No ad is available right now. Please try again later.'
+    setNote(why)
+    setTimeout(() => setNote((n) => (n === why ? '' : n)), 5000)
+    return false
+  }, [])
+  useEffect(() => {
+    if (!adOn) return
+    const stop = (e) => { e.preventDefault(); e.stopPropagation() }
+    window.addEventListener('keydown', stop, true)
+    return () => window.removeEventListener('keydown', stop, true)
+  }, [adOn])
+
+  const turning = useRef(false)
+  const spin = useCallback(async (free) => {
+    sound.init()
+    const left = () => { const u = usedToday(purse.current); return free ? !u.spun : u.respins < RESPINS }
+    if (turning.current || !left()) return
+    turning.current = true
+    if (!free && !(await watch())) {
+      turning.current = false
+      return
+    }
+    const prize = drawPrize()
+    const t = Date.now()
+    const goods = GOODS.filter((g) => g.rank === 'common' && !purse.current.owned.includes(g.id))
+    const item = prize.id === 'item' ? goods[Math.floor(Math.random() * goods.length)] : null
+    const gold = prize.gold || (prize.id === 'item' && !item ? 500 : 0)
+    const places = SLICES.flatMap((id, i) => (id === prize.id ? i : []))
+    sound.click()
+    holdOn()
+    setBank((b) => {
+      const u = usedToday(b, t)
+      const x = `x${prize.boost}`
+      return {
+        ...b, ...u, ...(free ? { spun: 1 } : { respins: u.respins + 1 }), gold: b.gold + gold,
+        ...(item && !b.owned.includes(item.id) ? { owned: [...b.owned, item.id], ...(b[item.kind] ? {} : { [item.kind]: item.id }) } : {}),
+        ...(prize.boost ? { [x]: Math.max(b[x], t) + HOURS_24 } : {}),
+      }
+    })
+    setTurn({ prize, item, gold, free, slice: places[Math.floor(Math.random() * places.length)], off: (Math.random() - 0.5) * SLICE * 0.7, done: false })
+  }, [watch])
+  const stopped = useCallback(() => {
+    turning.current = false
+    sound.buy()
+    setTurn((q) => q && { ...q, done: true })
+  }, [])
+  const openWheel = useCallback(() => {
+    sound.init()
+    sound.click()
+    setTurn(null)
+    setWheel(true)
+  }, [])
+  const closeWheel = useCallback(() => {
+    if (turning.current) return
+    sound.click()
+    setNote('')
+    setWheel(false)
+  }, [])
+  /* it opens by itself once when a free spin waits, but never before the first race */
+  const offered = useRef(0)
+  useEffect(() => {
+    const today = dayOf(Date.now())
+    if (!ready || phase !== 'menu' || shop || learning || offered.current === today || usedToday(purse.current).spun) return
+    offered.current = today
+    setTurn(null)
+    setWheel(true)
+  }, [ready, phase, shop, learning])
+
+  const adItem = useCallback(async (id) => {
+    sound.init()
+    const good = GOODS.find((g) => g.id === id && g.rank === 'common')
+    if (!good || purse.current.owned.includes(id) || usedToday(purse.current).unlocks >= AD_ITEMS || !(await watch())) return
+    sound.buy()
+    holdOn()
+    setBank((b) => {
+      const u = usedToday(b)
+      return b.owned.includes(id) ? b : { ...b, ...u, unlocks: u.unlocks + 1, owned: [...b.owned, id], [good.kind]: id }
+    })
+  }, [watch])
+
+  const double = useCallback(async () => {
+    if (!pay || pay.doubled || !(await watch())) return
+    sound.buy()
+    holdOn()
+    setPay({ ...pay, doubled: true })
+    setBank((b) => ({ ...b, gold: b.gold + earned(pay) }))
+  }, [pay, watch])
 
   const buy = useCallback((id) => {
     sound.init()
@@ -14156,9 +14484,15 @@ export default function App() {
     }
   }, [ready, phase, choose])
 
+  const before = useRef(0)
   const visit = useCallback((kind, id) => {
     sound.init()
     sound.click()
+    if (!shop) before.current = selected
+    if (kind !== 'animals' && selected !== before.current && locked(ANIMALS[selected], bank)) {
+      setSelected(before.current)
+      game.current?.select(before.current)
+    }
     if (!kind) {
       setShop(null)
       return game.current?.tryOn(null)
@@ -14173,7 +14507,7 @@ export default function App() {
       setSelected(to)
       game.current?.select(to)
     }
-  }, [bank, selected])
+  }, [bank, selected, shop])
 
   const start = useCallback(() => {
     if (!open) return sound.deny()
@@ -14219,10 +14553,7 @@ export default function App() {
 
   const mute = useCallback(() => {
     sound.init()
-    setMuted((m) => {
-      sound.setMuted(!m)
-      return !m
-    })
+    setMuted((m) => !m)
   }, [])
 
   const toggleMusic = useCallback(() => {
@@ -14249,6 +14580,10 @@ export default function App() {
       if (e.code === 'KeyM' && !e.repeat) return mute()
       if (e.code === 'KeyN' && !e.repeat) return toggleMusic()
       if (!ready) return
+      if (phase === 'menu' && wheel) {
+        if (e.code === 'Escape' && !e.repeat) closeWheel()
+        return
+      }
       if (phase === 'menu' && shop) {
         if (e.code === 'Escape' && !e.repeat) visit(null)
         return
@@ -14293,7 +14628,7 @@ export default function App() {
       window.removeEventListener('blur', onBlur)
       document.removeEventListener('visibilitychange', onHide)
     }
-  }, [ready, phase, racing, paused, selected, shop, choose, start, visit, pause, mute, toggleMusic])
+  }, [ready, phase, racing, paused, selected, shop, wheel, closeWheel, choose, start, visit, pause, mute, toggleMusic])
 
   const press = useCallback((name, down) => game.current?.press(name, down), [])
   const steer = useCallback((x, y) => game.current?.steer(x, y), [])
@@ -14318,7 +14653,8 @@ export default function App() {
         <span className="block h-3 w-64 -skew-x-12 bg-dusk p-0.5" aria-hidden="true"><span className="block h-full bg-sun transition-[width] duration-200" style={{ width: `${load * 100}%` }} /></span>
       </p>}
 
-      {ready && phase === 'menu' && !error && <SelectScreen selected={selected} onSelect={choose} onShow={show} onStart={start} muted={muted} onMute={mute} music={music} onMusic={toggleMusic} bank={bank} onBuy={buy} shop={shop} onShop={visit} onUse={wear} />}
+      {ready && phase === 'menu' && !error && <SelectScreen selected={selected} onSelect={choose} onShow={show} onStart={start} muted={muted} onMute={mute} music={music} onMusic={toggleMusic} bank={bank} onBuy={buy} shop={shop} onShop={visit} onUse={wear} onWheel={learning ? null : openWheel} ad={ad} onAdItem={adItem} />}
+      {ready && phase === 'menu' && wheel && !error && <DailySpin bank={bank} ad={ad} turn={turn} onSpin={spin} onStop={stopped} onClose={closeWheel} />}
 
       {racing && (
         <>
@@ -14356,8 +14692,13 @@ export default function App() {
         </>
       )}
 
-      {phase === 'podium' && results && <Podium results={results} pay={pay} bank={bank} onAgain={start} onMenu={menu} onShop={() => { menu(); visit('animals') }} />}
+      {phase === 'podium' && results && <Podium results={results} pay={pay} bank={bank} ad={ad} onDouble={double} onAgain={start} onMenu={menu} onShop={() => { menu(); visit('animals') }} />}
 
+      {adOn && (
+        <div className="absolute inset-0 z-30 grid place-items-center bg-night/90" role="status">
+          <p className="display text-3xl uppercase short:text-2xl">{adOn === 'asking' ? 'Loading the ad' : testAd ? 'Test ad, 3 seconds' : 'Ad playing'}</p>
+        </div>
+      )}
       {note && !error && <button type="button" onClick={() => setNote('')} className="absolute inset-x-4 top-20 z-20 mx-auto max-w-lg rounded-lg bg-night/90 p-3 text-center text-sm text-ice">{note} <strong>OK</strong></button>}
       {error && <p className="absolute inset-0 grid place-items-center p-8 text-center text-xl">{error}</p>}
     </main>

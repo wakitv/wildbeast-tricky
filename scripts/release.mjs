@@ -1,4 +1,6 @@
-/* npm run release: builds the game for itch.io and for CrazyGames and zips both, ready to upload */
+/* npm run release: builds and zips the game, ready to upload.
+   itch: no ads. crazygames: for the Basic Launch, where ads are switched off, so no ad buttons either.
+   crazygames-full: for the Full Launch, with their SDK and rewarded ads. */
 import { build } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, statSync } from 'node:fs'
@@ -7,7 +9,7 @@ import path from 'node:path'
 const out = path.resolve('release')
 mkdirSync(out, { recursive: true })
 
-for (const site of ['itch', 'crazygames']) {
+for (const site of ['itch', 'crazygames', 'crazygames-full']) {
   const dir = path.join(out, site)
   const zip = path.join(out, `wildbeast-tricky-${site}.zip`)
   await build({ mode: site, logLevel: 'warn', build: { outDir: dir, emptyOutDir: true } })

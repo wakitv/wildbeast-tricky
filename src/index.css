@@ -211,3 +211,13 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .glow, .press { animation: none; }
 }
+
+/* the daily wheel takes what the screen leaves beside or above its text */
+.wheel {
+  width: min(88vw, 46vh, 26rem);
+}
+@media (min-width: 861px), (min-aspect-ratio: 13/10) {
+  .wheel {
+    width: min(42vw, 86vh, 30rem);
+  }
+}
