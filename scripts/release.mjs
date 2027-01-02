@@ -1,7 +1,8 @@
-/* npm run release: builds and zips the game, ready to upload.
-   itch: no ads. crazygames: for the Basic Launch, where ads are switched off, so no ad buttons either.
+/* npm run release: builds and zips the game for each site, ready to upload.
+   poki: with their SDK. gamedistribution: with their SDK, only once its Game ID is in .env.gamedistribution.
+   crazygames: for the Basic Launch, where ads are switched off, so no ad buttons either.
    crazygames-full: for the Full Launch, with their SDK and rewarded ads. */
-import { build } from 'vite'
+import { build, loadEnv } from 'vite'
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, rmSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -9,7 +10,11 @@ import path from 'node:path'
 const out = path.resolve('release')
 mkdirSync(out, { recursive: true })
 
-for (const site of ['itch', 'crazygames', 'crazygames-full']) {
+for (const site of ['poki', 'gamedistribution', 'crazygames', 'crazygames-full']) {
+  if (site === 'gamedistribution' && !loadEnv(site, process.cwd()).VITE_GD_GAME_ID) {
+    console.log('gamedistribution: skipped, paste the Game ID into .env.gamedistribution first')
+    continue
+  }
   const dir = path.join(out, site)
   const zip = path.join(out, `wildbeast-mountainboard-${site}.zip`)
   await build({ mode: site, logLevel: 'warn', build: { outDir: dir, emptyOutDir: true } })

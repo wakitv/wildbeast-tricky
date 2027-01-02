@@ -23,7 +23,7 @@ The game opens in your browser.
 | Grab in the air | Tap Space |
 | Signature trick in the air | Hold Space, Shift or E with an arrow key. Release before landing |
 | Boost | Shift or E |
-| Pause, sound, music | P or Esc, M, N |
+| Pause, sounds on/off, music on/off | P or Esc, M, N |
 
 On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right.
 
@@ -36,15 +36,17 @@ Land four different signature tricks to light up W-I-L-D.
 | `npm run dev` | Runs the game while you work on it |
 | `npm run build` | Builds the website into `dist` |
 | `npm run preview` | Opens the built website |
-| `npm run release` | Makes the zip files for itch.io and CrazyGames in `release` |
+| `npm run release` | Makes the zip files for Poki, GameDistribution and CrazyGames in `release` |
 
 ## Folders
 
 - `src/App.jsx`: the game, the menus and the Gold Shop
-- `src/ads.js`: rewarded ads, used only in the full CrazyGames version
+- `src/ads.js`: the ads and play signals of Poki, GameDistribution and CrazyGames. The plain website has no ads
 - `src/wide.js`: keeps the game sideways on phones and tablets
 - `src/music`: put your own songs here, see the `README.txt` inside
+- `src/voices`: four sounds for each animal. 1 is for a grab, 2 and 3 for signature tricks, 4 for the third trick of a combo and for going wild
 - `scripts/release.mjs`: builds the zip files
+- `.env.gamedistribution`: paste the GameDistribution Game ID here, otherwise its zip is skipped
 
 ## Good to know
 
