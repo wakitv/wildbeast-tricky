@@ -1,5 +1,5 @@
 /* Rewarded ads.
-   Only the full CrazyGames version (release/wildbeast-tricky-crazygames-full.zip) asks for real ones. CrazyGames keeps ads
+   Only the full CrazyGames version (release/wildbeast-mountainboard-crazygames-full.zip) asks for real ones. CrazyGames keeps ads
    off during the Basic Launch and refuses ad buttons that do nothing, so every other version has no ads and no ad buttons.
    While the game is being made (npm run dev) a test ad of three seconds stands in. */
 const REAL = import.meta.env.MODE === 'crazygames-full'

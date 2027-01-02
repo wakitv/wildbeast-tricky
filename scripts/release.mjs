@@ -11,7 +11,7 @@ mkdirSync(out, { recursive: true })
 
 for (const site of ['itch', 'crazygames', 'crazygames-full']) {
   const dir = path.join(out, site)
-  const zip = path.join(out, `wildbeast-tricky-${site}.zip`)
+  const zip = path.join(out, `wildbeast-mountainboard-${site}.zip`)
   await build({ mode: site, logLevel: 'warn', build: { outDir: dir, emptyOutDir: true } })
   rmSync(zip, { force: true })
   /* index.html has to be at the top of the zip, not inside a folder */

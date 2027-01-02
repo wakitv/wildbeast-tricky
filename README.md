@@ -1,2 +1,2 @@
-# wildbeast tricky
+# Wildbeast Mountainboard
 

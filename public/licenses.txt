@@ -1,4 +1,4 @@
-Wildbeast Tricky uses these open source libraries. Their licenses ask for this notice.
+Wildbeast Mountainboard uses these open source libraries. Their licenses ask for this notice.
 
 ======================================================================
 react 19.3.1 (MIT)

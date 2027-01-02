@@ -442,8 +442,8 @@ const railX = (r, s) => lerp(r.x0, r.x1, clamp((s - r.a) / (r.b - r.a), 0, 1))
 /* ---------- gold ---------- */
 
 /* what a race pays: the place, every coin picked up, and a little for good tricks */
-const PRIZES = [240, 160, 100, 50]
-const STYLE = { each: 1500, most: 100 }
+const PRIZES = [180, 120, 72, 36]
+const STYLE = { each: 2500, most: 90 }
 
 /* How special something is. Rare things are only sold in their own month of the year. */
 const RANKS = {
@@ -7118,7 +7118,7 @@ function buildStage(parent, track) {
       ink(c, 'MOUNTAIN CHAMPION', w / 2, h * 0.115, 50, w * 0.8, '#ffffff', 12)
     } else {
       ink(c, 'WILDBEAST', w / 2, h * 0.33, 210, w * 0.86, '#ffe11a', 26)
-      ink(c, 'TRICKY', w / 2, h * 0.68, 210, w * 0.86, '#ffffff', 26)
+      ink(c, 'MOUNTAINBOARD', w / 2, h * 0.655, 134, w * 0.7, '#ffffff', 20)
     }
     screenMap.needsUpdate = true
   }
@@ -10644,7 +10644,7 @@ function buildCourse(track, nature) {
     a.scale.x = spread(s, 18.5) / 18.5
     return a
   }
-  arch(6, banner('WILDBEAST TRICKY', '#d9480f', '#ffe11a'), '#ffe11a')
+  arch(6, banner('WILDBEAST MOUNTAINBOARD', '#d9480f', '#ffe11a'), '#ffe11a')
   arch(650, banner('GO BIG', '#19d3ff', '#170f3d'), '#19d3ff')
   arch(1050, banner('GET WILD', '#9dff2e', '#170f3d'), '#9dff2e')
   arch(1432, banner('HOLD ON', '#ffe11a', '#170f3d'), '#ffe11a')
@@ -13378,6 +13378,7 @@ const ARROWS = [ArrowUp, ArrowDown, ArrowLeft, ArrowRight]
 const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, score: 0, gold: 0, live: [], kmh: 0, boost: 40, boosting: false, charge: 0, air: false, star: false, cruise: false, letGo: false, used: [false, false, false, false], doing: -1, tip: false, pos: 1, racers: [] }
 
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
+/* the first name of the game: it has to stay, or every player would lose what was saved under it */
 const SAVE = 'wildbeast-tricky'
 /* day, spun, respins, unlocks: what was used today; x2, x3: until when gold counts double or triple */
 const COUNTS = ['day', 'spun', 'respins', 'unlocks', 'x2', 'x3']
@@ -13687,7 +13688,7 @@ function SelectScreen({ selected, onSelect, onShow, onStart, muted, onMute, musi
       <header className="safe-l safe-r flex items-start justify-between p-4 sm:p-6 short:p-3">
         <div>
           <h1 className="display title-ink text-[2rem] uppercase text-sun sm:text-6xl lg:text-7xl short:text-4xl">
-            Wildbeast<br /><span className="text-ice">Tricky</span><span className="sr-only">: </span>
+            Wildbeast<br /><span className="mt-[0.08em] inline-block text-[0.665em] text-ice">Mountainboard</span><span className="sr-only">: </span>
             <span className="edition mt-3 block w-fit text-sm text-night sm:text-lg lg:text-xl short:mt-1.5 short:text-xs">Pinoy Edition</span>
           </h1>
         </div>
