@@ -513,7 +513,7 @@ function lastChance() {
   const left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate()
   return left ? `${left} day${left > 1 ? 's' : ''} left` : 'Last day'
 }
-/* The daily wheel. chance = how many times out of 100; the better the prize, the rarer it is. */
+/* The daily wheel. chance = how many times out of 100; the better the prize, the rarer it is. Not shown to players. */
 const WHEEL = [
   { id: 'g100', name: '100 Gold', chance: 35, gold: 100, color: '#8a5226', ink: '#fff5e4', big: '100' },
   { id: 'g200', name: '200 Gold', chance: 25, gold: 200, color: '#f0dcc0', ink: '#21130a', big: '200' },
@@ -2007,6 +2007,22 @@ const OUTFIT_GLSL = `
     s = vec3(.24, .82, .1); return mix(vec3(.86,.42,.035), vec3(.3,.11,.01), max(plate, rays*.45));
   }`
 const WEAR_TIME = { value: 0 }
+const HIDDEN_GEAR = 'if ((aTag.x > 1.5 && aTag.x < 2.5 && uHat > (aTag.x > 2.2 ? 1.5 : aTag.x > 2.1 ? 1.2 : .5)) || (aTag.x > 2.5 && aTag.x < 3.5 && uWear < .5)) gl_Position = vec4(2., 2., 2., 1.);'
+/* The shadow of a rider: without the gear that a hat or an outfit hides, and with the ears where the hat put them. */
+const riderShadow = (wear) => {
+  const m = new THREE.MeshDepthMaterial()
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uWear = wear.fit
+    sh.uniforms.uHat = wear.hat
+    sh.vertexShader = sh.vertexShader
+      .replace(/#ifdef USE_DISPLACEMENTMAP[\s\S]*?#endif/, '#include <beginnormal_vertex>')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aTag;\nuniform float uWear;\nuniform float uHat;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = lain;')
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${HIDDEN_GEAR}`)
+    settle(sh, wear.press)
+  }
+  return m
+}
 const FITS = ['fit-camo', 'fit-banig', 'fit-race', 'fit-barong', 'fit-star', 'fit-gold']
 const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vector3() }, wear = { fit: { value: 0 }, hat: { value: 0 } }) => {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 0.55, envMap: GEAR.envMap })
@@ -2026,10 +2042,10 @@ const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vec
       .replace('vMat = aMat;', 'vMat = aMat; vTag = aTag; vFold = 0.;\n#ifdef USE_SKINNING\n vFold = 4.*skinWeight.x*skinWeight.y;\n#endif\n')
       /* a cape blows in the wind, more so toward its hem */
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+        transformed = lain;
         if (aTag.x > 6.5) { float tip = max(abs(position.z)-.3, 0.); transformed.y += (position.z < 0. ? uFlex.x : uFlex.y)*tip*tip; }
         if (aTag.x > 3.5 && aTag.x < 5.5) { float k = aTag.y*aTag.y; transformed.z -= k*(.13+.05*sin(uNow*7.+position.x*6.-position.y*5.)); transformed.x += k*.035*sin(uNow*5.3+position.y*7.); }`)
-      .replace('#include <project_vertex>', `#include <project_vertex>
-        if ((aTag.x > 1.5 && aTag.x < 2.5 && uHat > .5) || (aTag.x > 2.5 && aTag.x < 3.5 && uWear < .5)) gl_Position = vec4(2., 2., 2., 1.);`)
+      .replace('#include <project_vertex>', `#include <project_vertex>\n${HIDDEN_GEAR}`)
     sh.fragmentShader = sh.fragmentShader
       .replace('varying vec3 vObj;', 'varying vec3 vObj;\nvarying float vFold;\nuniform float uDust;\nvarying vec2 vTag;\nuniform float uWear;\nuniform float uNow;')
       .replace('void main() {', `${DUSTED}${SPOT_GLSL}${OUTFIT_GLSL}\nvoid main() {`)
@@ -2060,6 +2076,7 @@ const gearMaterial = (dust, spots = 0, kind = '', morph = { value: new THREE.Vec
           float band = mirror.x*.55+mirror.y*.8;
           totalEmissiveRadiance += vec3(1.,.97,.95)*(smoothstep(.1,.16,band)*smoothstep(.34,.28,band)*.2 + smoothstep(.4,.43,band)*smoothstep(.5,.47,band)*.14);
         } else totalEmissiveRadiance += diffuseColor.rgb*cloth*pow(1.-abs(dot(normal, eyeV)), 3.)*.28;`)
+    settle(sh, wear.press)
     drain(sh, wear.grey || { value: 0 }, 'vTag.x > 5.5 || (uWear > .5 && vTag.x > .5 && (vTag.x < 1.5 || vTag.x > 2.5)) ? 0. : 1.')
     if (!HIDES[kind]) return
     sh.vertexShader = sh.vertexShader
@@ -2173,27 +2190,53 @@ const drain = (sh, grey, own = '1.') => {
     .replace('#include <opaque_fragment>', `#include <opaque_fragment>
       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(dot(gl_FragColor.rgb, vec3(.3,.59,.11)))*.92, uGrey*(${own}));`)
 }
-const coatMaterial = (dust, spots = 0, grey = { value: 0 }) => {
+const coatMaterial = (dust, spots = 0, grey = { value: 0 }, press) => {
   const m = new THREE.MeshLambertMaterial({ vertexColors: true, alphaToCoverage: true })
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uDust = dust
     sh.uniforms.uSpots = { value: spots }
     sh.uniforms.uSpotMap = SPOT_BLOCK
     patchCoat(sh)
+    settle(sh, press)
     drain(sh, grey)
   }
   return m
+}
+/* What a closed hat does to the head in it: ears move out from under the rim, a tall crown is pressed flat.
+   uRim = height, depth and lean of the rim and how far the hat reaches, uTuck = where the root of an ear goes, its turn and size. */
+const settle = (sh, press) => {
+  Object.assign(sh.uniforms, { uRim: press?.rim || { value: new THREE.Vector4() }, uEarAt: press?.ears || { value: new THREE.Vector3() }, uTuck: press?.tuck || { value: new THREE.Vector4() }, uFlat: press?.flat || { value: 1 } })
+  const [head, left, right] = ['head', 'earL', 'earR'].map((n) => BONES.indexOf(n).toFixed(1))
+  sh.vertexShader = sh.vertexShader
+    .replace('void main() {', `${sh.vertexShader.includes('uniform vec4 uRim;') ? '' : 'uniform vec4 uRim;'}
+      uniform vec3 uEarAt; uniform vec4 uTuck; uniform float uFlat;
+      vec3 lain, layNormal;
+      void main() {`)
+    .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      lain = position; layNormal = normal;
+      #ifdef USE_SKINNING
+        bool isL = abs(skinIndex.y - ${left}) < .5, isR = abs(skinIndex.y - ${right}) < .5;
+        if (uTuck.w > 0. && (isL || isR)) {
+          float s = isL ? 1. : -1., c = cos(uTuck.z), k = sin(uTuck.z);
+          vec2 e = vec2(lain.x*s - uEarAt.x, lain.y - uEarAt.y)*uTuck.w;
+          lain = vec3((uTuck.x + e.x*c + e.y*k)*s, uTuck.y - e.x*k + e.y*c, uEarAt.z + (lain.z - uEarAt.z)*uTuck.w);
+          layNormal = vec3((layNormal.x*s*c + layNormal.y*k)*s, -layNormal.x*s*k + layNormal.y*c, layNormal.z);
+        } else if (uFlat < 1. && abs(skinIndex.x - ${head}) < .5) lain.y -= max(0., lain.y - uRim.x + (lain.z - uRim.y)*uRim.z)*(1. - uFlat);
+        objectNormal = layNormal;
+      #endif`)
 }
 const patchCoat = (sh) => {
   sh.uniforms.uTime = FUR_TIME
   sh.uniforms.uWind = FUR_WIND
   sh.vertexShader = twoBoneSkin(sh.vertexShader)
-    .replace('#include <common>', '#include <common>\nattribute vec4 aFur;\nattribute float aLayer;\nuniform float uTime;\nuniform float uWind;\nvarying vec3 vRoot;\nvarying vec2 vHair;\nvarying vec3 vAlong;')
+    .replace('#include <common>', '#include <common>\nattribute vec4 aFur;\nattribute float aLayer;\nuniform vec4 uRim;\nuniform float uTime;\nuniform float uWind;\nvarying vec3 vRoot;\nvarying vec2 vHair;\nvarying vec3 vAlong;')
     .replace('#include <begin_vertex>', `#include <begin_vertex>
       vRoot = position; vHair = vec2(aLayer, aFur.w);
       vec3 sway = vec3(sin(uTime*7.+position.y*5.), sin(uTime*6.+position.x*6.)*.5, cos(uTime*8.+position.y*7.))*(.06+uWind*.22);
-      vec3 grow = normalize(normal + (aFur.xyz+sway)*aLayer*1.15);
-      transformed += grow*aFur.w*aLayer;
+      transformed = lain;
+      vec3 grow = normalize(layNormal + (aFur.xyz+sway)*aLayer*1.15);
+      float under = uRim.w > 0. ? smoothstep(-.012, .012, lain.y - uRim.x + (lain.z - uRim.y)*uRim.z)*smoothstep(1.12, 1., length(vec2(lain.x, lain.z - uRim.y))/uRim.w) : 0.;
+      transformed += grow*aFur.w*aLayer*(1. - .86*under);
       vAlong = normalize(normal*.35 + aFur.xyz);
       #ifdef USE_SKINNING
         vAlong = mat3(skinM)*vAlong;
@@ -3655,6 +3698,9 @@ const SCALES = [0.5, 0, 8, 0]
 const bandOn = (prims, y0, slope, half, grow, color, surface = KNIT, cell = 0.024) =>
   sculpt({ prims: prims.map((q) => ({ ...q, c: color })), cell, grow, color, surface, clip: (x, y, z) => Math.abs(y - y0 - z * slope) - half })
 
+/* hidden while a hat covers it: 2.25 = only by a closed one, 2.15 = also by a band around the head */
+const underHat = (g, tag = 2.25) => { g.userData.tag = tag; return g }
+
 /* Sunglasses, laid on a bow that runs round the head from ear to ear: x = the half width at the temples, z = how far
    the bow stands out in front, y = its height, back = its middle. A style is its outlines (metres along the bow,
    metres up), its rims, bridges and tints. */
@@ -3981,6 +4027,7 @@ function sculptAnimal(def) {
       mix(s, '#7a2c34', lip * smooth(0.05, 0.036, ax) * smooth(-0.022, -0.03, y))
       s.fur *= 1 - lip * 0.9
     }
+    dims.skull = skull
     put('head', [
       /* the leather of the nose: broad on top, wings around comma-shaped nostrils, a groove down to the lip */
       sculpt({ prims: [ball(0, 0.058, 0.268, 0.027, 0.011, 0.016, { k: 0.02 }), ...both(ball(0.017, 0.048, 0.27, 0.014, 0.012, 0.014, { k: 0.016 })), ball(0, 0.042, 0.274, 0.012, 0.014, 0.013, { k: 0.016 }), limb([0, 0.034, 0.279], [0, 0.002, 0.277], 0.0045, 0.003, { k: 0.01 }),
@@ -4059,6 +4106,7 @@ function sculptAnimal(def) {
       ball(0, 0.014, 0.222, 0.106, 0.076, 0.114, { c: white, f: 0.02 }), limb([0, 0.09, 0.15], [0, 0.058, 0.288], 0.09, 0.056, { c: white, f: 0.022 }),
     ]
     const ear = both(ball(0.215, 0.325, -0.035, 0.092, 0.092, 0.046, { c: black, f: 0.042, k: 0.04, t: [0, 0.35, -0.3] }))
+    dims.skull = skull
     put('head', [
       sculpt({ prims: [ball(0, 0.05, 0.335, 0.036, 0.027, 0.026), ball(0, 0.028, 0.333, 0.012, 0.024, 0.014), ...both(ball(0.017, 0.045, 0.361, 0.0075, 0.0065, 0.011, { cut: true, k: 0.005 }))], cell: 0.0088, color: '#0d0a0b', surface: WET }),
       ...fang(0.034, -0.028, 0.288, -0.034, 0.007),
@@ -4170,6 +4218,7 @@ function sculptAnimal(def) {
       const dots = z > 0.27 && y > 0.005 && y < 0.05 ? smooth(0.4, 0.8, Math.sin(z * 190) * Math.sin(y * 260)) * smooth(0.03, 0.05, ax) : 0
       mix(s, '#544a43', dots * 0.6)
     }
+    dims.skull = skull
     put('head', [
       sculpt({ prims: [ball(0, 0.075, 0.462, 0.041, 0.032, 0.03), ball(0, 0.048, 0.458, 0.013, 0.026, 0.017), ...both(ball(0.02, 0.071, 0.492, 0.009, 0.0075, 0.013, { cut: true, k: 0.004 }))], cell: 0.0098, color: '#0b0a0c', surface: WET }),
       ...fang(0.043, -0.012, 0.398, -0.058, 0.0105), ...fang(0.018, -0.014, 0.425, -0.02, 0.0065),
@@ -4272,6 +4321,7 @@ function sculptAnimal(def) {
       const dots = z > 0.27 && y > 0.005 && y < 0.05 ? smooth(0.4, 0.8, Math.sin(z * 190) * Math.sin(y * 260)) * smooth(0.03, 0.05, ax) : 0
       mix(s, '#8a7a6c', dots * 0.5)
     }
+    dims.skull = skull
     put('head', [
       sculpt({ prims: [ball(0, 0.075, 0.42, 0.041, 0.032, 0.03), ball(0, 0.048, 0.416, 0.013, 0.026, 0.017), ...both(ball(0.02, 0.071, 0.45, 0.009, 0.0075, 0.013, { cut: true, k: 0.004 }))], cell: 0.0098, color: '#0b0a0c', surface: WET }),
       ...fang(0.04, -0.012, 0.36, -0.036, 0.008), ...fang(0.018, -0.014, 0.385, -0.014, 0.0065),
@@ -4343,6 +4393,7 @@ function sculptAnimal(def) {
       ball(0, 0.02, 0.07, 0.165, 0.17, 0.13), limb([-0.115, 0.115, 0.145], [0.115, 0.115, 0.145], 0.05, 0.05), ball(0, -0.07, 0.165, 0.128, 0.085, 0.1),
       ...both(ball(0.04, 0.005, 0.23, 0.042, 0.032, 0.034, { k: 0.025 }), ball(0.034, -0.004, 0.262, 0.017, 0.012, 0.024, { cut: true, k: 0.012 }), ball(0.072, 0.055, 0.2, 0.034, 0.024, 0.032, { cut: true, k: 0.03 })),
     ]
+    dims.skull = skull
     put('head', [
       sculpt({ prims: face, cell: 0.0145, color: '#383231', surface: HIDE, clip: (x, y, z) => Math.min(-0.11 - y, z - 0.05), paint: (x, y, z, s) => {
         const ax = Math.abs(x)
@@ -4356,7 +4407,7 @@ function sculptAnimal(def) {
       ...both(ball(0.215, 0.05, -0.03, 0.028, 0.052, 0.04, { t: [0, 0.3, 0] })).map((q) => sculpt({ prims: [q, { ...q, p: [q.p[0] * 1.09, q.p[1], q.p[2] + 0.012], r: [0.014, 0.03, 0.02], cut: true, k: 0.012 }], cell: 0.013, color: '#272223', surface: SKIN })),
       ...eyeball(0.07, 0.058, 0.17, 0.028, 0.18, '#6a3b14', '#1b1615', 0.86), ...eyeball(-0.07, 0.058, 0.17, 0.028, -0.18, '#6a3b14', '#1b1615', 0.86),
       ...fang(0.05, -0.1, 0.225, -0.05, 0.012), ...fang(0.018, -0.103, 0.243, -0.016, 0.0095),
-      bandOn([...skull, ...face.filter((q) => !q.cut)], 0.185, 0.12, 0.034, 0.036, '#e2321f', FABRIC, 0.022),
+      underHat(bandOn([...skull, ...face.filter((q) => !q.cut)], 0.185, 0.12, 0.034, 0.036, '#e2321f', FABRIC, 0.022), 2.15),
       ...shades({ x: 0.236, y: 0.066, z: 0.256 }, { eye: 0.08, outline: SQUARE, tint: ['#3a3020', '#0c0b10'], metal: '#f2b91c', surface: [0.2, 0.9, 0, 0.05], rim: 0.0125, arm: 0.015, bridge: [[0.034, 0.02, 0.012]] }),
     ], [pelt({ prims: skull, cell: 0.032, color: '#1f1d21', comb: [0, -0.3, -0.9], paint: (x, y, z, s) => { mix(s, '#3b2318', smooth(0.24, 0.36, y) * 0.8); s.fur *= smooth(0.11, 0.03, z) } })])
     put('jaw', [
@@ -4446,6 +4497,7 @@ function sculptAnimal(def) {
       }
       return out
     }
+    dims.skull = skull
     put('head', [
       sculpt({ prims: skull, cell: 0.0175, color: olive, surface: SCALES, clip: (x, y, z) => (z > 0.06 ? -0.008 - y : -1), paint: (x, y, z, s) => {
         const n = fuzz(x, y, z, 13)
@@ -4535,6 +4587,7 @@ function sculptAnimal(def) {
     /* the face: a pale brow, dark round the eye, and the deepest bill of any eagle */
     const steel = '#5d7a94'
     const skull = [ball(0, 0.12, -0.02, 0.152, 0.15, 0.17), ...both(ball(0.075, 0.04, 0.03, 0.08, 0.1, 0.1), limb([0.03, 0.182, 0.13], [0.115, 0.178, 0.075], 0.028, 0.024, { k: 0.03 }))]
+    dims.skull = skull
     put('head', [
       sculpt({ prims: skull, cell: 0.0185, color: buff, surface: SCALES, paint: (x, y, z, s) => {
         const ax = Math.abs(x)
@@ -4648,6 +4701,7 @@ function sculptAnimal(def) {
       limb([0, 0.075, 0.1], [0, -0.005, 0.36], 0.13, 0.102, { f: 0.008 }), ...both(ball(0.052, -0.012, 0.38, 0.065, 0.062, 0.07, { f: 0.008, k: 0.04 })), ball(0, 0.27, -0.03, 0.12, 0.06, 0.09, { f: 0.035 }),
     ]
     const horns = both(limb([0.09, 0.24, -0.005], [0.19, 0.4, -0.05], 0.078, 0.066), limb([0.19, 0.4, -0.05], [0.258, 0.59, -0.16], 0.064, 0.045), limb([0.258, 0.59, -0.16], [0.262, 0.78, -0.33], 0.045, 0.008))
+    dims.skull = skull
     put('head', [
       sculpt({ prims: horns, cell: 0.0155, color: '#6b5d4e', surface: [0.36, 0, 3, 0], disp: (x, y, z) => 0.0042 * Math.sin((y - z * 0.8) * 105) * smooth(0.6, 0.35, y), paint: (x, y, z, s) => { mix(s, '#b5a288', smooth(0.42, 0.62, y - z * 0.2) * 0.7); mix(s, '#1d1714', smooth(0.7, 0.82, y - z * 0.2)); s.col.multiplyScalar(1 + 0.3 * Math.sin((y - z * 0.8) * 105)) } }),
       sculpt({ prims: [ball(0, 0.004, 0.432, 0.084, 0.052, 0.032), ...both(ball(0.05, 0.014, 0.445, 0.028, 0.028, 0.02, { k: 0.03 }), ball(0.052, 0.01, 0.468, 0.015, 0.0125, 0.02, { cut: true, k: 0.006 }))], cell: 0.0115, color: '#171213', surface: WET }),
@@ -4736,6 +4790,8 @@ function sculptAnimal(def) {
     ]
     const crown = []
     for (let i = 0; i < 9; i++) { const a = -0.35 + i * 0.2; crown.push(spike([0, 0.235 + Math.cos(a) * 0.17 - 0.02, -0.13 - Math.sin(a) * 0.15], [0, Math.cos(a), -Math.sin(a) * 0.9], 0.017, 0.045, i % 2 ? hot : sun, { flat: 0.7, surface: [0.45, 0, 8, 0] })) }
+    crown.forEach((q) => underHat(q))
+    dims.skull = skull
     put('head', [
       sculpt({ prims: skull, cell: 0.0165, color: green, surface: SCALES, clip: (x, y, z) => (z > 0.03 ? -0.012 - y + z * 0.04 : -1), paint: (x, y, z, s) => {
         const ax = Math.abs(x)
@@ -5273,10 +5329,20 @@ function showSpirit(rig, k, time, camera, menu) {
   }
 }
 
-/* where a hat sits: height and depth of its rim above the root of the head, its radius, and how far it tips forward */
+/* Where the rim of a hat runs on each head: its height and depth above the root of the head and how far it leans
+   (below 0 = higher in front), and how thick the coat under it is. press = how flat hair or a crest is pushed down.
+   ear = the root of an ear; cap and wide = where a hat moves it: out to the side, down to just under the rim, turned
+   outwards, and its size. back = a crest of feathers that lies down. droop = how much of a hanging brim is kept. */
 const HAT_AT = {
-  dash: [0.2, -0.03, 0.15, -0.1], rusty: [0.3, -0.04, 0.245, -0.12], blaze: [0.215, -0.05, 0.16, -0.12], tank: [0.2, -0.05, 0.215, -0.1], coby: [0.225, -0.03, 0.18, -0.12],
-  croc: [0.2, -0.03, 0.17, -0.1], eagle: [0.235, -0.01, 0.14, -0.05], tamaraw: [0.22, -0.02, 0.17, -0.1], chameleon: [0.24, -0.06, 0.18, -0.2],
+  dash: { at: [0.174, -0.035], lean: -0.13, nap: 0.007, ear: [0.11, 0.2, -0.035], cap: [0.148, 0.142, 1.35, 1], wide: [0.15, 0.12, 1.65, 0.95] },
+  rusty: { at: [0.222, -0.015], lean: -0.14, nap: 0.022, ear: [0.175, 0.262, -0.035], cap: [0.262, 0.172, 1.2, 0.95], wide: [0.26, 0.115, 1.7, 0.82] },
+  blaze: { at: [0.192, -0.04], lean: -0.13, nap: 0.016, ear: [0.11, 0.2, -0.055], cap: [0.18, 0.15, 1.05, 1], wide: [0.182, 0.115, 1.75, 0.95] },
+  tank: { at: [0.178, -0.055], lean: -0.1, nap: 0.018, press: 0.6 },
+  coby: { at: [0.192, -0.035], lean: -0.14, nap: 0.007, ear: [0.14, 0.215, -0.04], cap: [0.168, 0.16, 0.15, 1], wide: [0.168, 0.135, 0.15, 1] },
+  croc: { at: [0.153, -0.088], lean: -0.25, nap: 0.005, droop: 0.25 },
+  eagle: { at: [0.185, -0.02], lean: -0.1, nap: 0.005, back: [1.4, 1.75] },
+  tamaraw: { at: [0.195, -0.035], lean: -0.14, nap: 0.01 },
+  chameleon: { at: [0.172, -0.08], lean: -0.3, nap: 0.005, press: 0.55 },
 }
 /* Puts on what is asked for and takes off the rest: { board, hat, fit, wheels }. */
 function dressRig(rig, look, keep) {
@@ -5284,12 +5350,28 @@ function dressRig(rig, look, keep) {
   const fit = FITS.indexOf(look.fit) + 1
   rig.wear.fit.value = fit
   rig.cape.visible = fit > 4
-  rig.wear.hat.value = look.hat && look.hat !== 'hat-sun' ? 1 : 0
+  const cutOf = HAT_CUT[look.hat]
+  rig.wear.hat.value = !cutOf ? 0 : cutOf.shell ? 2 : cutOf.hug ? 1 : 1.3
   if (rig.hat.userData.id !== look.hat) {
     rig.hat.clear()
     rig.hat.userData = { id: look.hat }
-    const made = look.hat && hatParts(look.hat)
+    const made = look.hat && hatParts(look.hat, rig.def)
     rig.hat.visible = !!made
+    const { at, lean, ear, cap, wide, back, press = 1 } = HAT_AT[rig.def.id]
+    const shut = !!cutOf?.shell
+    const tip = lean + (cutOf?.tip || 0)
+    if (made) rig.hat.scale.setScalar(made.size)
+    rig.hat.rotation.x = tip
+    /* the head makes room under a closed hat, and comes back when it is off */
+    const { rim, ears, tuck } = rig.wear.press
+    rim.value.set(at[0] + rig.at[1], at[1] + rig.at[2], Math.tan(tip), shut ? made.reach : 0)
+    const lid = shut || cutOf?.lid
+    rig.wear.press.flat.value = lid ? press : 1
+    const to = cutOf?.wide ? wide : cap
+    if (ear) ears.value.set(ear[0], ear[1] + rig.at[1], ear[2])
+    if (shut && to) tuck.value.set(to[0], to[1] + rig.at[1], to[2], to[3])
+    else tuck.value.w = 0
+    rig.crest = lid && back ? back[cutOf.wide || cutOf.lid ? 1 : 0] : 0
     if (made) {
       for (const g of [made.still, made.moving]) if (g) {
         const m = new THREE.Mesh(g, rig.gear)
@@ -5350,9 +5432,9 @@ function buildAnimal(def) {
   const flex = { value: new THREE.Vector2() }
   const spots = def.id === 'dash' ? dims.hipY + 0.86 : 0
   const morph = { value: new THREE.Vector3() }
-  const wear = { fit: { value: 0 }, hat: { value: 0 }, flex, grey: { value: 0 } }
+  const wear = { fit: { value: 0 }, hat: { value: 0 }, flex, grey: { value: 0 }, press: { rim: { value: new THREE.Vector4() }, ears: { value: new THREE.Vector3() }, tuck: { value: new THREE.Vector4() }, flat: { value: 1 } } }
   const gear = gearMaterial(dust, spots, def.id, morph, wear)
-  const fur = coatMaterial(dust, spots, wear.grey)
+  const fur = coatMaterial(dust, spots, wear.grey, wear.press)
   /* a board from the shop keeps its colours */
   wear.deck = { value: 0 }
   const skin = (geo, mat) => {
@@ -5364,6 +5446,7 @@ function buildAnimal(def) {
   }
   const body = skin(solid, gear)
   body.castShadow = body.receiveShadow = true
+  body.customDepthMaterial = riderShadow(wear)
   let pelt = null
   if (coat) {
     const g = new THREE.InstancedBufferGeometry()
@@ -5406,12 +5489,9 @@ function buildAnimal(def) {
   bone.chest.add(cape)
   const hat = new THREE.Group()
   hat.visible = false
-  const [hy, hz, hw, tip] = HAT_AT[def.id]
-  hat.position.set(0, hy, hz)
-  hat.rotation.x = tip
-  hat.scale.setScalar(hw)
+  hat.position.set(0, ...HAT_AT[def.id].at)
   bone.head.add(hat)
-  const rig = { deck, trim, wear, cape, hat, gear, paint, root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, bone, dust, flex, morph, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
+  const rig = { at: at.head, crest: 0, deck, trim, wear, cape, hat, gear, paint, root, tilt, pivot, inner, char, board, axles, rolled: 0, whirl: 0, sunk: 0, def, dims, bone, dust, flex, morph, now: { ...POSE }, want: { ...POSE }, rate: {}, holdL: 0, holdR: 0, sway: new Float32Array(10), clock: null }
   rig.reach = (dims.hipY + dims.shoulder[1] + dims.elbow + dims.wrist) * dims.scale
   rig.detail = (dist, cap, shadow = true) => {
     body.castShadow = shadow || !LEVEL
@@ -5923,7 +6003,7 @@ function poseRig(rig, st) {
     if (rig.hat.userData.turn) rig.hat.userData.turn(rig.hat.children.at(-1), st.time)
     /* what melts away takes its hat along */
     const gone = rig.morph.value.y > 0.4
-    rig.hat.position.y = HAT_AT[rig.def.id][0] + (gone ? -99 : 0)
+    rig.hat.position.y = HAT_AT[rig.def.id].at[0] + (gone ? -99 : 0)
     rig.cape.position.y = gone ? -99 : 0
   }
   let clasp = 0
@@ -6428,7 +6508,8 @@ function poseRig(rig, st) {
     bone[`eye${side}`].rotation.set(0.04, clamp(dart + (now.gaze - want.gaze) * -0.25, -0.3, 0.3), 0)
     bone[`lid${side}`].quaternion.setFromAxisAngle(V[0].set(Math.cos(dims.eye[3]), 0, -Math.sin(dims.eye[3]) * sg), Math.max(blink, now.lids) * 1.05)
     const flick = Math.pow(Math.max(0, Math.sin(time * 1.7 + sg * 2.3)), 40) * Math.sin(time * 38) * 0.35
-    bone[`ear${side}`].rotation.set(flick - 0.42 * speed + clamp(rise * 0.02, -0.3, 0.3) + Math.sin(time * 15 + sg) * 0.05 * speed, 0, sg * (0.1 * speed + Math.sin(time * 2.1 + sg * 2) * 0.03) + sad * -sg * 0.35)
+    const loose = rig.crest ? 0.15 : rig.wear.press.tuck.value.w ? 0.5 : 1
+    bone[`ear${side}`].rotation.set((flick - 0.42 * speed + clamp(rise * 0.02, -0.3, 0.3) + Math.sin(time * 15 + sg) * 0.05 * speed) * loose - rig.crest, 0, (sg * (0.1 * speed + Math.sin(time * 2.1 + sg * 2) * 0.03) + sad * -sg * 0.35) * loose)
   }
 
   /* ---- tail: each link chases the one before it ---- */
@@ -7693,7 +7774,15 @@ const SHOP_HATS = {
     lathe([[0.99, 0], [1.04, 0.25], [1.0, 0.6], [0.78, 0.92], [0.4, 1.08], [0, 1.12]], '#14161c', FABRIC, 30, (x, y, z, c) => { if (z > 0.1 && Math.abs(Math.atan2(x, z)) < 0.95) c.set('#ff5a4a') }),
     blob(0, 1.13, 0, 0.09, '#ffd21a', FABRIC, 0.6),
     flat([[-0.94, 0], [-0.98, 0.55], [-0.8, 0.95], [-0.4, 1.12], [0.4, 1.12], [0.8, 0.95], [0.98, 0.55], [0.94, 0]], 0.06, '#14161c', FABRIC, (g) => g.rotateX(Math.PI / 2 + 0.06).translate(0, 0.06, 0.5)),
-    flat([[-0.4, 0.3], [-0.26, 0.3], [-0.17, -0.06], [-0.06, 0.24], [0.06, 0.24], [0.17, -0.06], [0.26, 0.3], [0.4, 0.3], [0.24, -0.32], [0.1, -0.32], [0, -0.02], [-0.1, -0.32], [-0.24, -0.32]], 0.07, '#ffffff', FABRIC, (g) => g.rotateX(-0.12).translate(0, 0.5, 1.03)),
+    flat([[-0.4, 0.3], [-0.26, 0.3], [-0.17, -0.06], [-0.06, 0.24], [0.06, 0.24], [0.17, -0.06], [0.26, 0.3], [0.4, 0.3], [0.24, -0.32], [0.1, -0.32], [0, -0.02], [-0.1, -0.32], [-0.24, -0.32]], 0.07, '#ffffff', FABRIC, (g) => {
+      const p = g.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const [a, y] = [p.getX(i), p.getY(i) * 0.85 + 0.5]
+        const r = 1.03 - Math.max(0, y - 0.45) * 0.32 + p.getZ(i)
+        p.setXYZ(i, Math.sin(a) * r, y, Math.cos(a) * r)
+      }
+      return g
+    }),
   ] }),
   'hat-bucket': () => ({ still: [
     lathe([...brim(1.0, 1.55, 0.06, -0.24), [1.02, 0.12], [0.9, 0.82], [0.8, 0.9], [0, 0.92]], '#6ab03a', FABRIC, 32, (x, y, z, c) => { const a = Math.atan2(x, z); if (Math.sin(a * 7 + y * 9) * Math.sin(y * 8 - a * 5) > 0.5) c.set('#ffe03a'); if (y > 0.13 && y < 0.3) c.set('#1f5a2a') }),
@@ -7834,15 +7923,140 @@ const SHOP_HATS = {
     ] }
   },
 }
+/* How each hat meets a head. c = how high the inside reaches, shell = its outline [radius, height] where the head has to fit in;
+   without a shell it is open on top. wide = ears go under the brim. */
+const HAT_CUT = {
+  'hat-snap': { c: 1.1, shell: [[1, 0], [1.04, 0.25], [1, 0.6], [0.78, 0.92], [0.4, 1.06], [0, 1.1]] },
+  'hat-bucket': { c: 0.9, wide: 1, tip: -0.06, shell: [[1, 0], [1.02, 0.12], [0.9, 0.8], [0.8, 0.88], [0, 0.9]] },
+  'hat-salakot': { c: 0.84, wide: 1, tip: -0.13, shell: [[1.5, 0], [1.05, 0.4], [0.68, 0.62], [0.3, 0.78], [0, 0.84]] },
+  'hat-prop': { c: 0.98, shell: [[1, 0], [1.03, 0.22], [0.94, 0.54], [0.68, 0.81], [0.34, 0.95], [0, 0.98]] },
+  'hat-crown': { c: 0.9, shell: [[1, 0], [1.02, 0.3], [0.86, 0.64], [0.5, 0.84], [0, 0.9]] },
+  'hat-m1': { c: 1 }, 'hat-m2': { c: 1, hug: 1 }, 'hat-m5': { c: 1 }, 'hat-m7': { c: 0.9, lid: 1 }, 'hat-m9': { c: 1 },
+  'hat-m3': { c: 0.6, shell: [[1, 0], [1.02, 0.2], [0.9, 0.53], [0, 0.6]] },
+  'hat-m4': { c: 0.88, wide: 1, tip: -0.06, shell: [[1, 0], [1.02, 0.1], [0.96, 0.6], [0.74, 0.84], [0, 0.88]] },
+  'hat-m6': { c: 1.6, wide: 1, shell: [[1, 0], [0.96, 0.8], [1.05, 1.55], [0, 1.6]] },
+  'hat-m8': { c: 1.22, shell: [[0.97, 0], [1.1, 0.5], [0.96, 0.9], [0.58, 1.16], [0, 1.22]] },
+  'hat-m10': { c: 1.6, wide: 1, shell: [[1, 0], [0.9, 0.27], [0.4, 1.6]] },
+  'hat-m11': { c: 1.8, shell: [[1, 0], [0.9, 0.3], [0.4, 1.8]] },
+  'hat-m12': { c: 1.5, shell: [[1, 0], [0.88, 0.3], [0.4, 1.5]] },
+}
+/* A head measured in the plane of the rim: how far the skull reaches in every direction, level by level. */
+const MEASURED = {}
+const [TURNS, LEVELS, RISE] = [48, 26, 0.02]
+const measure = (def, tip, lid) => (MEASURED[def.id + tip + lid] ??= (() => {
+  const { at: [oy, oz], nap } = HAT_AT[def.id]
+  const press = (lid && HAT_AT[def.id].press) || 1
+  const lean = HAT_AT[def.id].lean + tip
+  const list = animalParts(def).dims.skull.filter((q) => !q.cut).map((q) => (q.t ? { ...q, inv: new THREE.Matrix3().setFromMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...q.t))).elements } : q))
+  const [cos, sin] = [Math.cos(lean), Math.sin(lean)]
+  const inside = (x, v, f) => {
+    const z = oz + v * sin + f * cos
+    let y = oy + v * cos - f * sin
+    y += Math.max(0, y - oy + (z - oz) * Math.tan(lean)) * (1 / press - 1)
+    let d = 1e3
+    for (const q of list) {
+      const e = primDistance(q, x, y, z)
+      const k = q.k ?? 0.07
+      const h = Math.max(k - Math.abs(d - e), 0) / k
+      d = Math.min(d, e) - h * h * k * 0.25
+    }
+    return d < nap
+  }
+  const far = []
+  let top = 0
+  for (let j = 0; j < LEVELS; j++) {
+    const row = []
+    for (let i = 0; i < TURNS; i++) {
+      const a = (i / TURNS) * TAU
+      let r = 0.34
+      while (r > 0 && !inside(Math.sin(a) * r, j * RISE, Math.cos(a) * r)) r -= 0.005
+      row.push(Math.max(0, r))
+      if (r > 0) top = j * RISE
+    }
+    far.push(row)
+  }
+  return { far, top: top + 0.008 }
+})())
+/* evens out a ring of distances without ever cutting into it */
+const ease = (ring) => {
+  let out = ring
+  for (let n = 0; n < 5; n++) out = out.map((v, i) => (out[(i + TURNS - 1) % TURNS] + v * 2 + out[(i + 1) % TURNS]) / 4)
+  const more = Math.max(...out.map((v, i) => ring[i] - v))
+  return out.map((v) => v + Math.max(0, more))
+}
+const around = (ring, a) => {
+  const q = (((a / TAU) % 1) + 1) % 1 * TURNS
+  const i = Math.floor(q)
+  return lerp(ring[i % TURNS], ring[(i + 1) % TURNS], q - i)
+}
+/* Gives a hat the outline of a head: returns its size and what it does to a point of the hat. */
+const tailor = (id, def) => {
+  const { c, shell, hug, tip = 0, lid } = HAT_CUT[id]
+  const { droop = 1 } = HAT_AT[def.id]
+  const { far, top } = measure(def, tip, !!(shell || lid))
+  const rim = ease(far[0].map((v, i) => Math.max(v, far[1][i])))
+  const size = rim.reduce((sum, v) => sum + v, 0) / TURNS
+  const lift = hug ? (top + 0.012) / size - c : Math.max(0, (top + 0.006) / size - c)
+  /* wider where the skull would come through the side */
+  let wall = rim
+  if (shell) {
+    const wide = (y) => {
+      let i = 1
+      while (i < shell.length - 1 && shell[i][1] < y) i++
+      const [[r0, y0], [r1, y1]] = [shell[i - 1], shell[i]]
+      return Math.max(0.3, lerp(r0, r1, clamp((y - y0) / (y1 - y0), 0, 1)))
+    }
+    wall = ease(rim.map((v, i) => {
+      let w = v
+      for (let j = 1; j * RISE < top; j++) w = Math.max(w, Math.min(size * 1.5, (far[j][i] + 0.004) / wide((j * RISE) / (size + (lift * size) / c))))
+      return w
+    }))
+  }
+  const shape = ([x, y, z]) => {
+    const r = Math.hypot(x, z)
+    const a = Math.atan2(x, z)
+    const ring = lerp(around(rim, a), around(wall, a), smooth(0, 0.35, y)) / size
+    const k = r > 1e-5 ? (Math.min(r, 1) * ring + Math.max(0, r - 1)) / r : 1
+    return [x * k, (y < 0 ? y * droop : y) + lift * clamp(y / c, 0, 1), z * k]
+  }
+  return { size, lift, shape, reach: Math.max(...wall) }
+}
+/* bends the points of a shape and turns its normals along */
+const reshape = (g, shape) => {
+  const p = g.attributes.position
+  const n = g.attributes.normal
+  const [N, T, B] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  const e = 0.01
+  for (let i = 0; i < p.count; i++) {
+    const at = [p.getX(i), p.getY(i), p.getZ(i)]
+    N.fromBufferAttribute(n, i)
+    T.set(Math.abs(N.y) > 0.9 ? 1 : 0, Math.abs(N.y) > 0.9 ? 0 : 1, 0).cross(N).normalize()
+    B.crossVectors(N, T)
+    const to = shape(at)
+    const u = shape([at[0] + T.x * e, at[1] + T.y * e, at[2] + T.z * e])
+    const v = shape([at[0] + B.x * e, at[1] + B.y * e, at[2] + B.z * e])
+    T.set(u[0] - to[0], u[1] - to[1], u[2] - to[2])
+    B.set(v[0] - to[0], v[1] - to[1], v[2] - to[2])
+    T.cross(B).normalize()
+    if (T.dot(N) < 0) T.negate()
+    p.setXYZ(i, ...to)
+    n.setXYZ(i, T.x, T.y, T.z)
+  }
+  return g
+}
 const HATTED = {}
-const hatParts = (id) => (HATTED[id] ??= (() => {
+const hatParts = (id, def) => (HATTED[id + def.id] ??= (() => {
   const { still, moving, turn } = SHOP_HATS[id]()
+  const fit = HAT_CUT[id] ? tailor(id, def) : { size: measure(def).far[0].reduce((sum, v) => sum + v, 0) / TURNS, reach: 0 }
   const whole = (list) => {
     if (!list?.length) return null
     const g = mergeGeometries(list)
     return g.setAttribute('aTag', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2).map((_, i) => (i % 2 ? 0 : 6)), 2))
   }
-  return { still: whole(still), moving: whole(moving), turn: turn && ((m, t) => m && turn(m, t)) }
+  const [body, spin] = [whole(still), whole(moving)]
+  if (body && fit.shape) reshape(body, fit.shape)
+  if (spin && fit.lift) spin.translate(0, fit.lift, 0)
+  return { still: body, moving: spin, size: fit.size, reach: fit.reach, turn: turn && ((m, t) => m && turn(m, t)) }
 })())
 
 class Trail {
@@ -13637,9 +13851,9 @@ function DailySpin({ bank, ad, turn, onSpin, onStop, onClose }) {
               </>
             ) : <p className="text-base short:text-sm">{busy ? 'Good luck!' : used.spun ? 'You used the free spin for today.' : 'One free spin every day.'}</p>}
           </div>
-          <ul className="num my-3 grid grid-cols-2 gap-x-5 gap-y-1 text-sm short:my-1.5 short:gap-x-3 short:gap-y-0.5 short:text-xs" aria-label="Chances">
+          <ul className="num my-3 grid grid-cols-2 gap-x-5 gap-y-1 text-sm short:my-1.5 short:gap-x-3 short:gap-y-0.5 short:text-xs" aria-label="Prizes">
             {WHEEL.map((w) => (
-              <li key={w.id} className="flex items-center gap-2 whitespace-nowrap"><span className="size-3 shrink-0 rounded-sm" style={{ background: w.color }} />{w.name}<strong className="ml-auto text-sun">{w.chance}%</strong></li>
+              <li key={w.id} className="flex items-center gap-2 whitespace-nowrap"><span className="size-3 shrink-0 rounded-sm" style={{ background: w.color }} />{w.name}</li>
             ))}
           </ul>
           {boost > 1 && !busy && <p className="num mb-2 text-sm font-bold text-[#a8e06a] short:mb-1 short:text-xs">{boost}x gold is active: {timeLeft(boostLeft(bank, now))} left</p>}
