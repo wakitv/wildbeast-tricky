@@ -27,7 +27,7 @@ The game opens in your browser.
 
 On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right. Off a ramp or a full jump, hold the big button for a signature trick; the stick is not needed for it. A small hop is only high enough for a grab.
 
-Each signature trick has its own arrow. Land all four arrows to light the first letter of W-I-L-D, then all four again for the next one; the fire grows with every arrow. Every ring you ride through also lights one arrow. All four letters start Wild Boost for 10 seconds and unlock the animal's Wild Finisher: hold the trick button on your next jump to perform it.
+Each signature trick has its own arrow. Land all four arrows to light the first letter of W-I-L-D, then all four again for the next one; the fire grows with every arrow. Every ring you ride through also lights one arrow. All four letters start Wild Boost for 10 seconds and unlock the animal's Wild Finisher: hold the trick button on your next jump to perform it. The three rivals earn Wild Boost by the same rules and use their own Finisher, one rival at a time. The landing sends out a shockwave that slows a rider on the ground within 40 m: jump over it, or be in Wild Boost.
 
 ## Commands
 
@@ -43,10 +43,18 @@ Each signature trick has its own arrow. Land all four arrows to light the first 
 - `src/App.jsx`: the game, the menus and the Gold Shop
 - `src/ads.js`: the ads and play signals of Poki, GameDistribution and CrazyGames. The plain website has no ads
 - `src/wide.js`: keeps the game sideways on phones and tablets
+- `src/prizes.webp`: pictures of the common items and bundles for the Daily Spin, taken from the game
 - `src/music`: put your own songs here, see the `README.txt` inside
 - `src/voices`: four sounds for each animal. 1 is for a grab, 2 and 3 for signature tricks, 4 for the third trick of a combo and for going wild
 - `scripts/release.mjs`: builds the zip files
 - `.env.gamedistribution`: paste the GameDistribution Game ID here, otherwise its zip is skipped
+
+## Sales, tickets and graphics
+
+- Holidays and special days: 15 to 25% off everything in the Gold Shop. The list is `HOLIDAYS` in `src/App.jsx`; the Lunar New Year dates in `LUNAR` run until 2032.
+- 1.1, 2.2 and so on up to 12.12: 5 to 10% off.
+- Daily Spin: a ticket takes 10 to 15% off one purchase. Players can hold one at a time and cannot use it during a sale; it stays until they do. The bundle and the four common items on the wheel change every Monday.
+- Graphics: the gear on the menu offers Auto, High, Medium and Low. If High is too much for a device, the game goes back to Auto by itself.
 
 ## Good to know
 

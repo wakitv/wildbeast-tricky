@@ -4,7 +4,9 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import {
   ArrowBigUp, ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Check, Clock, CloudDrizzle, CloudLightning, Flag, Flame, Gamepad2, HelpCircle, Lock, Magnet, Music, Pause, Play,
   RotateCcw, Sparkles, Store, Sun, Trophy, Users, Video, Volume2, VolumeX, X, Zap,
+  Settings,
 } from 'lucide-react'
+import prizesUrl from './prizes.webp'
 import { PORTAL, adState, hasBreaks, loadAds, onAdState, takeBreak, tellPlaying, testAd, watchAd } from './ads.js'
 import { inFrame } from './wide.js'
 
@@ -14,6 +16,7 @@ import { inFrame } from './wide.js'
    memory: too much geometry or too many large pictures and the chip gives up,
    which leaves an empty white screen. When that happens the game notices, goes
    one level down and starts again by itself. ?graphics=0, 1 or 2 forces one.
+   Players can also choose one themselves with the settings button on the menu.
 ============================================================================ */
 const LEVEL_KEY = 'wildbeast-tricky-graphics'
 const LEVEL_DAYS = 3
@@ -42,18 +45,56 @@ const CHIP = (() => {
     return ''
   }
 })()
-const LEVEL = (() => {
-  const asked = new URLSearchParams(window.location.search).get('graphics')
-  if (/^[012]$/.test(asked || '')) return Number(asked)
+const QUALITY = ['High', 'Medium', 'Low']
+/* what the player chose: 0, 1 or 2; -1 = automatic; '!' is kept when a choice was too much for the device */
+const CHOICE_KEY = 'wildbeast-tricky-quality'
+/* there only while a picture better than advised is on the screen; still there at the start = the browser broke down under it */
+const RISK_KEY = 'wildbeast-tricky-risk'
+function keepChoice(v) {
+  try {
+    localStorage.setItem(CHOICE_KEY, v)
+    localStorage.removeItem(RISK_KEY)
+  } catch { window.name = CHOICE_KEY + v }
+}
+const ASKED = /^[012]$/.exec(new URLSearchParams(window.location.search).get('graphics') || '')
+const CHOSEN = (() => {
+  let v = ''
+  try {
+    v = localStorage.getItem(CHOICE_KEY) || ''
+    if (/^[012]$/.test(v) && localStorage.getItem(RISK_KEY)) keepChoice((v = '!'))
+  } catch { /* storage is blocked */ }
+  if (!v && window.name.startsWith(CHOICE_KEY)) v = window.name.slice(CHOICE_KEY.length)
+  return v
+})()
+const CHOICE = !ASKED && /^[012]$/.test(CHOSEN) ? Number(CHOSEN) : -1
+const ADVISED = (() => {
   const weak = /Mali-(4\d\d|T\d|G3\d|G5[12])|Adreno \(TM\) ([345]\d\d|61\d)|PowerVR|Vivante|VideoCore|SwiftShader|llvmpipe|Basic Render/i.test(CHIP)
   const phone = window.matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
   const small = /CrOS/.test(navigator.userAgent) && navigator.deviceMemory <= 4
   const fits = weak || (phone && navigator.deviceMemory <= 2) ? 2 : phone || small ? 1 : 0
   return Math.max(fits, Math.min(2, SAVED_LEVEL.level))
 })()
+const LEVEL = ASKED ? Number(ASKED[0]) : CHOICE < 0 ? ADVISED : CHOICE
+if (CHOICE >= 0 && CHOICE < ADVISED) {
+  const mark = () => {
+    try {
+      if (document.visibilityState === 'visible') localStorage.setItem(RISK_KEY, '1')
+      else localStorage.removeItem(RISK_KEY)
+    } catch { /* storage is blocked */ }
+  }
+  mark()
+  document.addEventListener('visibilitychange', mark)
+  window.addEventListener('pagehide', () => { try { localStorage.removeItem(RISK_KEY) } catch { /* storage is blocked */ } })
+}
 const pick = (computer, phone, weak) => [computer, phone, weak][LEVEL]
 /* start again one level lower; false when that has been tried often enough */
 function lowerGraphics() {
+  if (CHOICE >= 0) keepChoice('!')
+  /* only the choice was too much: back to what suits the device */
+  if (CHOICE >= 0 && CHOICE < ADVISED) {
+    window.location.reload()
+    return true
+  }
   if (SAVED_LEVEL.tries >= 3) return false
   saveLevel(Math.min(2, LEVEL + 1), SAVED_LEVEL.tries + 1)
   window.location.reload()
@@ -184,10 +225,14 @@ const REPEAT_POINTS = 600
    It is a single long set that lifts the rider high enough to complete it, and its landing slows the rivals nearby. */
 const FINAL = 4
 const FINAL_POINTS = 10000
+/* how far the landing of a rival's Finisher is felt by a player on the ground, in metres */
+const RIVAL_WAVE = 40
 /* Signature tricks and the Wild Finisher need a ramp or a high jump: the Jump button held this far (0 to 1), or a take-off
    this many metres above the ground. */
 const HIGH_CHARGE = 0.85
 const HIGH_ABOVE = 4
+/* how fast a rider falls; glide: the softer fall of a rival in its Finisher, so that it stays in the picture */
+const fallOf = (r) => r.glide || 26 - r.def.air * 1.2
 const trickOf = (def, m) => (m === FINAL ? def.final : def.tricks[m])
 const setsOf = (moves) => (moves[0] === FINAL ? 1 : MAX_SETS)
 /* how high the deck rides above the ground, and the size of the tyres */
@@ -287,17 +332,18 @@ const PADS = [
   [4896, 0], [5018, 0], [5114, 0], [5204, 0], [5262, 0], [5344, 0], [5384, 0], [5504, 0], [5544, 0], [5586, 0], [5676, 0], [5742, 0], [5832, 0],
 ].map(([s, x]) => ({ s, x }))
 
+/* distance, side, height. Behind a ramp a ring hangs just where a rider who takes the ramp at racing speed flies by. */
 const RINGS = [
-  [166, 0, 9.5], [184, 0, 8], [362, -7, 9.5], [380, -7, 8], [512, 5, 9.5], [530, 5, 8],
-  [716, 0, 15], [738, -5, 16], [738, 5, 16], [762, 0, 11], [930, -5, 10], [930, 5, 10],
-  [1092, 6, 10], [1110, 6, 8.5], [1280, 0, 15], [1302, 0, 17], [1326, 0, 11], [1478, -5, 10],
-  [1496, -5, 8.5], [1636, 6, 10], [1654, 6, 8.5], [1842, 0, 17], [1866, -5, 19], [1866, 5, 19], [1892, 0, 13],
-  [2032, 14, 12], [2076, -14, 12], [2120, 14, 12], [2326, -6, 8.5], [2424, 0, 12], [2446, 0, 11], [2624, -5, 10], [2624, 5, 10],
-  [2896, 0, 17], [2920, -5, 19], [2920, 5, 19], [2946, 0, 13],
-  [3330, 0, 15], [3352, -5, 16], [3352, 5, 16], [3376, 0, 11], [3664, -6, 10], [3664, 6, 10], [3780, 14, 12], [3822, -14, 12],
-  [4096, 0, 17], [4120, -5, 19], [4120, 5, 19], [4146, 0, 13],
-  [4390, -8, 8.5], [4390, 8, 8.5], [4512, 0, 16], [4534, 0, 17], [4558, 0, 11], [4736, -7, 10], [4736, 7, 10], [4754, -7, 8.5], [4754, 7, 8.5],
-  [5082, 0, 13], [5104, 0, 11], [5180, 14, 12], [5228, -14, 12], [5276, 14, 12], [5678, 0, 8], [5896, 0, 17], [5920, -5, 19], [5920, 5, 19], [5946, 0, 13],
+  [166, 0, 11], [184, 0, 11], [362, -7, 11.5], [380, -7, 12.5], [512, 5, 11.5], [530, 5, 12.5],
+  [716, 0, 16.5], [738, -5, 21.5], [738, 5, 21.5], [762, 0, 21.5], [930, -5, 11.5], [930, 5, 11.5],
+  [1092, 6, 12], [1110, 6, 13], [1280, 0, 17], [1302, 0, 22], [1326, 0, 22], [1478, -5, 11.5],
+  [1496, -5, 14], [1636, 6, 11.5], [1654, 6, 14.5], [1842, 0, 18.5], [1866, -5, 24.5], [1866, 5, 24.5], [1892, 0, 24.5],
+  [2032, 14, 12], [2076, -14, 12], [2120, 14, 12], [2326, -6, 8.5], [2424, 0, 14.5], [2446, 0, 18], [2624, -5, 12], [2624, 5, 12],
+  [2896, 0, 19.5], [2920, -5, 25.5], [2920, 5, 25.5], [2946, 0, 25.5],
+  [3330, 0, 16.5], [3352, -5, 21.5], [3352, 5, 21.5], [3376, 0, 21.5], [3664, -6, 10], [3664, 6, 10], [3780, 14, 12], [3822, -14, 12],
+  [4096, 0, 20], [4120, -5, 26.5], [4120, 5, 26.5], [4146, 0, 26.5],
+  [4390, -8, 8.5], [4390, 8, 8.5], [4512, 0, 17.5], [4534, 0, 22.5], [4558, 0, 22], [4736, -7, 11.5], [4736, 7, 11.5], [4754, -7, 15], [4754, 7, 15],
+  [5082, 0, 16.5], [5104, 0, 19.5], [5180, 14, 12], [5228, -14, 12], [5276, 14, 12], [5678, 0, 8], [5896, 0, 20.5], [5920, -5, 27], [5920, 5, 27], [5946, 0, 27.5],
 ].map(([s, x, h]) => ({ s, x, h }))
 
 /* What stands on the run. hx and hz are half its width and depth, top is how high you must be to clear it.
@@ -575,9 +621,11 @@ const BUNDLES = [
 const missing = (set, owned) => set.items.filter((g) => !owned.includes(g.id))
 const worth = (list) => list.reduce((sum, g) => sum + g.price, 0)
 /* the last missing piece costs what it costs by itself */
-function bundlePrice(set, owned) {
+function bundlePrice(set, owned, t) {
   const left = missing(set, owned)
-  return left.length < 2 ? worth(left) : Math.floor((set.price * worth(left)) / worth(set.items))
+  const single = left.reduce((sum, g) => sum + lessOff(g.price, saleOn(g.id, t)), 0)
+  /* in a sale the things by themselves may be cheaper: a bundle never costs more than they do */
+  return left.length < 2 ? single : Math.min(single, lessOff(Math.floor((set.price * worth(left)) / worth(set.items)), saleOn(set.id, t)))
 }
 const bundleLook = (set) => Object.fromEntries(set.items.map((g) => [g.kind, g.id]))
 /* not sold for now; whoever bought one gets the gold back */
@@ -590,26 +638,109 @@ function lastChance() {
   const left = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate()
   return left ? `${left} day${left > 1 ? 's' : ''} left` : 'Last day'
 }
+/* ---- sales ----
+   On these days everything in the shop is 15 to 25 percent cheaper, and 5 to 10 percent on 1.1, 2.2 and so on up to 12.12. How much
+   is drawn for each thing by itself, and is the same for everyone for the whole sale. [name, first day of that year, how many days] */
+const lastMonday = (y, m) => { const d = new Date(y, m + 1, 0); return new Date(y, m, d.getDate() - ((d.getDay() + 6) % 7)) }
+const LUNAR = { 2027: [1, 6], 2028: [0, 26], 2029: [1, 13], 2030: [1, 3], 2031: [0, 23], 2032: [1, 11] }
+function easter(y) {
+  const a = y % 19
+  const [b, c] = [Math.floor(y / 100), y % 100]
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7
+  const m = Math.floor((a + 11 * h + 22 * l) / 451)
+  const k = h + l - 7 * m + 114
+  return new Date(y, Math.floor(k / 31) - 1, (k % 31) + 1)
+}
+const HOLIDAYS = [
+  ['New Year', (y) => new Date(y, 11, 31), 3],
+  ['Lunar New Year', (y) => LUNAR[y] && new Date(y, ...LUNAR[y]), 1],
+  ["Valentine's Day", (y) => new Date(y, 1, 14), 1],
+  ['Easter', easter, 1],
+  ['Earth Day', (y) => new Date(y, 3, 22), 1],
+  ['Labor Day', (y) => new Date(y, 4, 1), 1],
+  ['Independence Day', (y) => new Date(y, 5, 12), 1],
+  ['National Heroes Day', (y) => lastMonday(y, 7), 1],
+  ['World Animal Day', (y) => new Date(y, 9, 4), 1],
+  ['Halloween', (y) => new Date(y, 9, 31), 1],
+  ['Bonifacio Day', (y) => new Date(y, 10, 30), 1],
+  ['Christmas', (y) => new Date(y, 11, 24), 3],
+]
+const OFF = { holiday: [15, 25], date: [5, 10] }
+/* the sale of today, if there is one: its name, the day it began, when it is over and how much it takes off; a holiday goes before a date */
+function saleDay(t = Date.now()) {
+  const day = dayOf(t)
+  const y = new Date(t).getFullYear()
+  for (const [name, start, days] of HOLIDAYS) for (const from of [start(y), start(y - 1)]) {
+    if (!from || day < dayOf(from) || day >= dayOf(from) + days) continue
+    return { name, key: dayOf(from), end: new Date(from.getFullYear(), from.getMonth(), from.getDate() + days).getTime(), off: OFF.holiday }
+  }
+  const d = new Date(t)
+  const m = d.getMonth() + 1
+  return d.getDate() === m ? { name: `${m}.${m}`, key: day, end: t + untilTomorrow(t), off: OFF.date } : null
+}
+/* the same words always give the same number */
+function drawn(text) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 15), 2246822507)
+  return (h ^ (h >>> 13)) >>> 0
+}
+function saleOn(id, t = Date.now()) {
+  const day = saleDay(t)
+  return day ? day.off[0] + (drawn(`${day.key} ${id}`) % (day.off[1] - day.off[0] + 1)) : 0
+}
+const lessOff = (price, percent) => Math.floor((price * (100 - percent)) / 100)
+/* A ticket from the wheel takes this much off one thing. Only one can be held: the wheel has none until it is used.
+   It cannot be used during a sale, and waits until the sale is over. */
+const TICKET = { from: 10, to: 15 }
+const ticketOf = (b) => (b.ticket >= TICKET.from && b.ticket <= TICKET.to ? b.ticket : 0)
+const ticketNow = (b, t) => (saleDay(t) ? 0 : ticketOf(b))
+/* what something costs right now: an animal, a thing or a whole bundle */
+function costOf(g, b, useTicket, t = Date.now()) {
+  const price = g.items ? bundlePrice(g, b.owned, t) : lessOff(g.price, saleOn(g.id, t))
+  return useTicket ? lessOff(price, ticketNow(b, t)) : price
+}
+const usualCost = (g, owned) => (g.items ? (missing(g, owned).length < 2 ? worth(missing(g, owned)) : Math.floor((g.price * worth(missing(g, owned))) / worth(g.items))) : g.price)
+
+/* ---- what the wheel has this week ----
+   One bundle, and a few common things. They change every Monday; what the player has already is skipped. */
+const weekOf = (t) => Math.floor((dayOf(t) + 3) / 7)
+const untilMonday = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 - ((d.getDay() + 6) % 7)) - t }
+const WEEKLY = 4
+function weekly(b, t = Date.now()) {
+  const week = weekOf(t)
+  const sets = BUNDLES.map((_, i) => BUNDLES[(week * 3 + i) % BUNDLES.length])
+  const common = GOODS.filter((g) => g.rank === 'common' && !b.owned.includes(g.id)).sort((p, q) => drawn(`${week} ${p.id}`) - drawn(`${week} ${q.id}`))
+  return { set: sets.find((g) => missing(g, b.owned).length) || null, items: common.slice(0, WEEKLY) }
+}
+
 /* The daily wheel. chance = how many times out of 100; the better the prize, the rarer it is. Not shown to players. */
 const WHEEL = [
-  { id: 'g100', name: '100 Gold', chance: 35, gold: 100, color: '#6b3a1c', ink: '#fff5e4', big: '100' },
-  { id: 'g200', name: '200 Gold', chance: 25, gold: 200, color: '#f6e4c0', ink: '#3a1f0c', big: '200' },
-  { id: 'g500', name: '500 Gold', chance: 14, gold: 500, color: '#f0861a', ink: '#ffffff', big: '500' },
-  { id: 'g1000', name: '1,000 Gold', chance: 7, gold: 1000, color: '#ffc928', ink: '#3a1f0c', big: '1,000' },
-  { id: 'item', name: 'Common Item', chance: 12, color: '#1592c4', ink: '#ffffff', big: 'Item' },
-  { id: 'x2', name: '2x Gold', note: '24 hours', chance: 5, boost: 2, color: '#3f9a4a', ink: '#ffffff', big: '2x' },
+  { id: 'g100', name: '100 Gold', chance: 32, gold: 100, color: '#6b3a1c', ink: '#fff5e4', big: '100' },
+  { id: 'g200', name: '200 Gold', chance: 23, gold: 200, color: '#f6e4c0', ink: '#3a1f0c', big: '200' },
+  { id: 'g500', name: '500 Gold', chance: 13, gold: 500, color: '#f0861a', ink: '#ffffff', big: '500' },
+  { id: 'g1000', name: '1,000 Gold', chance: 6, gold: 1000, color: '#ffc928', ink: '#3a1f0c', big: '1,000' },
+  { id: 'item', name: 'Common Item', chance: 11, color: '#1592c4', ink: '#ffffff', big: 'Item' },
+  { id: 'x2', name: '2x Gold', note: '24 hours', chance: 4.7, boost: 2, color: '#3f9a4a', ink: '#ffffff', big: '2x' },
   { id: 'x3', name: '3x Gold', note: '24 hours', chance: 2, boost: 3, color: '#c42a22', ink: '#ffffff', big: '3x' },
+  { id: 'ticket', name: 'Ticket', note: '10–15% off', chance: 8, color: '#d8397e', ink: '#ffffff', big: 'Ticket' },
+  { id: 'set', name: 'Bundle', note: 'super rare', chance: 0.3, color: '#6a35c9', ink: '#ffe9a8', big: 'Bundle' },
 ]
 /* the order on the wheel; common prizes have two places */
-const SLICES = ['g100', 'x2', 'g200', 'item', 'g100', 'g1000', 'g200', 'g500', 'x3']
+const SLICES = ['g100', 'x2', 'g200', 'item', 'g100', 'set', 'g1000', 'g200', 'ticket', 'g500', 'x3']
 const SLICE = 360 / SLICES.length
 /* what ads may give in one day: more spins, and one common item from the shop */
 const RESPINS = 3
 const AD_ITEMS = 1
 const HOURS_24 = 864e5
-function drawPrize(luck = Math.random()) {
-  let left = luck * WHEEL.reduce((sum, w) => sum + w.chance, 0)
-  return WHEEL.find((w) => (left -= w.chance) < 0) || WHEEL[0]
+/* what cannot be won now: a second ticket, or a bundle when the player has them all */
+const shutOut = (b, t) => [...(ticketOf(b) ? ['ticket'] : []), ...(weekly(b, t).set ? [] : ['set'])]
+function drawPrize(b, luck = Math.random(), t = Date.now()) {
+  const shut = shutOut(b, t)
+  const open = WHEEL.filter((w) => !shut.includes(w.id))
+  let left = luck * open.reduce((sum, w) => sum + w.chance, 0)
+  return open.find((w) => (left -= w.chance) < 0) || WHEEL[0]
 }
 /* days are counted by the player's own calendar */
 const dayOf = (t) => { const d = new Date(t); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / HOURS_24) }
@@ -1158,9 +1289,23 @@ class Sound {
     o.stop(t + dur * 1.35 + 0.03)
   }
 
+  /* what a rival does is heard from where it is: the same sounds, softer, and the music does not make way */
+  quiet(vol, play) {
+    if (!this.ctx || vol <= 0.03) return
+    const { sfx } = this
+    const g = this.ctx.createGain()
+    g.gain.value = vol
+    g.connect(sfx)
+    this.sfx = g
+    this.far = vol
+    play()
+    this.sfx = sfx
+    this.far = 0
+  }
+
   splash(node, k) {
     const g = this.ctx.createGain()
-    g.gain.value = k
+    g.gain.value = k * (this.far || 1)
     node.connect(g).connect(this.send)
   }
 
@@ -1210,7 +1355,7 @@ class Sound {
 
   /* Music steps back for a moment so an effect can land. */
   dip(depth, time) {
-    if (!this.ctx) return
+    if (!this.ctx || this.far) return
     const t = this.ctx.currentTime
     const g = this.duck.gain
     g.cancelScheduledValues(t)
@@ -1346,13 +1491,6 @@ class Sound {
     this.hit('knock', { vol: 0.8, rate: 1.15 })
     this.hit('clap', { vol: 0.4, rate: 0.8 })
     this.hit('white', { vol: 0.06, type: 'bandpass', freq: 1800, to: 700, dur: 0.16 })
-  }
-  /* a signature trick landed: a deep drum and a short run of bells, longer for a longer combo */
-  stick(sets) {
-    if (!this.ctx) return
-    this.hit('thud', { vol: 0.75, rate: 0.72 })
-    this.tone(92, 0.42, { type: 'sine', vol: 0.4, to: 46, soft: 0.01 })
-    for (let i = 0; i <= sets + 1; i++) this.bell([64, 71, 76, 80, 83][i], 0.11, 0.05 + i * 0.06)
   }
   /* a magnet wakes up: a hum that climbs, with a bright ring on top */
   magnet() {
@@ -1724,8 +1862,9 @@ class Sound {
     this.cheer(1, 2.2, 0.1)
   }
   /* The Wild Finisher: one rising wave for everyone, the element of the animal on top of it, and a hit at the end */
-  finisher(id) {
+  finisher(id, loud = 1) {
     if (!this.ctx) return
+    if (loud < 1) { this.quiet(loud, () => this.finisher(id)); return }
     this.dip(0.6, 1.5)
     this.hit('white', { vol: 0.34, type: 'bandpass', freq: 240, to: 5200, q: 1.1, dur: 1.35, rise: 0.9, wet: 0.4 })
     this.tone(55, 1.5, { type: 'sawtooth', vol: 0.16, to: 165, cut: 900, soft: 0.3, wet: 0.4 })
@@ -6176,206 +6315,6 @@ const WALL = {
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
 }
 
-/* ---------- the highlight of a signature trick ----------
-   Behind the rider a seal of light in the animal's own sign, which bursts open anew with every trick of a combo;
-   two ribbons of light from the ends of the board that draw its path through the air; and the same seal printed
-   on the ground when the combo is landed. Only for the player, and only one draw call each. */
-const HIGHLIGHT = {
-  dash: ['#ff8a1f', '#fff0b8'], rusty: ['#ff3d0c', '#ffd27a'], blaze: ['#2f74ff', '#e2f0ff'], coby: ['#2f6bff', '#ffe14a'], croc: ['#0fb89a', '#dcfff4'],
-  eagle: ['#ffae00', '#fff8d8'], tamaraw: ['#c9661a', '#ffe0a3'], chameleon: ['#ff3fa4', '#8dfff0'], tank: ['#3fa51f', '#eaff9c'],
-}
-/* One piece of the seal, drawn round 0,0 with the middle of the seal below it: [how many in the ring, drawing]. */
-const SIGNS = {
-  /* swift curved blades */
-  dash: [9, (c) => { c.moveTo(-34, 26); c.quadraticCurveTo(-6, -22, 58, -34); c.quadraticCurveTo(16, -4, 2, 34); c.closePath() }],
-  /* tongues of fire */
-  rusty: [10, (c) => { c.moveTo(-26, 32); c.bezierCurveTo(-36, -2, -8, -12, 6, -50); c.bezierCurveTo(14, -22, 36, -8, 24, 32); c.bezierCurveTo(14, 12, 4, 8, 0, -6); c.bezierCurveTo(-4, 12, -14, 14, -26, 32) }],
-  /* three claws */
-  blaze: [8, (c) => { for (const x of [-22, 0, 22]) { c.moveTo(x - 6, 30); c.quadraticCurveTo(x - 10, -10, x + 10, -42); c.quadraticCurveTo(x + 10, 0, x + 5, 30); c.closePath() } }],
-  /* paws */
-  coby: [8, (c) => { c.ellipse(0, 14, 22, 18, 0, 0, TAU); for (const [x, y, a] of [[-26, -8, -0.4], [-10, -25, -0.12], [10, -25, 0.12], [26, -8, 0.4]]) { c.moveTo(x, y); c.ellipse(x, y, 7.5, 11, a, 0, TAU) } }],
-  /* a row of teeth, large and small */
-  croc: [13, (c) => { c.moveTo(-25, -26); c.lineTo(25, -26); c.lineTo(3, 36); c.closePath(); c.moveTo(27, -26); c.lineTo(50, -26); c.lineTo(39, 4); c.closePath() }],
-  /* the eight rays of the Philippine sun */
-  eagle: [8, (c) => { for (const [x, top, w] of [[0, -52, 11], [-21, -34, 7], [21, -34, 7]]) { c.moveTo(x - w * 0.6, 38); c.lineTo(x - w, -8); c.lineTo(x, top); c.lineTo(x + w, -8); c.lineTo(x + w * 0.6, 38); c.closePath() } }],
-  /* a pair of horns */
-  tamaraw: [7, (c) => { for (const k of [-1, 1]) { c.moveTo(k * 5, 32); c.bezierCurveTo(k * 50, 28, k * 52, -10, k * 20, -46); c.bezierCurveTo(k * 30, -8, k * 24, 8, k * 5, 10); c.closePath() } }],
-  /* the curl of a tail */
-  chameleon: [8, (c) => { const p = []; for (let i = 0; i <= 40; i++) p.push([i * 0.27, 34 * Math.pow(1 - i / 48, 1.1), 9 * (1 - i / 50)]); p.forEach(([a, r, w], i) => c[i ? 'lineTo' : 'moveTo'](Math.cos(a) * (r + w), Math.sin(a) * (r + w))); p.reverse().forEach(([a, r, w]) => c.lineTo(Math.cos(a) * (r - w * 0.2), Math.sin(a) * (r - w * 0.2))); c.closePath() }],
-  /* broken rock */
-  tank: [9, (c) => { c.moveTo(-34, 30); c.lineTo(-26, -14); c.lineTo(-4, -44); c.lineTo(6, -4); c.lineTo(-8, 34); c.closePath(); c.moveTo(4, 34); c.lineTo(16, -8); c.lineTo(36, -24); c.lineTo(34, 20); c.closePath() }],
-}
-const SEALS = {}
-const sealArt = (id) => (SEALS[id] ??= canvasTexture(512, 512, (c, w) => {
-  const [many, draw] = SIGNS[id]
-  c.fillStyle = '#000'
-  c.fillRect(0, 0, w, w)
-  c.translate(w / 2, w / 2)
-  c.fillStyle = c.strokeStyle = '#fff'
-  for (const [r, line] of [[246, 4], [136, 6], [126, 2]]) { c.lineWidth = line; c.beginPath(); c.arc(0, 0, r, 0, TAU); c.stroke() }
-  for (let i = 0; i < many; i++) {
-    c.save()
-    c.rotate((i / many) * TAU)
-    c.translate(0, -190)
-    c.beginPath()
-    draw(c)
-    c.fill()
-    c.restore()
-  }
-}))
-
-class Highlight {
-  constructor(scene) {
-    const seal = (print) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-        ...WALL,
-        uniforms: { uMap: { value: sealArt('dash') }, uA: { value: 0 }, uT: { value: 0 }, uBeat: { value: 9 }, uPrint: { value: print }, uC: { value: new THREE.Color() }, uD: { value: new THREE.Color() } },
-        vertexShader: 'varying vec2 vU; void main(){ vU = uv*2.-1.; gl_Position = projectionMatrix*modelViewMatrix*vec4(position, 1.); }',
-        fragmentShader: `uniform sampler2D uMap; uniform float uA, uT, uBeat, uPrint; uniform vec3 uC, uD; varying vec2 vU;
-          void main(){ float r = length(vU); if (r > 1.) discard; float a = atan(vU.y, vU.x), hit = exp(-uBeat*3.6), k;
-          /* the sign grows out of the middle and turns slowly */
-          float size = uPrint > .5 ? mix(.2, .98, 1.-exp(-uBeat*5.5)) : mix(.4, .84, 1.-exp(-uBeat*10.)) + .05*hit;
-          float s = sin(uT*.4), c = cos(uT*.4); vec2 q = mat2(c, s, -s, c)*vU/size; float sign = length(q) < 1. ? texture2D(uMap, q*.5+.5).r : 0.;
-          if (uPrint > .5) {
-            float wave = exp(-pow((r-size)/.05, 2.)); k = (sign*1.05 + wave*.9 + .5*exp(-r*r*6.)*hit)*smoothstep(.75, .15, uBeat);
-          } else {
-            float run = min(1., uBeat*3.4), wave = exp(-pow((r-run)/(.02+.05*run), 2.))*(1.-run);
-            float ray = pow(.5+.5*cos(a*9.+uT*.9), 5.)*(.45+.55*cos(a*4.-uT*1.3)*cos(a*4.-uT*1.3));
-            k = sign*(.5+1.1*hit) + wave*1.5 + ray*smoothstep(1., .25, r)*smoothstep(.06, .3, r)*(.3+.9*hit) + exp(-r*r*7.)*(.24+.8*hit);
-          }
-          k *= smoothstep(1., .9, r)*uA; if (k < .004) discard;
-          vec3 col = mix(uC, uD, smoothstep(.35, 1.15, k))*k; gl_FragColor = vec4(col, min(.45, k*.32));
-          #include <colorspace_fragment>
-          }`,
-      }))
-      m.visible = m.frustumCulled = false
-      m.renderOrder = 1.4
-      scene.add(m)
-      return m
-    }
-    this.seal = seal(0)
-    this.print = seal(1)
-    /* the ribbons: two strips, each point remembers where an edge of the board was */
-    this.ages = new Float32Array(Highlight.N).fill(9)
-    const n = Highlight.N * 4
-    const g = new THREE.BufferGeometry()
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage))
-    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage))
-    const idx = []
-    for (const o of [0, 2]) for (let i = 0; i < Highlight.N - 1; i++) { const a = i * 4 + o; idx.push(a, a + 1, a + 4, a + 1, a + 5, a + 4) }
-    g.setIndex(idx)
-    this.ribbon = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }))
-    this.ribbon.frustumCulled = this.ribbon.visible = false
-    this.ribbon.renderOrder = 3
-    scene.add(this.ribbon)
-    this.was = new THREE.Vector3()
-    this.reset()
-  }
-
-  /* the sign and the colours of this animal, ready before the race starts */
-  prepare(id, renderer) {
-    renderer.initTexture(sealArt(id))
-    for (const { material: { uniforms: u } } of [this.seal, this.print]) {
-      u.uMap.value = sealArt(id)
-      u.uC.value.set(HIGHLIGHT[id][0])
-      u.uD.value.set(HIGHLIGHT[id][1])
-    }
-  }
-
-  reset() {
-    this.glow = 0
-    this.set = -1
-    this.beat = this.printT = 9
-    this.sets = 0
-    this.ages.fill(9)
-    this.hide()
-  }
-
-  hide() { this.seal.visible = this.print.visible = this.ribbon.visible = false }
-
-  land(sets) {
-    this.printT = 0
-    this.sets = sets
-  }
-
-  /* r: the player, at: where a point over the ground is */
-  show(r, dt, time, camera, track) {
-    const { seal, print } = this
-    const on = r.uberT >= 0 && r.uberOut < 0 && r.moves[0] !== FINAL
-    this.beat += dt
-    if (on && r.uberSet !== this.set) this.beat = 0
-    this.set = on ? r.uberSet : -1
-    this.glow = damp(this.glow, on ? 1 : 0, on ? 16 : 8, dt)
-    seal.visible = this.glow > 0.02
-    if (seal.visible) {
-      const u = seal.material.uniforms
-      u.uA.value = this.glow
-      u.uT.value = time
-      u.uBeat.value = this.beat
-      /* behind the rider, as seen from here, and larger with every trick of the combo */
-      r.rig.bone.chest.getWorldPosition(seal.position).addScaledVector(camera.getWorldDirection(TMP_V), 1.7)
-      seal.quaternion.copy(camera.quaternion)
-      seal.scale.setScalar(damp(seal.scale.x, 2.7 + 0.35 * Math.max(0, r.uberSet), 9, dt))
-    }
-    this.printT += dt
-    print.visible = this.printT < 0.75
-    if (print.visible) {
-      const u = print.material.uniforms
-      u.uA.value = 1
-      u.uT.value = time
-      u.uBeat.value = this.printT
-      print.position.copy(track.point(r.s, r.x, ground(r.s, r.x) + 0.16, TMP_V))
-      track.quat(r.s, print.quaternion)
-      print.quaternion.multiply(Highlight.FLAT)
-      print.scale.setScalar(3.4 + 0.8 * this.sets)
-    }
-    this.draw(r, dt, on)
-  }
-
-  draw(r, dt, on) {
-    const { ribbon, ages, was } = this
-    const { N, LIFE } = Highlight
-    const root = r.rig.root.position
-    const [mx, my, mz] = [(root.x - was.x) * 0.87, (root.y - was.y) * 0.87, (root.z - was.z) * 0.87]
-    was.copy(root)
-    const live = ages.some((a) => a < LIFE)
-    ribbon.visible = on || live
-    if (!ribbon.visible || dt <= 0) return
-    const pos = ribbon.geometry.attributes.position
-    const col = ribbon.geometry.attributes.color
-    const p = pos.array
-    /* every point moves along with the rider, only a little slower */
-    for (let i = 0; i < p.length; i += 3) { p[i] += mx; p[i + 1] += my; p[i + 2] += mz }
-    p.copyWithin(12, 0, p.length - 12)
-    ages.copyWithin(1, 0, N - 1)
-    for (let i = 1; i < N; i++) ages[i] += dt
-    ages[0] = on ? 0 : 9
-    const deck = r.rig.deck
-    if (!deck.geometry.boundingBox) deck.geometry.computeBoundingBox()
-    const { min, max } = deck.geometry.boundingBox
-    ;[[-0.17, max.z], [0.17, max.z], [-0.17, min.z], [0.17, min.z]].forEach(([x, z], i) => deck.localToWorld(TMP_V.set(x, max.y, z * 0.97)).toArray(p, i * 3))
-    /* a fresh ribbon starts here, not where the last one ended */
-    if (!live) for (let i = 12; i < p.length; i++) p[i] = p[i - 12]
-    const [a, b] = [this.seal.material.uniforms.uC.value, this.seal.material.uniforms.uD.value]
-    for (let i = 0; i < N; i++) {
-      const k = ages[i] < LIFE ? Math.pow(1 - ages[i] / LIFE, 1.5) : 0
-      const hot = k * k
-      for (let j = 0; j < 4; j++) {
-        /* nose: the bright colour, tail: the deep one */
-        const mixed = j < 2 ? hot : hot * 0.35
-        const o = (i * 4 + j) * 3
-        col.array[o] = (a.r + (b.r - a.r) * mixed) * k
-        col.array[o + 1] = (a.g + (b.g - a.g) * mixed) * k
-        col.array[o + 2] = (a.b + (b.b - a.b) * mixed) * k
-      }
-    }
-    pos.needsUpdate = col.needsUpdate = true
-  }
-}
-Highlight.N = 30
-Highlight.LIFE = 0.44
-Highlight.FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2)
-
 /* One part of a sculpture. tone = its colour and how much it glows; key = what moves it (see the vertex shader); pattern = keep the uv. */
 function part(geo, color, glow = 0, key = [0, 0, 0, 0], pattern = false) {
   const g = geo.index ? geo : geo.setIndex(Array.from({ length: geo.attributes.position.count }, (_, i) => i))
@@ -6882,6 +6821,11 @@ class Finale {
       scene.add(m)
     }
     this.disc.renderOrder = 1.5
+  }
+
+  build(id) {
+    const { model } = FINALE[id]
+    if (model) sculpture(model)
   }
 
   /* built before it is needed */
@@ -13428,6 +13372,22 @@ const SHOTS = {
   tank: { from: 0.25, to: 0.45, dist: 7, rise: 3.2, look: 0.9 },
 }
 
+/* The Wild Finisher has a place of its own: still behind the rider, but nearer and with the rider in the middle of the screen.
+   dist is set by how much room the big thing of each animal needs, look by how high it reaches. */
+const FINAL_SHOT = {
+  dash: { dist: 7.5, rise: 3.2, look: 1.5 },
+  rusty: { dist: 6.3, rise: 3, look: 1.1 },
+  blaze: { dist: 6.9, rise: 3, look: 1.9 },
+  coby: { dist: 5.9, rise: 2.9, look: 1.6 },
+  croc: { dist: 7.4, rise: 3.3, look: 0.9 },
+  eagle: { dist: 7.7, rise: 3.2, look: 1.8 },
+  tamaraw: { dist: 7.7, rise: 3.3, look: 1.6 },
+  chameleon: { dist: 6, rise: 3.1, look: 1.2 },
+  tank: { dist: 6.8, rise: 3, look: 1.8 },
+}
+const FINAL_TURN = 0.2
+const FINAL_FOV = 52
+
 /* seconds between two tricks shown on the menu */
 /* ---------- what each animal stands on in the menu: a small piece of its own world ----------
    It rests on the ground at 0 and is level at 0.47, where the feet and the wheels are. */
@@ -13668,6 +13628,8 @@ class Game {
     this.renderer = r
     r.debug.checkShaderErrors = import.meta.env.DEV
     this.pixelRatio = Math.min(window.devicePixelRatio || 1, pick(1.75, 1.35, 1))
+    /* High or Medium by the player's own choice: nothing is taken away from the picture to make it faster */
+    this.qualityLocked = CHOICE === 0 || CHOICE === 1
     r.setPixelRatio(this.pixelRatio)
     r.shadowMap.enabled = LEVEL < 2
     r.shadowMap.type = THREE.PCFShadowMap
@@ -13958,8 +13920,8 @@ class Game {
     yield
     this.enter(this.stable.slice(0, 4))
     this.finale = new Finale(sc, this.stable[0].rig)
+    this.rivalFinale = new Finale(sc, this.stable[1].rig)
     yield
-    this.highlight = new Highlight(sc)
     yield
     this.coins = layCoins().map((c) => ({ ...c, at: this.track.point(c.s, c.x, ground(c.s, c.x) + 1.05, new THREE.Vector3()), t: 0 }))
     this.wake = new Wake()
@@ -14097,7 +14059,6 @@ class Game {
   startRace(i) {
     this.selected = i
     this.finale.prepare(this.stable[i].def.id)
-    this.highlight.prepare(this.stable[i].def.id, this.renderer)
     this.shown = 0
     this.mode = 'race'
     this.phase = 'countdown'
@@ -14159,7 +14120,7 @@ class Game {
     this.waves.forEach((w) => { w.visible = false; w.userData.t = 1 })
     this.cracks.visible = false
     this.finale.hide()
-    this.highlight.reset()
+    this.rivalFinale.hide()
     this.course.gate.visible = true
     this.course.gate.rotation.x = 0
     Object.assign(this.cam, { x: this.player.x, h: 0, dist: 9, fov: 62, look: this.player.x, show: 0, star: 0, flair: 0, orbit: 0, side: 1 })
@@ -14472,7 +14433,7 @@ class Game {
     this.w = w
     this.h = h
     /* never more pixels than the chip can fill: a tablet has far more of them than a phone */
-    if (LEVEL) this.pixelRatio = Math.min(window.devicePixelRatio || 1, pick(1.75, 1.35, 1), Math.sqrt(pick(4e6, 8e5, 5e5) / (w * h))) * this.ease
+    if (LEVEL || CHOICE === 0) this.pixelRatio = Math.min(window.devicePixelRatio || 1, pick(2, 1.35, 1), Math.sqrt(pick(4e6, 8e5, 5e5) / (w * h))) * this.ease
     this.renderer.setPixelRatio(this.pixelRatio)
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / h
@@ -14521,7 +14482,7 @@ class Game {
     if (this.empties > 1) {
       this.empties = 0
       if (LEVEL > 1 || !lowerGraphics()) this.cb.onTrouble(false)
-    } else if (!empty && n === 90 && SAVED_LEVEL.tries) {
+    } else if (!empty && n === 90 && SAVED_LEVEL.tries && CHOICE < 0) {
       SAVED_LEVEL.tries = 0
       saveLevel(LEVEL, 0)
     }
@@ -14628,6 +14589,10 @@ class Game {
     if (this.phase === 'countdown') {
       this.count -= dt
       const c = Math.ceil(this.count - 0.1)
+      if (c < this.lastBeep) {
+        const next = this.riders[4 - c]
+        if (next && !next.isPlayer) this.finale.build(next.def.id)
+      }
       const fall = clamp(1 - (this.count - 0.1) / 0.3, 0, 1)
       this.course.gate.rotation.x = -1.5 * fall * fall
       if (c < this.lastBeep && c >= 1) {
@@ -14668,6 +14633,7 @@ class Game {
       if (!r.finished && r.s >= FINISH) {
         r.finished = true
         r.finishTime = this.raceTime - (r.s - FINISH) / Math.max(10, r.v)
+        if (!r.isPlayer) r.wildT = 0
         if (r.isPlayer) {
           this.phase = 'finish'
           this.endT = 0
@@ -14976,6 +14942,8 @@ class Game {
         if (d < 11 && Math.abs(o.x - r.x) < o.hx + 0.8 && r.state === 'ground' && r.crashT <= 0) this.launch(r, 11)
       } else if (d < 34 && Math.abs(o.x - target) < 4 && Math.abs(o.x - r.x) < 5) target = o.x + (r.x >= o.x ? 4.6 : -4.6)
     }
+    /* no ramp in time for the Finisher: a full jump does it too */
+    if (r.final && r.wildT > 0 && r.wildT < WILD_TIME - 4 && r.state === 'ground' && r.crashT <= 0 && best > 30 && r.s < FINISH - 120) this.launch(r, 21, true)
     const reach = pipe > 0.4 ? 17 : 14
     inp.steer = clamp((clamp(target, -reach, reach) - r.x) * 0.28 - r.vx * 0.02, -1, 1)
     return inp
@@ -15002,7 +14970,7 @@ class Game {
         r.final = false
         if (r.isPlayer) sound.wild = false
       }
-    }
+    } else if (!r.isPlayer) this.rivalWild(r)
 
     /* speed */
     let top = 24.8 + r.def.speed * 0.6
@@ -15020,7 +14988,8 @@ class Game {
       top += r.pace + Math.sin(this.raceTime * 0.45 + r.mood) * 1.4
       /* rivals fight for every metre when they are behind and only ease off once clearly ahead */
       top += gap > 0 ? -Math.min(9, Math.max(0, gap - 20) * 0.16) : Math.min(15, -gap * 0.36)
-      r.boosting = gap < -8 && Math.sin(this.raceTime * 1.3 + r.mood) > -0.5
+      if (wild) top += 3.5
+      r.boosting = wild || (gap < -8 && Math.sin(this.raceTime * 1.3 + r.mood) > -0.5)
     }
     if (r.padT > 0) top += 11
     if (r.slowT > 0) top *= 0.55
@@ -15133,6 +15102,7 @@ class Game {
 
   /* high: off a ramp, or thrown up as far. Only then is there room for a signature trick or the Wild Finisher. */
   launch(r, vy, high = r.h - ground(r.s, r.x) > HIGH_ABOVE) {
+    r.glide = 0
     r.high = high
     r.told = false
     r.state = 'air'
@@ -15151,9 +15121,11 @@ class Game {
       this.burst(r, 14)
     }
     if (!r.isPlayer) {
-      const g = 26 - r.def.air * 1.2
+      const g = fallOf(r)
       const T = (r.vy + Math.sqrt(r.vy * r.vy + 2 * g * Math.max(0, r.h))) / g
-      if (r.high && T > 1.3 && Math.random() < 0.6) {
+      if (r.final && r.wildT > 0 && r.high) {
+        this.startUber(r, FINAL)
+      } else if (r.high && T > 1.3 && Math.random() < 0.6) {
         this.startUber(r, 4)
       } else if (T > 0.95) {
         const n = Math.max(1, Math.floor((T - 0.15) / 0.64))
@@ -15202,9 +15174,14 @@ class Game {
     r.spinRate = r.flipRate = 0
     if (r.final) {
       /* up, until there is time for all of it */
-      const fall = 26 - r.def.air * 1.2
+      const fall = fallOf(r)
       const time = r.def.final.time + OUT_TIME + 0.34
-      r.vy = Math.max(r.vy, (fall * time) / 2 - Math.max(0, r.h - ground(r.s, r.x)) / time)
+      const up = Math.max(0, r.h - ground(r.s, r.x))
+      if (r.isPlayer) r.vy = Math.max(r.vy, (fall * time) / 2 - up / time)
+      else {
+        r.vy = 7
+        r.glide = (2 * (r.vy * time + up)) / (time * time)
+      }
       this.burst(r, 30)
       if (r.isPlayer) this.shake = Math.max(this.shake, 0.45)
     }
@@ -15221,8 +15198,14 @@ class Game {
 
   callSet(r) {
     this.call(r)
-    if (!r.isPlayer) return
     const m = r.moves[r.uberSet]
+    if (!r.isPlayer) {
+      const d = r.s - this.player.s
+      if (m !== FINAL || d < -25 || d > 90 || this.phase !== 'race') return
+      sound.finisher(r.def.id, 0.55 * (1 - Math.abs(d) / 110))
+      if (this.player.uberT < 0) this.pop(`${r.def.name}: ${r.def.final.name}`, d < RIVAL_WAVE + 15 ? 'Jump over the shockwave' : 'Wild Finisher', 'rival')
+      return
+    }
     if (m === FINAL) {
       sound.finisher(r.def.id)
       this.pop(r.def.final.name, `Wild Finisher +${FINAL_POINTS.toLocaleString('en-US')}`, 'uber')
@@ -15248,7 +15231,7 @@ class Game {
       if (r.uberOut >= 1) this.endUber(r)
       return
     }
-    const fall = 26 - r.def.air * 1.2
+    const fall = fallOf(r)
     const left = (r.vy + Math.sqrt(r.vy * r.vy + 2 * fall * Math.max(0, r.h - ground(r.s, r.x)))) / fall
     const sets = setsOf(r.moves)
     r.uberHeld = r.isPlayer && sets > 1 ? inp.wild : left > OUT_TIME + 0.14
@@ -15266,7 +15249,7 @@ class Game {
   inAir(r, inp, dt) {
     r.airT += dt
     const inUber = r.uberT >= 0
-    r.vy -= (26 - r.def.air * 1.2) * dt
+    r.vy -= fallOf(r) * dt
     r.h += r.vy * dt
     r.peak = Math.max(r.peak, r.h)
     const g = ground(r.s, r.x)
@@ -15320,6 +15303,7 @@ class Game {
 
   /* a set counts once it is more than half done; one still running at touchdown does not */
   endUber(r, late = false) {
+    if (r.glide && !late) r.glide = Math.max(r.glide, 12)
     const sets = Math.min(MAX_SETS, Math.floor(r.uberT + (late ? 0 : 0.5)))
     r.uberT = -1
     r.moves.slice(0, sets).forEach((m) => {
@@ -15434,8 +15418,6 @@ class Game {
     r.boost = Math.min(100, r.boost + clamp(total / 40, 10, 55))
     if (r.isPlayer) {
       if (list.some((t) => t.m >= 0)) r.landed++
-      const sets = list.filter((t) => t.m >= 0 && t.m !== FINAL).length
-      if (sets && r.crashT <= 0) this.nailed(r, sets)
       this.pop(`+${total.toLocaleString('en-US')}`, list.map((t) => t.n).join(' + ') + (mult > 1 ? `  x${mult}` : ''), 'trick')
       sound.trick(Math.floor(Math.log2(total / 120 + 1)))
     }
@@ -15444,7 +15426,7 @@ class Game {
 
   /* W-I-L-D: a letter for every full set of the four arrows, whether they come from landed tricks or from rings */
   fill(r, moves) {
-    if (r.wildT > 0) return
+    if (r.wildT > 0 || r.letters >= LETTERS.length) return
     const before = r.letters
     Object.assign(r, spell(r.letters, r.used, moves))
     /* a letter also brings a short push, for the rivals as well */
@@ -15452,11 +15434,9 @@ class Game {
     if (r.isPlayer) for (let i = before; i < r.letters; i++) sound.letter(i)
     if (r.letters < LETTERS.length) return
     r.used.fill(false)
-    if (!r.isPlayer) {
-      r.letters = 0
-      return
-    }
     if (this.phase !== 'race') return
+    /* a rival that is ready waits until no other rival is wild: one big show at a time */
+    if (!r.isPlayer) return
     r.wildT = WILD_TIME
     r.final = true
     r.boost = 100
@@ -15465,6 +15445,16 @@ class Game {
     sound.say(r.def.id, 4, { vol: 1.15, rate: 0.94 })
     this.shake = 0.5
     this.pop('Wild Boost', `${r.def.final.name} unlocked`, 'wild')
+  }
+
+  /* the rivals earn Wild Boost with their own tricks, by the same rules */
+  rivalWild(r) {
+    if (r.letters < LETTERS.length || r.wildT > 0 || r.finished || this.riders.some((o) => !o.isPlayer && o.wildT > 0)) return
+    r.wildT = WILD_TIME
+    r.final = true
+    this.burst(r, 30)
+    const far = Math.abs(r.s - this.player.s) / 70
+    if (far < 1) sound.say(r.def.id, 4, { vol: 0.6 * (1 - far), rate: 0.94, pan: clamp((r.x - this.player.x) / 9, -0.8, 0.8) })
   }
 
   /* every ring is worth one arrow: one that is not lit yet, and if possible not one the jump in the air is about to light */
@@ -15477,23 +15467,6 @@ class Game {
     this.fill(r, [k])
     if (r.wildT > 0) return null
     return r.letters > letter ? `Letter ${LETTERS[letter]} is on fire` : `Arrow ${count(r.used)} of 4 for the letter ${LETTERS[letter]}`
-  }
-
-  /* a signature trick landed: the sign on the ground, and sparks in the colours of the animal that ride along */
-  nailed(r, sets) {
-    this.highlight.land(sets)
-    this.shake = Math.max(this.shake, 0.4 + sets * 0.07)
-    sound.stick(sets)
-    const { F, R } = r.frame
-    const o = this.track.point(r.s, r.x, ground(r.s, r.x) + 0.25, TMP_V.clone())
-    const tones = HIGHLIGHT[r.def.id].map((c) => new THREE.Color(c))
-    const many = pick(44, 30, 20) + sets * pick(14, 10, 6)
-    for (let i = 0; i < many; i++) {
-      const a = (i / many) * TAU
-      const v = rand(3, 7.5)
-      const [x, z] = [Math.cos(a) * v, Math.sin(a) * v + r.v * 0.93]
-      this.spark.emit(o.x, o.y, o.z, R.x * x + F.x * z, R.y * x + F.y * z + rand(2.5, 8), R.z * x + F.z * z, tones[i % 2], rand(0.09, 0.2), rand(0.4, 0.85), 13)
-    }
   }
 
   crash(r, text) {
@@ -15526,9 +15499,11 @@ class Game {
       w.position.copy(this.track.point(r.s, r.x, ground(r.s, r.x) + 0.4))
       this.track.quat(r.s, w.quaternion)
     })
-    if (Math.abs(r.s - this.player.s) < 90) {
-      sound.slam()
-      this.shake = 1
+    const gap = Math.abs(r.s - this.player.s)
+    if (gap < 90) {
+      if (r.isPlayer) sound.slam()
+      else sound.quiet(1 - gap / 100, () => sound.slam())
+      this.shake = Math.max(this.shake, r.isPlayer ? 1 : 0.7 * (1 - gap / 90))
     }
     this.burst(r, 40)
     /* the wall of dust runs outwards, stones jump straight up */
@@ -15555,7 +15530,16 @@ class Game {
     this.cracks.userData.t = 0
     let hit = 0
     for (const o of this.riders) {
-      if (o === r || o.finished || Math.abs(o.s - r.s) > 80 * k) continue
+      if (o === r || o.finished || r.finished || Math.abs(o.s - r.s) > 80 * k) continue
+      if (final && o.isPlayer) {
+        /* it runs along the ground: a jump clears it, and Wild Boost shrugs it off */
+        if (gap > RIVAL_WAVE) continue
+        if (o.wildT > 0 || o.state !== 'ground' || o.safeT > 0) {
+          if (o.uberT < 0) this.pop('Shockwave Dodged', '', 'ring')
+          continue
+        }
+        this.pop('Shockwave', `${r.def.name} landed a Wild Finisher`, 'bad')
+      }
       o.slowT = (o.isPlayer ? 1.1 : 2.6) * k
       o.wobT = 1
       o.pushV = (Math.sign(o.x - r.x) || 1) * 8
@@ -15658,11 +15642,13 @@ class Game {
       }
       if (r.wildT > 0) {
         o.mesh.visible = false
-        r.score += 500
         this.burst(r, 40)
-        sound.shove()
-        this.shake = 0.4
-        this.pop('Smash +500', '', 'shove')
+        if (r.isPlayer) {
+          r.score += 500
+          sound.shove()
+          this.shake = 0.4
+          this.pop('Smash +500', '', 'shove')
+        }
       } else {
         r.pushV = (r.x >= o.x ? 1 : -1) * 9
         if (r.state !== 'ground') {
@@ -15814,7 +15800,7 @@ class Game {
       letGo: p.uberT >= 0 && p.moves[0] !== FINAL && p.uberOut < 0 && p.uberHeld && p.ttl < OUT_TIME + 0.34 && (p.uberSet + 1 - p.uberT) * p.def.tricks[p.moves[p.uberSet]].time > p.ttl - 0.1,
       used: p.used.map((u) => u || p.wildT > 0), doing: p.uberT >= 0 ? p.moves[p.uberSet] : -1,
       tip: this.phase === 'race' && p.landed < 3 && p.wildT <= 0 && p.uberT < 0 && p.state === 'air' && p.high && p.ttl > 0.55,
-      racers: this.riders.map((r) => ({ id: r.id, n: this.rank(r), color: r.def.color, me: r.isPlayer, p: clamp(r.s / FINISH, 0, 1) })),
+      racers: this.riders.map((r) => ({ id: r.id, n: this.rank(r), color: r.def.color, me: r.isPlayer, hot: r.wildT > 0, p: clamp(r.s / FINISH, 0, 1) })),
     }
   }
 
@@ -15920,7 +15906,7 @@ class Game {
     }
     r.lastSpin = r.spin
     r.lastFlip = r.flip
-    const fall = 26 - r.def.air * 1.2
+    const fall = fallOf(r)
     const ttl = flying ? (r.vy + Math.sqrt(r.vy * r.vy + 2 * fall * Math.max(0, r.h - ground(r.s, r.x)))) / fall : 9
     r.grabAge += dt
     r.ttl = ttl
@@ -15953,8 +15939,8 @@ class Game {
     if (this.phase === 'podium') {
       this.wake.clear()
       this.finale.hide()
-      this.highlight.reset()
-      this.results.forEach((r, i) => {
+    this.rivalFinale.hide()
+        this.results.forEach((r, i) => {
         const { x, top: h } = STEPS[i]
         const root = r.rig.root
         this.track.point(PODIUM_S, x, h, root.position)
@@ -16031,11 +16017,15 @@ class Game {
     const { F, R, N } = r.frame
     const near = Math.abs(r.s - this.player.s) < 110
     if (r.isPlayer) this.wake.update(dt, this.look.trail, r.uberT < 0 && (r.boosting || r.wildT > 0), c, F, R, N, r.v, this.time)
-    if (r.isPlayer) {
-      const on = r.uberT >= 0 && r.uberOut < 0 && r.moves[0] === FINAL
-      r.blaze = damp(r.blaze, on ? 1 : 0, on ? 7 : 9, dt)
-      this.finale.show(r.rig, r.blaze, r.uberV, this.time, this.camera)
-      this.highlight.show(r, dt, this.time, this.camera, this.track)
+    const on = r.uberT >= 0 && r.uberOut < 0 && r.moves[0] === FINAL
+    const lit = r.blaze
+    r.blaze = damp(r.blaze, on ? 1 : 0, on ? 7 : 9, dt)
+    if (r.isPlayer) this.finale.show(r.rig, r.blaze, r.uberV, this.time, this.camera)
+    else if (lit > 0.02) {
+      /* right in front of the player it is fainter, so that the trail can still be read through it */
+      const d = c.distanceTo(this.camera.position)
+      const seen = near && r.s > this.player.s - 8 && r.rig.root.visible
+      this.rivalFinale.show(r.rig, seen ? r.blaze * lerp(0.3, 1, smooth(8, 20, d)) : 0, r.uberV, this.time, this.camera)
     }
     const aura = r.rig.aura
     aura.visible = r.wildT > 0
@@ -16075,8 +16065,8 @@ class Game {
     }
     /* p and v: sideways, up, back; carry: the share of the rider's own speed it keeps */
     const put = (pool, [x, y, z], [vx, vy, vz], carry, color, size, life, grav, alpha, kind) => {
-      /* in a signature trick the big puffs between the camera and the rider are thin, so that the trick stays in view */
-      if (r.isPlayer && r.uberT >= 0 && pool === this.dirt && size > 0.55) alpha *= z > 0.2 ? 0.3 : 0.62
+      /* in a Finisher the dust between the camera and the rider is thinner, so that it does not hide the trick */
+      if (r.isPlayer && r.uberT >= 0 && r.moves[0] === FINAL && pool === this.dirt && size > 0.55 && z > 0.2) alpha *= 0.3
       const on = r.v * carry - vz
       const lift = vy + (r.state === 'air' ? r.vy * carry * 0.6 : 0)
       pool.emit(c.x + R.x * x + N.x * y - F.x * z, c.y + R.y * x + N.y * y - F.y * z, c.z + R.z * x + N.z * y - F.z * z,
@@ -16217,8 +16207,10 @@ class Game {
       angle += c.show * 0.25
       const star = smooth(0, 1, c.star)
       const film = SHOTS[p.def.id]
-      /* the Finisher needs room: the camera stands a little further off and looks more at the rider */
-      c.wide = damp(c.wide || 0, p.uberT >= 0 && p.moves[0] === FINAL ? 1 : 0, 4, dt)
+      /* in a Finisher the camera comes closer and holds the rider in the middle */
+      const final = p.uberT >= 0 && p.moves[0] === FINAL
+      const own = FINAL_SHOT[p.def.id]
+      c.wide = damp(c.wide || 0, final ? 1 : 0, final ? 7 : 4, dt)
       this.riders.forEach((r) => {
         r.tag.visible = !r.isPlayer && this.phase !== 'countdown' && star < 0.2
         /* close by it keeps the size it has from twenty metres away */
@@ -16234,16 +16226,15 @@ class Game {
       /* how far the camera has left its place behind the rider, and how much of that is the signature trick */
       const away = 1 - (1 - star) * (1 - flair)
       const big = away > 0 ? star / away : 0
-      const push = 1 - 0.08 * Math.exp(-this.highlight.beat * 5)
-      const shot = (name) => lerp(FLAIR[name], film[name] * (name === 'dist' ? lerp(0.84 * push, 1.16, c.wide) : name === 'rise' ? 1 + c.wide * 0.1 : 1), big)
-      const swing = lerp(lerp(FLAIR.from, FLAIR.to, smooth(0, 1, c.orbit)), lerp(film.from, film.to, smooth(0, 1, p.uberV)), big)
+      const shot = (name) => lerp(FLAIR[name], lerp(film[name], own[name], c.wide), big)
+      const swing = lerp(lerp(FLAIR.from, FLAIR.to, smooth(0, 1, c.orbit)), lerp(lerp(film.from, film.to, smooth(0, 1, p.uberV)), FINAL_TURN, c.wide), big)
       if (away > 0) angle = lerp(angle, (c.side * swing) / tall, away)
       const lift = p.h - profile(p.s, p.x)
       c.x = damp(c.x, p.x * 0.86, 7, dt)
       c.look = damp(c.look, p.x, 10, dt)
       c.h = damp(c.h, p.h, p.state === 'air' ? 16 : 9, dt)
       c.dist = damp(c.dist, p.uberT >= 0 ? 8.6 : 8.4 + boost * 1.6 + clamp(lift, 0, 14) * 0.06 - c.show * 2.2, 5, dt)
-      const d = lerp(c.dist * lerp(1, 0.82, Math.sin(Math.abs(angle) / 2)) * (0.6 + tall * 0.4), shot('dist') * lerp(1, lerp(1.1, 0.95, smooth(0, 0.8, p.uberV)), big) * tall, away)
+      const d = lerp(c.dist * lerp(1, 0.82, Math.sin(Math.abs(angle) / 2)) * (0.6 + tall * 0.4), shot('dist') * lerp(1, lerp(lerp(1.1, 0.95, smooth(0, 0.8, p.uberV)), 1, c.wide), big) * tall, away)
       const cs = p.s - Math.cos(angle) * d
       const cx = lerp(c.x, p.x, away) + Math.sin(angle) * d
       const floor = Math.max(ground(cs, cx), profile(cs, cx)) + 1.7
@@ -16254,9 +16245,9 @@ class Game {
       cam.up.copy(up)
       const ahead = lerp(9, 0, smooth(0, 1.2, Math.abs(angle)))
       const look = this.track.point(p.s + ahead, lerp(c.look, c.x, 0.4), c.h + 1.5)
-      if (away > 0) look.lerp(this.track.point(p.s + LOOK_AHEAD * (1 - 0.6 * c.wide * big), p.x, p.h + shot('look') + c.wide * big * 1.1, TMP_V), away)
+      if (away > 0) look.lerp(this.track.point(p.s + lerp(LOOK_AHEAD, 0.6, c.wide * big), p.x, p.h + shot('look'), TMP_V), away)
       cam.lookAt(look)
-      fov = lerp(62 + clamp((p.v - 28) * 0.75, 0, 18) + (tall - 1) * 10 - c.show * 13, 58, away)
+      fov = lerp(62 + clamp((p.v - 28) * 0.75, 0, 18) + (tall - 1) * 10 - c.show * 13, lerp(58, FINAL_FOV, c.wide * big), away)
       if (this.shake > 0) {
         this.shake = Math.max(0, this.shake - dt * 1.7)
         const k = this.shake * this.shake * 0.55
@@ -16429,8 +16420,8 @@ const EMPTY_HUD = { time: 0, lesson: 'steer', count: 3, letters: 0, wildT: 0, fi
 /* gold and everything bought are kept in this browser; where that is not allowed they last until the page is closed */
 /* the first name of the game: it has to stay, or every player would lose what was saved under it */
 const SAVE = 'wildbeast-tricky'
-/* day, spun, respins, unlocks: what was used today; x2, x3: until when gold counts double or triple */
-const COUNTS = ['day', 'spun', 'respins', 'unlocks', 'x2', 'x3']
+/* day, spun, respins, unlocks: what was used today; x2, x3: until when gold counts double or triple; ticket: how many percent it takes off, 0 = none */
+const COUNTS = ['day', 'spun', 'respins', 'unlocks', 'x2', 'x3', 'ticket']
 const NEW_BANK = { gold: 0, owned: [], ...Object.fromEntries(WORN.map((k) => [k, ''])), ...Object.fromEntries(COUNTS.map((k) => [k, 0])) }
 /* two copies: if one is ever damaged, the other is used */
 const SPARE = SAVE + '-copy'
@@ -16478,7 +16469,7 @@ function Coin({ size = '1em' }) {
 }
 
 /* the one big button: start, unlock, wear, or how much gold is still missing */
-function BuyButton({ price, gold, verb = 'Unlock', small = false, onBuy }) {
+function BuyButton({ price, was = price, gold, verb = 'Unlock', small = false, onBuy }) {
   const short = price - gold
   return (
     <button
@@ -16486,8 +16477,32 @@ function BuyButton({ price, gold, verb = 'Unlock', small = false, onBuy }) {
       className={`cta display flex shrink-0 items-center gap-2.5 whitespace-nowrap px-8 py-3 text-2xl uppercase sm:text-3xl short:py-2.5 short:text-xl ${small ? 'short:px-5 short:max-[700px]:justify-center short:max-[700px]:py-1 short:max-[700px]:text-base' : ''} ${short > 0 ? 'cursor-not-allowed bg-[#6b3d1c] text-[#f0dcc0]' : 'bg-sun text-night hover:bg-ice'}`}
     >
       {short > 0 ? <><Lock size={22} aria-hidden="true" />Need <Coin />{short.toLocaleString('en-US')} more</> : <>{verb} <Coin />{price.toLocaleString('en-US')}</>}
+      {was > price && <s className="num text-[0.62em] opacity-70"><span className="sr-only">instead of </span>{was.toLocaleString('en-US')}</s>}
     </button>
   )
+}
+
+/* the ticket from the wheel: the player decides what it is used for; during a sale it is locked */
+function TicketButton({ bank, on, onToggle, now }) {
+  const off = ticketOf(bank)
+  if (!off) return null
+  const shut = !!saleDay(now)
+  return (
+    <button
+      type="button" aria-pressed={on} disabled={shut} onClick={onToggle}
+      className={`display num flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border-2 border-dashed px-4 py-2 text-lg uppercase short:px-3 short:py-1 short:text-sm short:max-[700px]:px-2 short:max-[700px]:py-0.5 ${shut ? 'border-[#8a7466] bg-night/80 text-[#c9b8a6]' : on ? 'border-white bg-[#d8397e] text-white' : 'border-[#ff8fbd] bg-[#4a1730]/90 text-[#ffc4dc] hover:bg-[#6b2246]'}`}
+    >
+      {shut ? <Lock size={16} className="shrink-0" aria-hidden="true" /> : <PrizeIcon id="ticket" className="h-6 short:h-5" />}
+      <span className="text-left leading-tight">{off}% Ticket{shut && <span className="block font-body text-xs font-normal normal-case short:text-[11px] short:max-[700px]:ml-1.5 short:max-[700px]:inline">After the sale</span>}</span>
+      {on && <Check size={18} strokeWidth={4} aria-hidden="true" />}
+    </button>
+  )
+}
+const SaleTag = ({ percent }) => (percent ? <span className="num rounded bg-[#e8431a] px-1.5 text-xs font-bold text-white">-{percent}%</span> : null)
+/* only during a sale */
+function SaleLine({ now }) {
+  const day = saleDay(now)
+  return day && <p className="ink num text-sm font-bold text-[#ffb08a] short:text-xs"><span className="text-sun">{day.name} Sale.</span> {day.off === OFF.date ? `Up to ${day.off[1]}` : `${day.off[0]} to ${day.off[1]}`}% off everything in the shop. Ends in {day.end - now > 2 * HOURS_24 ? `${Math.ceil((day.end - now) / HOURS_24)} days` : timeLeft(day.end - now)}</p>
 }
 
 function Key({ children }) {
@@ -16593,6 +16608,46 @@ function SoundButtons({ audio, size, right = false }) {
   )
 }
 
+const QUALITY_TEXT = ['Best picture, for strong devices.', 'A good picture that runs smoothly.', 'Runs smoothest, for older devices.']
+/* How good the picture is. The whole game is built for one level, so a new choice starts it again; gold and items are saved. */
+function GraphicsButton({ size }) {
+  const [open, setOpen] = useState(false)
+  const [want, setWant] = useState(CHOICE)
+  const box = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const away = (e) => { if (!box.current?.contains(e.target)) setOpen(false) }
+    window.addEventListener('pointerdown', away, true)
+    return () => window.removeEventListener('pointerdown', away, true)
+  }, [open])
+  return (
+    <div ref={box} className="relative">
+      <IconButton onClick={() => { setWant(CHOICE); setOpen(!open) }} label="Graphics settings" expanded={open}><Settings size={size} /></IconButton>
+      {open && (
+        <div className="pointer-events-auto absolute right-0 top-full z-20 mt-2 w-80 rounded-xl bg-night p-4 text-left text-ice short:w-76 short:p-3">
+          <p className="display text-xl uppercase text-sun short:text-lg">Graphics</p>
+          <div className="mt-2 grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Graphics">
+            {[-1, 0, 1, 2].map((v) => (
+              <button
+                key={v} type="button" role="radio" aria-checked={want === v} onClick={() => setWant(v)}
+                className={`display h-11 rounded-lg text-base uppercase short:h-10 short:text-sm ${want === v ? 'bg-sun text-night' : 'bg-dusk hover:bg-[#6b3d1c]'}`}
+              >{v < 0 ? 'Auto' : QUALITY[v]}</button>
+            ))}
+          </div>
+          <p className="mt-2.5 min-h-10 text-sm leading-snug text-[#f0dcc0] short:mt-2">
+            {want < 0 ? `Picks what suits your device: ${QUALITY[ADVISED]}.` : QUALITY_TEXT[want]}
+            {want >= 0 && want < ADVISED && ' It may run less smoothly on this device.'}
+            {want < 0 && CHOSEN === '!' && ' Your last choice was too much for this device.'}
+          </p>
+          {want !== CHOICE && (
+            <button type="button" onClick={() => { keepChoice(want < 0 ? '' : String(want)); window.location.reload() }} className="cta display mt-2 h-11 w-full bg-flare text-lg uppercase text-white hover:bg-hot short:h-10 short:text-base">Apply and Restart</button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function FinisherChip({ animal, onShow }) {
   const Item = onShow ? 'button' : 'span'
   return (
@@ -16661,9 +16716,28 @@ function useNow(every) {
 const onRim = (r, deg) => `${(Math.sin(deg * Math.PI / 180) * r).toFixed(2)} ${(-Math.cos(deg * Math.PI / 180) * r).toFixed(2)}`
 const wedge = (r, a = SLICE / 2) => `M0 0L${onRim(r, -a)}A${r} ${r} 0 0 1 ${onRim(r, a)}Z`
 /* the more gold, the bigger the pile */
+/* Real pictures of what the wheel gives: every common thing and every bundle, in the order of this list, eight to a row. */
+const SHEET = ['deck-banig', 'deck-surf', 'fit-banig', 'fit-camo', 'hat-bucket', 'hat-snap', 'rims-gold', 'rims-lava', 'rims-sea', 'rims-ube', 'set-banig', 'set-bee', 'set-bird', 'set-dragon', 'set-frost', 'set-jeep', 'set-lava', 'set-neon', 'set-pirate', 'set-surf', 'trail-fiesta', 'trail-fire', 'trail-gold']
+const SHEET_ROWS = Math.ceil(SHEET.length / 8)
+let sheetReady = false
+function loadSheet() {
+  const img = new Image()
+  img.onload = () => { sheetReady = true }
+  img.src = prizesUrl
+}
+/* drawn around 0, 0; until the sheet has arrived there is a gift or a crown instead */
+function Photo({ of: id, size }) {
+  const k = SHEET.indexOf(id)
+  return (
+    <svg x={-size / 2} y={-size / 2} width={size} height={size} viewBox={`${(k % 8) * 160} ${Math.floor(k / 8) * 160} 160 160`}>
+      <image href={prizesUrl} width="1280" height={SHEET_ROWS * 160} />
+    </svg>
+  )
+}
 const PILES = { g100: [[0, 0]], g200: [[-5, 2], [5, -2]], g500: [[-7, 5], [7, 5], [0, -5]], g1000: [[-10, 7], [10, 7], [0, 7], [-5.5, -3], [5.5, -3], [0, -12]] }
 /* the picture of a prize, drawn around 0, 0 in a space of about 36 by 30 */
-function PrizeArt({ id }) {
+function PrizeArt({ id, photo }) {
+  if (photo && sheetReady && SHEET.includes(photo)) return <Photo of={photo} size={34} />
   if (PILES[id]) return PILES[id].map(([x, y]) => (
     <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}>
       <circle cy="1.3" r="8.6" fill="#7a3f08" /><circle r="8.6" fill="#d98a10" /><circle r="7" fill="#ffd040" />
@@ -16677,12 +16751,24 @@ function PrizeArt({ id }) {
       <path d="M0 -7C-3 -14 -11 -14 -10 -9.5C-9.5 -7 -4 -7 0 -7ZM0 -7C3 -14 11 -14 10 -9.5C9.5 -7 4 -7 0 -7Z" fill="#e8431a" stroke="#a8280c" strokeWidth=".8" />
     </g>
   )
+  if (id === 'ticket') return (
+    <g transform="rotate(-12)">
+      <path d="M-15 -8.5H15V-3.2A3.2 3.2 0 0 0 15 3.2V8.5H-15V3.2A3.2 3.2 0 0 0 -15 -3.2Z" fill="#fff5e4" stroke="#8a1648" strokeWidth="1" strokeLinejoin="round" />
+      <path d="M7.5 -6.5V6.5" stroke="#d8397e" strokeWidth="1.2" strokeDasharray="2 1.8" /><circle cx="-7.6" cy="-2.6" r="2.3" fill="none" stroke="#d8397e" strokeWidth="1.8" /><circle cx="-.6" cy="2.8" r="2.3" fill="none" stroke="#d8397e" strokeWidth="1.8" /><path d="M-.8 -4.6L-7.4 4.8" stroke="#d8397e" strokeWidth="1.8" strokeLinecap="round" />
+    </g>
+  )
+  if (id === 'set') return (
+    <g>
+      <path d="M-13 9L-15 -7L-7 -1L0 -12L7 -1L15 -7L13 9Z" fill="#ffc928" stroke="#8a4a08" strokeWidth="1.2" strokeLinejoin="round" /><rect x="-13" y="8" width="26" height="4.4" rx="1.2" fill="#ffe28a" stroke="#8a4a08" strokeWidth="1" />
+      <circle cx="-15" cy="-8" r="2.2" fill="#fff0b0" /><circle cy="-13" r="2.4" fill="#fff0b0" /><circle cx="15" cy="-8" r="2.2" fill="#fff0b0" /><path d="M0 -3L3.4 2.4L0 7L-3.4 2.4Z" fill="#e8431a" stroke="#a8280c" strokeWidth=".7" />
+    </g>
+  )
   return <text y="8.5" textAnchor="middle" fontSize="25" fill="#ffffff" className="display">{id.slice(1)}x</text>
 }
-const PrizeIcon = ({ id, className }) => <svg viewBox="-20 -17 40 34" className={className} aria-hidden="true"><PrizeArt id={id} /></svg>
+const PrizeIcon = ({ id, photo, className }) => <svg viewBox="-20 -17 40 34" className={className} aria-hidden="true"><PrizeArt id={id} photo={photo} /></svg>
 
-/* plain = only the colors, for the small picture on the menu button; won = the slice that stays bright */
-function WheelFace({ plain = false, won = -1 }) {
+/* plain = only the colors, for the small picture on the menu button; won = the slice that stays bright; shut = prizes that cannot be won now */
+function WheelFace({ plain = false, won = -1, shut = [], photos = {} }) {
   if (plain) return SLICES.map((id, i) => <path key={i} d={wedge(92)} transform={`rotate(${i * SLICE})`} fill={WHEEL.find((q) => q.id === id).color} stroke="#ffe2a0" strokeWidth="2" />)
   return (
     <>
@@ -16695,9 +16781,9 @@ function WheelFace({ plain = false, won = -1 }) {
         return (
           <g key={i} transform={`rotate(${i * SLICE})`}>
             <path d={wedge(88)} fill={w.color} /><path d={wedge(88)} fill="url(#dish)" />
-            <text y={w.boost ? -54 : -63} textAnchor="middle" fontSize={w.boost ? 27 : 17} fill={w.ink} className="display">{w.big}</text>
-            {w.boost ? <text y="-42" textAnchor="middle" fontSize="10" fill={w.ink} className="display">24 H</text> : <g transform="translate(0 -46) scale(.72)"><PrizeArt id={id} /></g>}
-            <path d={wedge(88)} fill="#1a0c04" className="shade" style={{ opacity: won >= 0 && won !== i ? 0.62 : 0 }} />
+            <text y={w.boost ? -54 : -63} textAnchor="middle" fontSize={w.boost ? 25 : w.id === 'set' || w.id === 'ticket' ? 13.5 : 16} fill={w.ink} className="display">{w.big}</text>
+            {w.boost ? <text y="-42" textAnchor="middle" fontSize="10" fill={w.ink} className="display">24 H</text> : <g transform={photos[id] && sheetReady ? 'translate(0 -46.5) scale(.8)' : 'translate(0 -46) scale(.72)'}><PrizeArt id={id} photo={photos[id]} /></g>}
+            <path d={wedge(88)} fill="#1a0c04" className="shade" style={{ opacity: (won >= 0 && won !== i) || (won < 0 && shut.includes(id)) ? 0.62 : 0 }} />
           </g>
         )
       })}
@@ -16761,9 +16847,18 @@ function DailySpin({ bank, ad, turn, onSpin, onStop, onClose }) {
   const more = ad.state === 'ready' && used.respins < RESPINS
   const key = 'cta display flex min-h-13 items-center justify-center gap-2 whitespace-nowrap px-6 py-2.5 text-2xl uppercase leading-tight disabled:opacity-60 short:min-h-10 short:px-4 short:py-1.5 short:text-base'
   const won = turn?.done ? turn : null
+  /* while it turns the screen still shows what was on it: the prize must not be given away early */
+  const week = busy ? turn.week : weekly(bank, now)
+  const shut = busy ? turn.shut : shutOut(bank, now)
   const free = !used.spun && !busy
-  const prize = won && (won.item
-    ? { art: 'item', name: won.item.name, color: '#1592c4', text: `New ${THINGS[won.item.kind]}. Find it in the Gold Shop.` }
+  /* the common things of this week take turns on the wheel; while it turns it stays the one that would be won */
+  const items = week.items
+  const photos = { item: turn ? turn.show?.id : items.length ? items[Math.floor(now / 2000) % items.length].id : undefined, set: (won?.set || week.set)?.id }
+  const prize = won && (won.set
+    ? { art: 'set', photo: won.set.id, name: `${won.set.name} Bundle`, color: won.prize.color, text: 'All 5 items are yours and already on your rider.' }
+    : won.ticket ? { art: 'ticket', name: `${won.ticket}% Off Ticket`, color: won.prize.color, text: saleDay(now) ? 'For one purchase, once the sale is over.' : 'For any one purchase in the Gold Shop.' }
+    : won.item
+    ? { art: 'item', photo: won.item.id, name: won.item.name, color: '#1592c4', text: `New ${THINGS[won.item.kind]}. Find it in the Gold Shop.` }
     : { art: won.gold === 500 ? 'g500' : won.prize.id, name: won.gold ? `+${won.gold.toLocaleString('en-US')} Gold` : `${won.prize.name}, 24 Hours`, color: won.prize.color, text: won.prize.boost ? `Every finished race pays ${won.prize.boost === 2 ? 'double' : 'triple'}.` : won.prize.id === 'item' ? 'You own every common item, so you get gold.' : 'Added to your gold.' })
   return (
     <div className="bare absolute inset-0 z-10 flex overflow-y-auto bg-night/85 p-4 short:p-2" role="dialog" aria-modal="true" aria-label="Daily Spin">
@@ -16775,7 +16870,7 @@ function DailySpin({ bank, ad, turn, onSpin, onStop, onClose }) {
             <circle r="105" fill="url(#brass)" /><circle r="102.5" fill="#3a1c0c" /><circle r="92" fill="url(#brass)" /><circle r="89.5" fill="#1a0c04" />
             {many(LAMPS, (i) => <g key={i} transform={`rotate(${((i + 0.5) / LAMPS) * 360}) translate(0 -97.2)`}><circle r="2.9" fill="#8a4a10" /><circle r="2.4" fill="#fff2b8" className={i % 2 ? 'lamp' : 'lamp other'} /></g>)}
           </svg>
-          <svg ref={disc} viewBox="-106 -106 212 212" className="absolute inset-0 size-full will-change-transform" style={{ transform: `rotate(${angle.current}deg)` }}><WheelFace won={won ? won.slice : -1} /></svg>
+          <svg ref={disc} viewBox="-106 -106 212 212" className="absolute inset-0 size-full will-change-transform" style={{ transform: `rotate(${angle.current}deg)` }}><WheelFace won={won ? won.slice : -1} shut={shut} photos={photos} /></svg>
           <svg viewBox="-106 -106 212 212" className="absolute inset-0 size-full">
             <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffffff" stopOpacity=".26" /><stop offset="1" stopColor="#ffffff" stopOpacity="0" /></linearGradient>
             <path d="M-84 -14A85 85 0 0 1 84 -14Q0 -46 -84 -14Z" fill="url(#gloss)" />
@@ -16796,20 +16891,38 @@ function DailySpin({ bank, ad, turn, onSpin, onStop, onClose }) {
             {prize ? (
               <div className="prize pop relative flex flex-col items-center justify-center overflow-hidden rounded-xl px-3 py-2 text-center" style={{ '--tone': prize.color }}>
                 <span className="display relative text-base uppercase tracking-wider text-[#f0dcc0] short:text-xs">You won</span>
-                <span className="relative my-2 grid h-16 w-20 place-items-center rounded-xl border-2 border-[#ffe2a0] short:my-1 short:h-10 short:w-13 short:rounded-lg" style={{ background: prize.color }}><PrizeIcon id={prize.art} className="h-12 short:h-8" /></span>
+                <span className={`relative my-2 grid place-items-center rounded-xl border-2 border-[#ffe2a0] short:my-1 short:rounded-lg ${prize.photo ? 'h-28 w-32 short:h-20 short:w-24' : 'h-16 w-20 short:h-10 short:w-13'}`} style={{ background: prize.color }}><PrizeIcon id={prize.art} photo={prize.photo} className={prize.photo ? 'h-26 short:h-18' : 'h-12 short:h-8'} /></span>
                 <span className="display num relative text-3xl uppercase short:text-xl">{prize.name}</span>
                 <span className="relative mt-1 text-sm text-[#f0dcc0] short:mt-0 short:text-xs">{prize.text}</span>
               </div>
             ) : (
-              <ul className="grid grid-cols-12 gap-2 short:gap-1.5" aria-label="Prizes">
-                {WHEEL.map((w) => (
-                  <li key={w.id} className={`flex flex-col items-center justify-center rounded-lg bg-black/25 px-1 py-2 text-center short:py-1 ${w.gold ? 'col-span-3' : 'col-span-4'}`}>
-                    <span className="grid h-10 w-13 place-items-center rounded-md short:h-6 short:w-9" style={{ background: w.color }}><PrizeIcon id={w.id} className="h-8 short:h-5" /></span>
-                    <span className="display num mt-1.5 whitespace-nowrap text-base short:mt-0.5 short:text-xs">{w.gold ? w.big : w.name}</span>
-                    {!w.gold && <span className="text-xs leading-tight text-[#e0c8a4] short:hidden">{w.note || 'for your rider'}</span>}
-                  </li>
-                ))}
-              </ul>
+              <div className="flex flex-col gap-2.5 short:gap-1.5">
+                <ul className="grid grid-cols-20 gap-1.5 short:gap-1" aria-label="Prizes">
+                  {WHEEL.map((w) => {
+                    const held = shut.includes(w.id)
+                    return (
+                      <li key={w.id} className={`flex flex-col items-center justify-center rounded-lg bg-black/25 px-0.5 py-1.5 text-center short:py-1 ${w.gold ? 'col-span-5' : 'col-span-4'} ${held ? 'opacity-50' : ''}`}>
+                        <span className="grid h-8 w-11 place-items-center rounded-md short:h-5 short:w-8" style={{ background: w.color }}><PrizeIcon id={w.id} photo={photos[w.id]} className="h-7 short:h-4.5" /></span>
+                        <span className="display num mt-1 whitespace-nowrap text-base leading-tight short:mt-0.5 short:text-xs">{w.gold ? w.big : w.id === 'item' ? 'Item' : w.name}</span>
+                        {!w.gold && <span className="whitespace-nowrap text-[11px] leading-tight text-[#e0c8a4] short:text-[10px] short:max-[700px]:hidden">{held ? 'you have it' : w.note || 'common'}</span>}
+                      </li>
+                    )
+                  })}
+                </ul>
+                {/* what the bundle and the common item can be this week */}
+                <div className="rounded-lg bg-black/25 px-2.5 py-2 short:px-2 short:py-1">
+                  <p className="flex items-baseline justify-between gap-2"><span className="display text-base uppercase text-sun short:text-xs">This week</span><span className="num text-xs text-[#e0c8a4] short:text-[10px]">New in {untilMonday(now) > HOURS_24 ? `${Math.ceil(untilMonday(now) / HOURS_24)} days` : timeLeft(untilMonday(now))}</span></p>
+                  <ul className="mt-1 grid grid-cols-5 gap-1.5 short:mt-0.5 short:gap-1" aria-label="This week">
+                    {[...(week.set ? [week.set] : []), ...items].map((g) => (
+                      <li key={g.id} className="flex min-w-0 flex-col items-center text-center">
+                        <span className="grid h-13 w-full place-items-center rounded-md short:h-9" style={{ background: g.items ? '#6a35c9' : '#1592c4' }}><PrizeIcon id={g.items ? 'set' : 'item'} photo={g.id} className="h-12 short:h-9" /></span>
+                        <span className="mt-1 text-[11px] leading-tight short:mt-0.5 short:text-[9.5px] short:min-[700px]:whitespace-nowrap">{g.name}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {!items.length && <p className="text-xs text-[#e0c8a4]">You own every common item, so the item pays 500 gold.</p>}
+                </div>
+              </div>
             )}
           </div>
           {boost > 1 && !busy && <p className="num mb-3 flex items-center gap-2 text-sm font-bold text-[#a8e06a] short:mb-1.5 short:text-xs"><Zap size={16} className="shrink-0" aria-hidden="true" />{boost}x gold is active. {timeLeft(boostLeft(bank, now))} left</p>}
@@ -16850,6 +16963,9 @@ const CARD = 'rounded-lg border-[3px] bg-dusk/90 text-left transition-transform 
 
 function SelectScreen({ selected, onSelect, onShow, onStart, audio, bank, onBuy, shop, onShop, onUse, onWheel, ad, onAdItem }) {
   const a = ANIMALS[selected]
+  const now = useNow(20000)
+  const [ticket, setTicket] = useState(false)
+  const withTicket = ticket && ticketNow(bank, now) > 0
   const [help, setHelp] = useState(false)
   return (
     <div className="pointer-events-none absolute inset-0 flex flex-col justify-between">
@@ -16862,14 +16978,15 @@ function SelectScreen({ selected, onSelect, onShow, onStart, audio, bank, onBuy,
         </div>
         <div className="flex flex-col items-end gap-3">
           <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-3 lg:flex-nowrap short:flex-nowrap">
-            <button type="button" onClick={() => onShop(shop ? null : 'animals')} className="cta display pointer-events-auto flex items-center gap-2 whitespace-nowrap bg-sun px-5 py-2 text-lg uppercase text-night hover:bg-ice sm:px-7 sm:text-2xl short:text-lg">
-              {shop ? <><ArrowLeft size={20} strokeWidth={3} aria-hidden="true" />Back</> : <><Store size={20} className="max-sm:hidden" aria-hidden="true" /><span><span className="max-sm:hidden">Gold </span>Shop</span></>}
+            <button type="button" onClick={() => onShop(shop ? null : 'animals')} className="cta display pointer-events-auto flex items-center gap-2 whitespace-nowrap bg-sun px-5 py-2 text-lg uppercase text-night hover:bg-ice sm:px-7 sm:text-2xl short:text-lg short:max-[720px]:px-4">
+              {shop ? <><ArrowLeft size={20} strokeWidth={3} aria-hidden="true" />Back</> : <><Store size={20} className="max-[720px]:hidden" aria-hidden="true" /><span><span className="max-[720px]:hidden">Gold </span>Shop</span>{saleDay(now) && <span className="rounded bg-[#e8431a] px-1.5 text-[0.8em] text-white">Sale</span>}</>}
               <span className="num flex items-center gap-1.5 rounded bg-night px-2 py-0.5 text-sun"><Coin />{bank.gold.toLocaleString('en-US')}<span className="sr-only"> gold</span></span>
             </button>
             <span className="hidden gap-3 sm:flex">
               <IconButton onClick={() => setHelp((h) => !h)} label={help ? 'Hide the controls' : 'Show the controls'}><HelpCircle size={22} /></IconButton>
             </span>
             <SoundButtons audio={audio} size={22} right />
+            <GraphicsButton size={22} />
           </div>
           {onWheel && !shop && <SpinButton bank={bank} onOpen={onWheel} />}
           {help && <div className="slab hidden px-7 py-4 sm:block short:px-6 short:py-1.5"><ControlsGuide /></div>}
@@ -16878,11 +16995,16 @@ function SelectScreen({ selected, onSelect, onShow, onStart, audio, bank, onBuy,
 
       <div className="pointer-events-auto bg-linear-to-t from-night via-night/85 to-transparent px-3 pb-4 pt-12 sm:px-6 sm:pb-6 short:px-4 short:pb-3 short:pt-6">
         <div className="safe-b mx-auto flex max-w-6xl flex-col gap-3 short:gap-2">
-          {shop ? <Shop {...{ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad, onAdItem }} /> : (
+          {shop ? <Shop {...{ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad, onAdItem, withTicket, setTicket }} /> : (
             <>
               <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 short:flex-nowrap">
                 <AnimalInfo a={a} onShow={onShow} />
-                {locked(a, bank) ? <BuyButton price={a.price} gold={bank.gold} onBuy={() => onBuy(a.id)} /> : (
+                {locked(a, bank) ? (
+                  <div className="flex shrink-0 flex-wrap items-stretch justify-end gap-2">
+                    <TicketButton now={now} bank={bank} on={withTicket} onToggle={() => setTicket(!withTicket)} />
+                    <BuyButton price={costOf(a, bank, withTicket, now)} was={a.price} gold={bank.gold} onBuy={() => { onBuy(a.id, withTicket, costOf(a, bank, withTicket, now)); setTicket(false) }} />
+                  </div>
+                ) : (
                   <button type="button" onClick={onStart} className="cta display flex items-center gap-3 shrink-0 bg-flare px-9 py-3 text-3xl uppercase text-white hover:bg-hot short:px-6 short:py-2.5 short:text-xl">
                     <Flag size={24} /> Start Race
                   </button>
@@ -16900,7 +17022,7 @@ function SelectScreen({ selected, onSelect, onShow, onStart, audio, bank, onBuy,
                     >
                       <span className="display block text-lg uppercase xl:text-2xl short:text-sm min-[760px]:short:text-base" style={{ color: on ? n.color : shut ? '#d8bd96' : '#fff5e4' }}>{n.name}</span>
                       <span className="num flex h-5 items-center gap-0.5 text-xs font-bold lg:gap-1 lg:text-sm short:h-4">
-                        {shut ? <><Lock size={13} className="hidden shrink-0 lg:block" aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{n.price.toLocaleString('en-US')}</> : <span className="h-1.5 w-full -skew-x-12" style={{ background: n.color }} />}
+                        {shut ? <><Lock size={13} className="hidden shrink-0 lg:block" aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{costOf(n, bank, false, now).toLocaleString('en-US')}</> : <span className="h-1.5 w-full -skew-x-12" style={{ background: n.color }} />}
                       </span>
                     </button>
                   )
@@ -16918,19 +17040,21 @@ function SelectScreen({ selected, onSelect, onShow, onStart, audio, bank, onBuy,
 const COUNTERS = [['animals', 'Animals'], ['bundle', 'Bundles'], ['rare', 'Monthly Rare'], ['board', 'Boards'], ['hat', 'Headwear'], ['fit', 'Outfits'], ['wheels', 'Tires'], ['trail', 'Trails']]
 /* a rare thing is sold on its own counter for one month; afterwards only its owners still see it, among its kind */
 const goodsAt = (kind, owned) => (kind === 'animals' ? ANIMALS.filter((a) => a.price) : kind === 'bundle' ? BUNDLES : kind === 'rare' ? GOODS.filter((g) => g.month !== undefined && onSale(g)) : GOODS.filter((g) => g.kind === kind && (g.month === undefined || owned.includes(g.id))).sort((a, b) => a.price - b.price))
-function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad, onAdItem }) {
+function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad, onAdItem, withTicket, setTicket }) {
+  const now = useNow(20000)
   const kind = shop.kind
   const goods = goodsAt(kind, bank.owned)
   const item = goods.find((g) => g.id === (kind === 'animals' ? ANIMALS[selected].id : shop.id)) || goods[0]
   const has = (g) => (g.items ? !missing(g, bank.owned).length : bank.owned.includes(g.id))
   const wears = (g) => (g.items ? g.items.every((q) => bank[q.kind] === q.id) : bank[g.kind] === g.id)
-  const cost = (g) => (g.items ? bundlePrice(g, bank.owned) : g.price)
+  const cost = (g) => costOf(g, bank, false, now)
+  const toPay = costOf(item, bank, withTicket, now)
+  const usual = usualCost(item, bank.owned)
   const mine = has(item)
   const worn = wears(item)
   const left = item.items ? missing(item, bank.owned) : []
   const rank = RANKS[item.rank]
   /* common things can also be had for an ad, one a day */
-  const now = useNow(20000)
   const byAd = ad.state === 'ready' && item.rank === 'common' && !mine
   const adLeft = byAd && usedToday(bank, now).unlocks < AD_ITEMS
   const big = 'cta display flex shrink-0 items-center gap-2.5 px-8 py-3 text-2xl uppercase sm:text-3xl short:py-2.5 short:text-xl'
@@ -16945,6 +17069,7 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad
   }, [item.id, kind])
   return (
     <>
+      <SaleLine now={now} />
       <div ref={tabs} className="bare relative flex gap-1.5 overflow-x-auto sm:gap-2" role="tablist" aria-label="Gold Shop">
         {COUNTERS.map(([id, name]) => (
           <button
@@ -16965,14 +17090,15 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad
             )}
             <p className="display ink rise text-3xl uppercase sm:text-4xl short:text-2xl" style={{ color: item.color }}>{item.name}</p>
             <p className="ink mt-1 text-sm sm:text-base short:mt-0 short:text-sm">{item.text}</p>
-            {left.length > 0 && <p className="ink num mt-0.5 text-sm font-bold text-sun short:text-xs">{left.length === item.items.length ? 'All 5 items.' : `${left.length} of ${item.items.length} items left.`}{left.length > 1 && ` Save ${(worth(left) - cost(item)).toLocaleString('en-US')} gold.`}</p>}
+            {left.length > 0 && <p className="ink num mt-0.5 text-sm font-bold text-sun short:text-xs">{left.length === item.items.length ? 'All 5 items.' : `${left.length} of ${item.items.length} items left.`}{left.length > 1 && ` Save ${(worth(left) - toPay).toLocaleString('en-US')} gold.`}</p>}
             {byAd && !adLeft && <p className="ink num mt-0.5 text-sm text-[#f0dcc0] short:text-xs">Next ad unlock in {timeLeft(untilTomorrow(now))}</p>}
           </div>
         )}
         {!mine ? (
           <div className="flex shrink-0 flex-wrap items-stretch gap-2 min-[700px]:flex-nowrap short:max-[700px]:flex-col short:max-[700px]:gap-1">
             {adLeft && <button type="button" onClick={() => onAdItem(item.id)} className={`${big} bg-sun text-night hover:bg-ice short:px-5 short:max-[700px]:justify-center short:max-[700px]:py-1 short:max-[700px]:text-base`}><Video size={22} aria-hidden="true" />Watch Ad</button>}
-            <BuyButton price={cost(item)} gold={bank.gold} verb="Buy" small={adLeft} onBuy={() => onBuy(item.id)} />
+            <TicketButton now={now} bank={bank} on={withTicket} onToggle={() => setTicket(!withTicket)} />
+            <BuyButton price={toPay} was={usual} gold={bank.gold} verb="Buy" small={adLeft || ticketOf(bank) > 0} onBuy={() => { onBuy(item.id, withTicket, toPay); setTicket(false) }} />
           </div>
         )
           : kind === 'animals' ? <button type="button" onClick={() => onShop(null)} className={`${big} bg-flare text-white hover:bg-hot`}><Flag size={24} />Select {item.name}</button>
@@ -16991,7 +17117,7 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad
               <span className="display block text-lg uppercase lg:text-xl short:text-base" style={{ color: on ? tone || g.color : '#fff5e4' }}>{g.name}</span>
               <span className="num mb-0.5 flex h-5 items-center gap-1.5 text-sm font-bold short:text-xs">
                 {have ? <><Check size={15} strokeWidth={3.5} className="text-volt" aria-hidden="true" />{wears(g) ? 'Equipped' : 'Owned'}</> : <><Lock size={13} className={`shrink-0 short:hidden ${cost(g) > 9999 ? 'max-lg:hidden' : ''}`} aria-hidden="true" /><span className="sr-only">Locked, </span><Coin />{cost(g).toLocaleString('en-US')}</>}
-                {tone && <span className="ml-auto text-xs" style={{ color: tone }}>{RANKS[g.rank].name}</span>}
+                {!have && cost(g) < usualCost(g, bank.owned) ? <span className="ml-auto"><SaleTag percent={Math.round(100 - (100 * cost(g)) / usualCost(g, bank.owned))} /></span> : tone && <span className="ml-auto text-xs" style={{ color: tone }}>{RANKS[g.rank].name}</span>}
               </span>
             </button>
           )
@@ -17050,7 +17176,7 @@ function WildMeter({ letters, wildT, used, doing, animal }) {
   )
 }
 
-const POP_STYLE = { shove: 'text-flare', wild: 'text-sun', bad: 'text-[#ff5d5d]', ring: 'text-volt', gift: 'text-volt' }
+const POP_STYLE = { rival: 'text-flare', shove: 'text-flare', wild: 'text-sun', bad: 'text-[#ff5d5d]', ring: 'text-volt', gift: 'text-volt' }
 
 const WEATHER_ICON = { sunny: Sun, drizzle: CloudDrizzle, storm: CloudLightning }
 function WeatherSign({ id }) {
@@ -17091,7 +17217,7 @@ function RaceLine({ hud, touch }) {
             out = last - y < 0.055 ? out + 1 : 0
             last = y
             return (
-              <span key={r.id} className="display absolute left-1/2 ml-[5px] grid h-6 w-8 translate-y-1/2 place-items-center pl-2.5 text-base short:h-5 short:w-7 short:text-sm leading-none text-night transition-[bottom] duration-100 ease-linear" style={{ bottom: `${y * 100}%`, marginLeft: 5 + out * 22, background: r.color, clipPath: ARROW.left }}>{r.n}</span>
+              <span key={r.id} className="display absolute left-1/2 ml-[5px] grid h-6 w-8 translate-y-1/2 place-items-center pl-2.5 text-base short:h-5 short:w-7 short:text-sm leading-none text-night transition-[bottom] duration-100 ease-linear" style={{ bottom: `${y * 100}%`, marginLeft: 5 + out * 22, background: r.hot ? 'linear-gradient(90deg, #ff5a14, #ffe11a)' : r.color, clipPath: ARROW.left }}>{r.n}</span>
             )
           })}
           <span className="display absolute right-1/2 mr-[5px] grid h-7 w-9 translate-y-1/2 place-items-center pr-2.5 text-lg leading-none text-night transition-[bottom] duration-100 ease-linear" style={{ bottom: `${me.p * 100}%`, background: '#ffd21a', clipPath: ARROW.right }}>{me.n}</span>
@@ -17406,7 +17532,7 @@ const MEDALS = ['linear-gradient(160deg,#fffbd0,#ffd021 45%,#c27a06)', 'linear-g
 
 function Podium({ results, pay, bank, ad, onAgain, onMenu, onShop, onDouble }) {
   const offer = ad.state === 'ready' && pay && !pay.doubled && earned(pay) > 0
-  const next = ANIMALS.find((a) => locked(a, bank) && a.price <= bank.gold)
+  const next = ANIMALS.find((a) => locked(a, bank) && costOf(a, bank, false) <= bank.gold)
   const me = results.find((r) => r.me)
   const head = ['First Place', 'Second Place', 'Third Place', 'Fourth Place'][me.place - 1]
   return (
@@ -17564,7 +17690,7 @@ export default function App() {
   const open = !locked(ANIMALS[selected], bank)
 
   /* ---- ads and the daily wheel ---- */
-  useEffect(() => { if (ready) loadAds() }, [ready])
+  useEffect(() => { if (ready) { loadAds(); loadSheet() } }, [ready])
   useEffect(() => { sound.setMuted(ad.mute) }, [ad.mute])
   useEffect(() => { tellPlaying((phase === 'countdown' || phase === 'race') && !paused) }, [phase, paused])
 
@@ -17621,10 +17747,14 @@ export default function App() {
       turning.current = false
       return
     }
-    const prize = drawPrize()
     const t = Date.now()
-    const goods = GOODS.filter((g) => g.rank === 'common' && !purse.current.owned.includes(g.id))
-    const item = prize.id === 'item' ? goods[Math.floor(Math.random() * goods.length)] : null
+    const prize = drawPrize(purse.current, Math.random(), t)
+    const week = weekly(purse.current, t)
+    const goods = week.items
+    const set = prize.id === 'set' ? week.set : null
+    const ticket = prize.id === 'ticket' ? TICKET.from + Math.floor(Math.random() * (TICKET.to - TICKET.from + 1)) : 0
+    const show = goods[Math.floor(Math.random() * goods.length)]
+    const item = (prize.id === 'item' && show) || null
     const gold = prize.gold || (prize.id === 'item' && !item ? 500 : 0)
     const places = SLICES.flatMap((id, i) => (id === prize.id ? i : []))
     sound.click()
@@ -17636,9 +17766,11 @@ export default function App() {
         ...b, ...u, ...(free ? { spun: 1 } : { respins: u.respins + 1 }), gold: b.gold + gold,
         ...(item && !b.owned.includes(item.id) ? { owned: [...b.owned, item.id], ...(b[item.kind] ? {} : { [item.kind]: item.id }) } : {}),
         ...(prize.boost ? { [x]: Math.max(b[x], t) + HOURS_24 } : {}),
+        ...(ticket ? { ticket } : {}),
+        ...(set ? { owned: [...b.owned, ...missing(set, b.owned).map((g) => g.id)], ...bundleLook(set) } : {}),
       }
     })
-    setTurn({ prize, item, gold, free, slice: places[Math.floor(Math.random() * places.length)], off: (Math.random() - 0.5) * SLICE * 0.7, done: false })
+    setTurn({ prize, item, show, gold, set, ticket, shut: shutOut(purse.current, t), week, free, slice: places[Math.floor(Math.random() * places.length)], off: (Math.random() - 0.5) * SLICE * 0.7, done: false })
   }, [watch])
   const stopped = useCallback(() => {
     turning.current = false
@@ -17687,28 +17819,24 @@ export default function App() {
     setBank((b) => ({ ...b, gold: b.gold + earned(pay) }))
   }, [pay, watch])
 
-  const buy = useCallback((id) => {
+  /* seen: the price on the button; if a sale has just ended, nothing is bought at a price the player did not see */
+  const buy = useCallback((id, useTicket = false, seen = Infinity) => {
     sound.init()
-    const set = BUNDLES.find((g) => g.id === id)
-    if (set) {
-      if (!missing(set, bank.owned).length) return
-      if (bank.gold < bundlePrice(set, bank.owned)) return sound.deny()
-      sound.buy()
-      holdOn()
-      return setBank((b) => {
-        const cost = bundlePrice(set, b.owned)
-        return !cost || b.gold < cost ? b : { ...b, gold: b.gold - cost, owned: [...b.owned, ...missing(set, b.owned).map((g) => g.id)], ...bundleLook(set) }
-      })
-    }
-    const price = priceOf(id)
-    const good = GOODS.find((g) => g.id === id)
-    if (bank.owned.includes(id) || (good && !onSale(good))) return
-    if (bank.gold < price) return sound.deny()
+    const good = BUNDLES.find((g) => g.id === id) || GOODS.find((g) => g.id === id)
+    const g = good || ANIMALS.find((a) => a.id === id)
+    const t = Date.now()
+    const has = (b) => (g.items ? !missing(g, b.owned).length : b.owned.includes(id))
+    if (!g || has(bank) || (good && !g.items && !onSale(good))) return
+    const price = costOf(g, bank, useTicket, t)
+    if (bank.gold < price || price > seen) return sound.deny()
     sound.buy()
     holdOn()
     /* what can be worn is put on at once */
-    const kind = good?.kind
-    setBank((b) => (b.owned.includes(id) || b.gold < price ? b : { ...b, gold: b.gold - price, owned: [...b.owned, id], ...(WORN.includes(kind) ? { [kind]: id } : {}) }))
+    setBank((b) => {
+      const cost = costOf(g, b, useTicket, t)
+      if (has(b) || b.gold < cost) return b
+      return { ...b, gold: b.gold - cost, ...(useTicket && ticketNow(b, t) ? { ticket: 0 } : {}), ...(g.items ? { owned: [...b.owned, ...missing(g, b.owned).map((q) => q.id)], ...bundleLook(g) } : { owned: [...b.owned, id], ...(WORN.includes(g.kind) ? { [g.kind]: id } : {}) }) }
+    })
   }, [bank])
 
   const wear = useCallback((kind, id) => {
