@@ -4478,7 +4478,14 @@ function deckArt(id, keep) {
   return art
 }
 
-const mix = (s, hex, t) => s.col.lerp(TMP_C.set(hex), clamp(t, 0, 1))
+/* every point of a coat is painted several times with the same few colours, so they are read only once */
+const INKS = new Map()
+const ink = (hex) => {
+  if (typeof hex !== 'string') return hex
+  if (!INKS.has(hex)) INKS.set(hex, new THREE.Color(hex))
+  return INKS.get(hex)
+}
+const mix = (s, hex, t) => s.col.lerp(ink(hex), clamp(t, 0, 1))
 const fuzz = (x, y, z, k = 14) => noise3(x * k + 40, y * k + 40, z * k + 40) - 0.5
 
 const FABRIC = [0.62, 0, 1, 0]
@@ -6029,15 +6036,17 @@ function moonlight() {
       const seas = [[-0.35, -0.35, 0.34], [0.05, -0.42, 0.24], [0.36, -0.22, 0.26], [-0.55, 0.08, 0.3], [0.42, 0.1, 0.2], [-0.2, 0.18, 0.24], [0.62, -0.02, 0.13]]
       const wave = (x, y) => Math.sin(x * 7 + Math.sin(y * 9) * 1.3) * Math.sin(y * 8 + Math.sin(x * 11) * 1.1)
       const img = c.getImageData(0, 0, w, w)
+      let near = pits
       for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) {
         const [x, y] = [(i - w / 2) / R, (j - w / 2) / R]
+        if (!i) near = pits.filter(([, py, pr]) => Math.abs(y - py) <= pr * 1.4)
         const d = Math.hypot(x, y)
         if (d > 1.01) continue
         const fine = wave(x * 2.3 + 1, y * 2.3) * 0.5 + wave(x * 5.1, y * 5.1 + 2) * 0.3 + wave(x * 11, y * 11) * 0.2
         let sea = 0
         for (const [sx, sy, sr] of seas) sea = Math.max(sea, smooth(sr * 1.12, sr * 0.72, Math.hypot(x - sx, y - sy) + fine * 0.07))
         let v = 0.93 + fine * 0.05 - sea * 0.3
-        for (const [px, py, pr, deep] of pits) {
+        for (const [px, py, pr, deep] of near) {
           const [ex, ey] = [x - px, y - py]
           if (Math.abs(ex) > pr * 1.4 || Math.abs(ey) > pr * 1.4) continue
           const q = Math.hypot(ex, ey) / pr
@@ -6315,8 +6324,8 @@ const SCULPTURES = {
         const turnBy = lerp(-1.66, 0.22, Math.pow(q, 1.5))
         const [dx, dy] = [Math.cos(turnBy), Math.sin(turnBy)]
         const L = len(q)
-        out.push(gridPart(4, pick(9, 7, 5), (u, v) => {
-          const across = (u - 0.5) * 2 * wide * Math.pow(Math.sin(Math.min(1, v * 1.15 + 0.12) * Math.PI * 0.86), 0.55) * (1 - 0.35 * v)
+        out.push(gridPart(4, pick(14, 10, 7), (u, v) => {
+          const across = (u - 0.5) * 2 * wide * Math.pow(Math.sin(Math.min(1, v * 1.15 + 0.12) * Math.PI * 0.86), 0.55) * (1 - 0.35 * v) * Math.sqrt(1.0004 - Math.pow(v, 7))
           const along = v * L
           return { at: [k * (x + dx * along - dy * across), y + dy * along + dx * across, lift * 1.4 + 0.07 * (1 - Math.abs(u - 0.5) * 2) - 0.16 * v * v + i * 0.006],
             tone: v > 0.62 ? tip : root, glow: 0.25 + 0.5 * v, key: [k, q, v, 0] }
@@ -6480,7 +6489,7 @@ class Finale {
           float k = smoothstep(.44, .74, n*.62 + s*.44); o = ends*k*.72; col = mix(uC, uD, smoothstep(.42, .72, s))*o*(.75+.45*n);
         }
         /* seen edge-on the wall would end in a hard line */
-        float amount = uA*near*(uKind == 2 ? 1. : smoothstep(.02, .5, abs(vF))); if (max(o, max(col.r, max(col.g, col.b)))*amount < .012) discard;
+        float amount = uA*near*(uKind == 2 ? 1. : smoothstep(.02, .5, abs(vF))); if (max(o, max(col.r, max(col.g, col.b)))*amount < .0015) discard;
         gl_FragColor = vec4(col, o)*amount;
         #include <colorspace_fragment>
         }`,
@@ -6508,13 +6517,13 @@ class Finale {
           float k = (pow(ray, 3.5)*three*1.05 + fine*.3)*pow(1.-r, 1.5)*smoothstep(.03, .16, r) + .5*exp(-r*r*22.); col = mix(uC, uD, smoothstep(.15, .7, k))*k*1.05; o = k*.1;
         } else if (uKind == 2) {
           /* two comets chasing each other round a ring */
-          float t = fract((a/6.2832)*2. + uT*3.1), ring = exp(-pow((r-.82)/(.025+.075*t), 2.)), k = pow(t, 2.6)*ring;
-          k += .35*pow(t, 6.)*exp(-pow((r-.82)/.16, 2.)); col = mix(uC, uD, smoothstep(.35, .95, k))*k*(.9+.5*n)*1.25; o = k*.22;
+          float t = fract((a/6.2832)*2. + uT*3.1), ring = exp(-pow((r-.82)/(.025+.075*t), 2.)), k = pow(t, 2.6)*ring*smoothstep(1., .93, t);
+          k += .35*pow(t, 6.)*smoothstep(1., .86, t)*exp(-pow((r-.82)/.16, 2.)); col = mix(uC, uD, smoothstep(.35, .95, k))*k*(.9+.5*n)*1.25; o = k*.22;
         } else {
           float b = a*3. - uT*6. + r*7.; float d = cloud(vec3(cos(a - uT*3.+r*2.)*3., sin(a - uT*3.+r*2.)*3., r*4.-uT));
           float k = smoothstep(.38, .7, d)*smoothstep(.3, .58, r)*smoothstep(1., .74, r); o = k*.72; col = mix(uC, uD, smoothstep(.5, .78, d)+.08*sin(b))*o;
         }
-        if (max(o, max(col.r, max(col.g, col.b)))*uA < .01) discard;
+        if (max(o, max(col.r, max(col.g, col.b)))*uA < .0006) discard;
         gl_FragColor = vec4(col, o)*uA;
         #include <colorspace_fragment>
         }`,
@@ -8482,7 +8491,7 @@ const HATS = ['#d3142a', '#0a3fa8', '#ffd21a', '#ffffff', '#1c1d22', '#1a9a4a', 
 const HAIRS = ['#14100e', '#1c1512', '#241a15', '#0f0d0d', '#33221a', '#8a8680']
 
 /* spots: [{ position, turn, group }] ; people in one group share draw calls and level of detail */
-function buildCrowd(parent, spots, rnd) {
+function* buildCrowd(parent, spots, rnd) {
   const sets = new Map()
   for (const s of spots) {
     const key = `${s.group}:${s.kind}`
@@ -8495,6 +8504,7 @@ function buildCrowd(parent, spots, rnd) {
   const up = new THREE.Vector3(0, 1, 0)
   const size = new THREE.Vector3()
   for (const list of sets.values()) {
+    yield
     const n = list.length
     const data = {}
     for (const k of ['iJacket', 'iTrousers', 'iSkin', 'iHat', 'iHair']) data[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3)
@@ -8509,7 +8519,9 @@ function buildCrowd(parent, spots, rnd) {
       const style = s.look === 'farm' ? [1, 4, 5, 4][Math.floor(rnd() * 4)] : s.look === 'race' && rnd() < 0.3 ? 2 : Math.floor(rnd() * 6)
       data.iMood.array.set([rnd(), style, style === 3 || style === 4 ? 0 : rnd() > 0.45 ? 0.4 + rnd() * 0.6 : 0, rnd()], i * 4)
     })
-    const levels = [0, 1, 2].map((level) => {
+    const levels = []
+    for (const level of [0, 1, 2]) {
+      yield
       const src = personMesh(list[0].kind, level)
       const g = new THREE.BufferGeometry()
       for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, a)
@@ -8522,8 +8534,8 @@ function buildCrowd(parent, spots, rnd) {
       mesh.computeBoundingSphere()
       mesh.boundingSphere.radius += 1.5
       parent.add(mesh)
-      return mesh
-    })
+      levels.push(mesh)
+    }
     groups.push({ list, levels })
   }
   return (time, eye) => {
@@ -10304,7 +10316,6 @@ const FIELD_GLSL = `
 
 /* Pictures drawn once by the chip and kept as mip-mapped textures. readyBake hands the shader over and returns what draws the picture: in between, the browser
    prepares the shader by itself while the game goes on loading. */
-const bakeTexture = (...all) => readyBake(...all)()
 function readyBake(renderer, w, h, scene, camera, { srgb = false, repeat = false, samples = 0, clear = '#000000', anisotropy = 4, type = THREE.UnsignedByteType } = {}) {
   const colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
   const first = new THREE.WebGLRenderTarget(w, h, { samples, colorSpace, type, generateMipmaps: !samples, minFilter: samples ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter })
@@ -10335,16 +10346,17 @@ function readyBake(renderer, w, h, scene, camera, { srgb = false, repeat = false
   tile(first)
   renderer.setRenderTarget(first)
   renderer.compile(scene, camera)
+  /* a smooth picture is copied to a plain texture, so the large multisample buffer can be freed */
+  const copy = samples ? screenPass('uniform sampler2D uMap; varying vec2 vP; void main(){ gl_FragColor = texture2D(uMap, vP); }', { uMap: { value: first.texture } }) : null
+  if (copy) renderer.compile(copy.scene, copy.camera)
   renderer.setRenderTarget(null)
   const bake = () => {
     const oldColor = renderer.getClearColor(new THREE.Color())
     const oldAlpha = renderer.getClearAlpha()
     draw(first, scene, camera)
     let out = first
-    if (samples) {
-      /* copy to a plain texture so the large multisample buffer can be freed */
+    if (copy) {
       out = new THREE.WebGLRenderTarget(w, h, { colorSpace, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
-      const copy = screenPass('uniform sampler2D uMap; varying vec2 vP; void main(){ gl_FragColor = texture2D(uMap, vP); }', { uMap: { value: first.texture } })
       tile(out)
       draw(out, copy.scene, copy.camera)
       copy.dispose()
@@ -10587,12 +10599,14 @@ function bakePeaks(renderer) {
   scene.add(mesh)
   const w = Math.min(pick(6144, 3072, 2048), renderer.capabilities.maxTextureSize)
   const bake = readyBake(renderer, w, Math.round(w * 0.125), scene, new THREE.Camera(), { srgb: true, samples: pick(4, 2, 0), clear: '#c9ae8c' })
-  return () => {
+  const draw = () => {
     const out = bake()
     geo.dispose()
     mat.dispose()
     return out
   }
+  draw.texture = bake.texture
+  return draw
 }
 
 /* ---------- ground: normals for the ridden trail (rg) and for turf (ba), and a second sheet with
@@ -10998,7 +11012,7 @@ const species = (u, v, r) => {
 }
 
 /* Five sculpted plants up close; beyond that, camera-facing pictures of the same trees, lit with stored normals. */
-function treeKit(renderer) {
+function readyTrees(renderer) {
   const map = leafTexture()
   map.wrapS = THREE.RepeatWrapping
   const shapes = [palm(21, 0.55, 5.6), palm(88, -0.95, 5.9), mango(35), banana(62), bamboo(17)]
@@ -11042,27 +11056,31 @@ function treeKit(renderer) {
   }
   const cam = new THREE.OrthographicCamera(0, TREE_W * looksN, TREE_H + 0.2, -0.3, 0.1, 40)
   cam.position.z = 20
-  const looks = bakeTexture(renderer, LOOKS_PX * 5, LOOKS_PX, scene, cam, { srgb: true, samples: pick(4, 4, 2), clear: '#4c6a24' })
-  mode.value = 1
-  const normals = bakeTexture(renderer, LOOKS_PX * 5, LOOKS_PX, scene, cam, { samples: pick(4, 4, 2), clear: '#80c0c0' })
-  paint.dispose()
+  const drawLooks = readyBake(renderer, LOOKS_PX * 5, LOOKS_PX, scene, cam, { srgb: true, samples: pick(4, 4, 2), clear: '#4c6a24' })
+  const drawNormals = readyBake(renderer, LOOKS_PX * 5, LOOKS_PX, scene, cam, { samples: pick(4, 4, 2), clear: '#80c0c0' })
+  return () => {
+    const looks = drawLooks()
+    mode.value = 1
+    const normals = drawNormals()
+    paint.dispose()
 
-  const far = new THREE.MeshLambertMaterial({ map: looks.texture, alphaTest: 0.34, alphaToCoverage: true })
-  far.onBeforeCompile = (sh) => {
-    sh.uniforms.uNormals = { value: normals.texture }
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 iSpot; attribute vec3 iLook; varying vec3 vTint; varying float vGone; varying vec3 vAcross; varying vec3 vToward;\n' + TREE_TINT)
-      .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2((uv.x+iLook.y)*${1 / looksN}, uv.y);`)
-      .replace('#include <begin_vertex>', `vGone = iLook.z; vTint = treeTint(iSpot.xz); vToward = normalize(vec3(cameraPosition.x-iSpot.x, 0., cameraPosition.z-iSpot.z)); vAcross = vec3(vToward.z, 0., -vToward.x);
-        vec3 transformed = iSpot.xyz + vAcross*position.x*iSpot.w + vec3(0., position.y*iLook.x, 0.);`)
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uNormals; varying vec3 vTint; varying float vGone; varying vec3 vAcross; varying vec3 vToward;')
-      .replace('#include <map_fragment>', `${DITHER} if (dither >= vGone) discard;\n#include <map_fragment>\ndiffuseColor.rgb *= vTint;`)
-      .replace('#include <lights_fragment_end>', SHINE)
-      .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 leaf = texture2D(uNormals, vMapUv).xyz*2.-1.;
-        vec3 normal = normalize((viewMatrix*vec4(vAcross*leaf.x+vec3(0.,leaf.y,0.)+vToward*leaf.z, 0.)).xyz); vec3 nonPerturbedNormal = normal;`)
+    const far = new THREE.MeshLambertMaterial({ map: looks.texture, alphaTest: 0.34, alphaToCoverage: true })
+    far.onBeforeCompile = (sh) => {
+      sh.uniforms.uNormals = { value: normals.texture }
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec4 iSpot; attribute vec3 iLook; varying vec3 vTint; varying float vGone; varying vec3 vAcross; varying vec3 vToward;\n' + TREE_TINT)
+        .replace('#include <uv_vertex>', `#include <uv_vertex>\nvMapUv = vec2((uv.x+iLook.y)*${1 / looksN}, uv.y);`)
+        .replace('#include <begin_vertex>', `vGone = iLook.z; vTint = treeTint(iSpot.xz); vToward = normalize(vec3(cameraPosition.x-iSpot.x, 0., cameraPosition.z-iSpot.z)); vAcross = vec3(vToward.z, 0., -vToward.x);
+          vec3 transformed = iSpot.xyz + vAcross*position.x*iSpot.w + vec3(0., position.y*iLook.x, 0.);`)
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uNormals; varying vec3 vTint; varying float vGone; varying vec3 vAcross; varying vec3 vToward;')
+        .replace('#include <map_fragment>', `${DITHER} if (dither >= vGone) discard;\n#include <map_fragment>\ndiffuseColor.rgb *= vTint;`)
+        .replace('#include <lights_fragment_end>', SHINE)
+        .replace('#include <normal_fragment_begin>', `float faceDirection = 1.; vec3 leaf = texture2D(uNormals, vMapUv).xyz*2.-1.;
+          vec3 normal = normalize((viewMatrix*vec4(vAcross*leaf.x+vec3(0.,leaf.y,0.)+vToward*leaf.z, 0.)).xyz); vec3 nonPerturbedNormal = normal;`)
+    }
+    return { shapes, near, far, looks, normals }
   }
-  return { shapes, near, far, looks, normals }
 }
 
 /* trees: [{ p, k, tall, turn, kind }]. Each frame the closest are drawn in full, the rest as pictures. */
@@ -11228,13 +11246,46 @@ function bakeClouds(renderer) {
   return passBake(pass, renderer, 2048, 512)
 }
 
+/* The sky, blurred into an environment map, lights eyes, goggles, boards and fabric. Its shaders are asked for at the very start, and the map
+   itself is there from then on, still empty: so every material that mirrors it can be prepared long before the sky is painted.
+   three.js has no public way to do this for a scene, hence the inner parts of its generator. */
+function readyMirror(renderer, sky) {
+  const pm = new THREE.PMREMGenerator(renderer)
+  const cube = pm._cubeMapGenerator
+  const sc = new THREE.Scene()
+  sc.add(sky)
+  const asked = new Set()
+  cube.render = (target, lod, material) => {
+    if (asked.has(material)) return
+    asked.add(material)
+    renderer.setRenderTarget(target, 0)
+    renderer.compile(new THREE.Mesh(GEO.box, material), new THREE.Camera())
+  }
+  pm._setSize(256)
+  const target = pm._allocateTarget()
+  renderer.setRenderTarget(pm._getSourceTarget(true), 0)
+  renderer.compile(sc, new THREE.Camera())
+  pm._blur(target, 0.015)
+  pm._applyPMREM(target)
+  delete cube.render
+  renderer.setRenderTarget(null)
+  GEAR.envMap = PEOPLE.envMap = target.texture
+  PEOPLE.needsUpdate = true
+  return { target, paint: (peaks) => {
+    sky.userData.range.material.map = peaks
+    pm._allocateTarget = () => target
+    pm.fromScene(sc, 0.015, 1, 2000)
+    pm.dispose()
+  } }
+}
+
 /* in two steps: the shaders first, and what they draw once they are ready */
 function readyNature(renderer) {
-  const drawings = [bakePeaks, bakeSoil, bakeSky, bakeClouds].map((f) => f(renderer))
-  return () => buildNature(renderer, drawings.map((draw) => draw()))
+  const drawings = [bakePeaks, bakeSoil, bakeSky, bakeClouds, readyTrees].map((f) => f(renderer))
+  const [peaks, , heaven, clouds] = drawings.map((draw) => draw.texture)
+  return { paint: () => buildNature(drawings.map((draw) => draw())), sky: buildSky({ peaks, heaven, clouds }) }
 }
-function buildNature(renderer, [peaks, soil, heaven, clouds]) {
-  const trees = treeKit(renderer)
+function buildNature([peaks, soil, heaven, clouds, trees]) {
   return {
     peaks: peaks.texture, heaven: heaven.texture, clouds: clouds.texture, ground: groundMaterial(soil), trees, boulders: [3, 14, 59].map(boulderGeometry),
     dispose: () => [peaks, heaven, clouds, soil.relief, soil.grain, trees.looks, trees.normals].forEach((t) => t.dispose()),
@@ -11588,7 +11639,7 @@ function surprises(track, g, { single, orb, box, bark, ringed, nature }) {
 }
 
 /* Rice terraces: flat fields one above the other, some green, some flooded and mirroring the sky, held by banks of earth. */
-function growRice(track, g) {
+function* growRice(track, g) {
   const field = (wet) => {
     const map = canvasTexture(512, 512, (c, w) => {
       const r = seeded(wet ? 71 : 72)
@@ -11631,9 +11682,11 @@ function growRice(track, g) {
     }
   })
   blades.wrapS = THREE.RepeatWrapping
+  yield
   const stalks = new THREE.MeshLambertMaterial({ map: blades, side: THREE.DoubleSide, alphaTest: 0.4, alphaToCoverage: true })
   const v = new THREE.Vector3()
   for (const p of PADDIES) {
+    yield
     const lists = { rice: [[], []], flood: [[], []], bank: [[], []], stalks: [[], []] }
     const quad = ([pos, extra], corners, extras) => (p.side > 0 ? [0, 2, 1, 1, 2, 3] : [0, 1, 2, 1, 3, 2]).forEach((i) => { pos.push(...corners[i]); extra.push(...extras[i]) })
     /* the lip of a terrace wanders a little along the hill */
@@ -11822,7 +11875,7 @@ function carabao() {
   })
 }
 
-function growBarrios(track, g) {
+function* growBarrios(track, g) {
   const thatch = canvasTexture(256, 256, (c, w) => {
     const r = seeded(33)
     c.fillStyle = '#a07c48'
@@ -11879,7 +11932,9 @@ function growBarrios(track, g) {
   }), side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 })
   const cloth = new THREE.MeshLambertMaterial({ map: canvasTexture(256, 128, pinoyFlag), side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0.12 })
   const craft = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+  yield
   const buffalo = carabao()
+  yield
   const jeeps = JEEPS.map((j) => {
     const { plain, art, plates } = jeepney(j)
     const m = bakeMeshes(plain.map(([geo, color, x, y, z, rx, ry, rz]) => { const p = new THREE.Mesh(geo, solid(color)); p.position.set(x, y, z); p.rotation.set(rx, ry, rz); return p }), false)
@@ -11996,6 +12051,7 @@ function growBarrios(track, g) {
   }
   /* what stands where: metres along the trail, metres from its middle, turn */
   for (const { s, side, i } of BARRIOS) {
+    yield
     const inward = -side * Math.PI / 2
     hut(s - 14, side * 30, inward + 0.2 * side)
     hut(s + 1, side * 27.4, inward, true)
@@ -12281,7 +12337,9 @@ function buildSigns(track, g, patch) {
   g.add(new THREE.Mesh(mergeGeometries(stripes), new THREE.MeshLambertMaterial({ map: zebra, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 })))
 }
 
-function buildCourse(track, nature) {
+/* A generator: at every yield it may stop for a moment, because most of it is built while the player looks at the menu. Nothing shared (TMP_...)
+   may be carried over a yield. */
+function* buildCourse(track, nature) {
   const g = new THREE.Group()
   const v = new THREE.Vector3()
   const rnd = seeded(4242)
@@ -12302,6 +12360,7 @@ function buildCourse(track, nature) {
   const grass = new THREE.Color('#4a8a12')
   const meadow = new THREE.Color('#74ab20')
   for (let i = 0; i <= rows; i++) {
+    if (i % 24 === 23) yield
     const s = Math.min(S1 - 0.1, S0 + i * 3)
     const { R } = track.frame(s, TMP_FRAME)
     const [rx, ry, rz] = [R.x, R.y, R.z]
@@ -12327,12 +12386,15 @@ function buildCourse(track, nature) {
       }
     })
   }
+  yield
   const land = new THREE.BufferGeometry()
   for (const [name, list, n] of [['position', pos, 3], ['uv', uv, 2], ['color', col, 3], ['aSide', side, 3], ['aCover', cover, 2]]) land.setAttribute(name, new THREE.Float32BufferAttribute(list, n))
   land.setIndex(idx)
+  yield
   land.computeVertexNormals()
   const stretch = 50
   for (let from = 0; from < rows; from += stretch) {
+    yield
     const to = Math.min(rows, from + stretch)
     const piece = new THREE.BufferGeometry()
     for (const [name, a] of Object.entries(land.attributes)) piece.setAttribute(name, a)
@@ -12348,6 +12410,7 @@ function buildCourse(track, nature) {
   /* the ruins stand on the shoulder of the hill, upright whatever the slope */
   const RUINS = [[118, 33, 1.12, -0.5], [2440, -34, 1.05, 0.7], [4600, 34, 1.15, -0.4]]
   for (const [s, x, k, turned] of RUINS) {
+    yield
     const { geo, mat } = cagsawa()
     const m = new THREE.Mesh(geo, mat)
     const low = Math.min(...[-5, 0, 5].flatMap((a) => [-4, 0, 5].map((b) => track.point(s + a, x + b, profile(s + a, x + b), v).y)))
@@ -12366,6 +12429,7 @@ function buildCourse(track, nature) {
   const sc = new THREE.Vector3()
   const trees = []
   for (let tries = 0; trees.length < 5000 && tries < 23800; tries++) {
+    if (tries % 500 === 499) yield
     const s = S0 + 10 + rnd() * (S1 - S0 - 40)
     const x = (rnd() > 0.5 ? 1 : -1) * (25.5 + Math.pow(rnd(), 1.25) * 56)
     if (noise3(s * 0.03 + 5, x * 0.045, 9) < 0.3 + rnd() * 0.2) continue
@@ -12383,9 +12447,12 @@ function buildCourse(track, nature) {
     trees.push({ p: track.point(s, x, profile(s, x) - 0.12), s, k: 1.25 + rnd() * 0.6, tall: 1 + rnd() * 0.32, turn: rnd() * TAU, kind: rnd() < 0.86 ? (rnd() > 0.5 ? 0 : 1) : 3, leanX: (rnd() - 0.5) * 0.16, leanZ: (rnd() - 0.5) * 0.16 })
   }
   /* in riding order, so near trees are drawn first and hide the ones behind them cheaply */
+  yield
   trees.sort((a, b) => a.s - b.s).forEach((t, i) => { t.look = t.kind + (i % 2) * TREE_KINDS })
+  yield
   const forest = plantForest(g, nature.trees, trees, 42, 54, 420)
   for (let from = S0 + 10, n = 0; from < S1 - 30; from += 200, n++) {
+    if (n % 8 === 0) yield
     const rocks = new THREE.InstancedMesh(nature.boulders[n % 3], STONE, 14)
     for (let i = 0; i < 14; i++) {
       const s = from + rnd() * 196
@@ -12403,6 +12470,7 @@ function buildCourse(track, nature) {
 
   /* tufts of grass, thickest right at the edge of the trail */
   for (let from = S0 + 40, n = 0; from < FINISH + 90; from += 26, n++) {
+    if (n % 4 === 0) yield
     for (const side of [-1, 1]) growTufts(g, (r) => {
       const s = from + r() * 26
       const x = side * (17.2 + pipeAt(s) * 4.4 + Math.pow(r(), 2.1) * 16)
@@ -12413,12 +12481,17 @@ function buildCourse(track, nature) {
     }, 560, n * 2 + (side > 0 ? 1 : 0))
   }
 
-  growRice(track, g)
-  const town = growBarrios(track, g)
+  yield
+  yield* growRice(track, g)
+  yield
+  const town = yield* growBarrios(track, g)
+  yield
   const river = buildBridges(track, g)
+  yield
 
   /* rocks strewn along both edges of the trail */
   for (let from = S0 + 20, n = 0; from < FINISH - 60; from += 130, n++) {
+    if (n % 8 === 0) yield
     const small = new THREE.InstancedMesh(nature.boulders[(n + 1) % 3], STONE, 22)
     for (let i = 0; i < 22; i++) {
       const s = from + rnd() * 128
@@ -12433,6 +12506,7 @@ function buildCourse(track, nature) {
     g.add(small)
   }
 
+  yield
   /* wooden stakes with a reflector mark the edges */
   const count = Math.floor((FINISH + 40) / 16)
   const post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.1, 0.13, 1.9, 7).translate(0, 0.95, 0), solid('#7a5230'), count * 2)
@@ -12496,6 +12570,7 @@ function buildCourse(track, nature) {
     }
   })
 
+  yield
   /* ramps: planks nailed across, with worn painted arrows, on a timber frame packed with dirt */
   const planks = (paint, seed) => canvasTexture(512, 512, (c, w, h) => {
     const r = seeded(seed)
@@ -12605,6 +12680,7 @@ function buildCourse(track, nature) {
     }
   }
 
+  yield
   /* turbo strips: glowing amber with cyan arrows racing along them */
   const padTex = chevrons('#ff9d0a', '#3df0ff', 2)
   padTex.wrapT = THREE.RepeatWrapping
@@ -12618,6 +12694,7 @@ function buildCourse(track, nature) {
   }
   g.add(new THREE.Mesh(mergeGeometries(haloGeos), padHalo), new THREE.Mesh(mergeGeometries(padGeos), padMat))
 
+  yield
   /* boost rings */
   const ringGeo = new THREE.TorusGeometry(3.3, 0.24, 8, 30)
   const haloGeo = new THREE.TorusGeometry(3.3, 0.75, 8, 30)
@@ -12631,6 +12708,7 @@ function buildCourse(track, nature) {
     return { ...r, mesh: holder, taken: 0 }
   })
 
+  yield
   /* rails */
   const rust = [solid('#a4552a'), solid('#8a4322'), solid('#6d3319')]
   const legMat = solid('#5b4030')
@@ -12727,6 +12805,7 @@ function buildCourse(track, nature) {
     }
   }
 
+  yield
   /* half-pipe coping: a bright line along each rim, and flags where the wall is tall enough to launch from */
   for (const p of PIPES) {
     for (const side of [-1, 1]) {
@@ -12737,6 +12816,7 @@ function buildCourse(track, nature) {
     }
   }
 
+  yield
   /* the crew chalks a line over the crest of every roller */
   const dye = ['#ffe2b0', '#ffb020'].map((color) => new THREE.MeshLambertMaterial({ color, transparent: true, opacity: 0.6, polygonOffset: true, polygonOffsetFactor: -3 }))
   for (const r of ROLLERS) {
@@ -12747,6 +12827,7 @@ function buildCourse(track, nature) {
     }
   }
 
+  yield
   /* things standing on the run: each is one mesh, so it can burst, roll or vanish on its own */
   const craft = new THREE.MeshLambertMaterial({ vertexColors: true })
   const single = (parts) => {
@@ -12814,7 +12895,10 @@ function buildCourse(track, nature) {
   }
   make.carabao = () => new THREE.Mesh(town.buffalo, craft)
   Object.assign(make, surprises(track, g, { single, orb, box, bark, ringed, nature }))
-  const hazards = OBSTACLES.map((o) => {
+  yield
+  const hazards = []
+  for (const o of OBSTACLES) {
+    yield
     const m = make[o.kind](o)
     if (o.kind === 'fence' || o.kind === 'hay' || o.kind === 'gate' || o.kind === 'jeep' || o.kind === 'carabao' || o.wakes) track.quat(o.s, m.quaternion)
     else m.rotation.y = o.s
@@ -12823,9 +12907,10 @@ function buildCourse(track, nature) {
     m.castShadow = m.receiveShadow = m.userData.live = true
     g.add(m)
     m.traverse((k) => { k.userData.live = true })
-    return { ...o, mesh: m, base: m.quaternion.clone(), spin: new THREE.Quaternion(), passed: false, t: -1, off: false, h: 0, vh: 0 }
-  })
+    hazards.push({ ...o, mesh: m, base: m.quaternion.clone(), spin: new THREE.Quaternion(), passed: false, t: -1, off: false, h: 0, vh: 0 })
+  }
 
+  yield
   /* arches and banners */
   const banner = (text, bg, fg, checker) => new THREE.MeshBasicMaterial({
     map: canvasTexture(1380, 160, (c, w, h) => {
@@ -12875,25 +12960,39 @@ function buildCourse(track, nature) {
   }
   arch(6, banner('WILDBEAST MOUNTAINBOARD', '#d9480f', '#ffe11a'), '#ffe11a')
   arch(650, banner('GO BIG', '#19d3ff', '#170f3d'), '#19d3ff')
+  yield
   arch(1050, banner('GET WILD', '#9dff2e', '#170f3d'), '#9dff2e')
   arch(1432, banner('HOLD ON', '#ffe11a', '#170f3d'), '#ffe11a')
+  yield
   arch(2274, banner('FULL SPEED', '#ffe11a', '#170f3d'), '#ffe11a')
   arch(1980, banner('HALF-PIPE', '#ffb020', '#170f3d'), '#ffb020')
+  yield
   arch(2378, banner('GO BIG', '#19d3ff', '#170f3d'), '#19d3ff')
   arch(2838, banner('BIG AIR', '#d9480f', '#ffe11a'), '#ff6a1a')
+  yield
   arch(3030, banner('SURPRISE CANYON', '#7a2bf0', '#ffe11a'), '#ffb020')
   arch(3730, banner('HALF-PIPE', '#ffb020', '#170f3d'), '#ffb020')
+  yield
   arch(2988, banner('HALFWAY', '#ffe11a', '#170f3d'), '#ffe11a')
   arch(4038, banner('BIG AIR', '#d9480f', '#ffe11a'), '#ff6a1a')
+  yield
   arch(4256, banner('BAMBOO BRIDGE', '#0f9a4c', '#ffe11a'), '#9dff2e')
   arch(4444, banner('FIESTA TOWN', '#d3142a', '#ffe11a'), '#ffb020')
+  yield
   arch(4686, banner('RICE TERRACES', '#9dff2e', '#170f3d'), '#9dff2e')
   arch(5108, banner('HALF-PIPE', '#ffb020', '#170f3d'), '#ffb020')
+  yield
   arch(5574, banner('RIVER RUN', '#19d3ff', '#170f3d'), '#19d3ff')
   arch(5838, banner('LAST JUMP', '#d9480f', '#ffe11a'), '#ff6a1a')
-  for (const t of TUNNELS) buildTunnel(track, g, t)
+  for (const t of TUNNELS) {
+    yield
+    buildTunnel(track, g, t)
+  }
+  yield
   buildSigns(track, g, patch)
+  yield
   arch(FINISH, banner('FINISH', '#d3142a', '#ffffff', true), '#ffd21a')
+  yield
   /* parol: a glowing five-pointed star in a ring, with two paper tails */
   const paper = []
   const shade = []
@@ -12921,6 +13020,7 @@ function buildCourse(track, nature) {
   })
   patch(FINISH - 3, 0, 34, 6, () => 0.09, new THREE.MeshBasicMaterial({ map: check, polygonOffset: true, polygonOffsetFactor: -4 }))
 
+  yield
   /* start gate: a fence of bamboo tied with rope. It falls flat, away from the riders, when the race begins. */
   const gate = grp(g)
   track.point(2.6, 0, 0, gate.position)
@@ -12955,6 +13055,7 @@ function buildCourse(track, nature) {
   fence.castShadow = fence.receiveShadow = true
   gate.add(fence)
 
+  yield
   /* crowd: rows of people facing the course at the start and the finish */
   const spots = []
   for (const [from, to] of [[-16, 34], [FINISH - 74, FINISH + 58]]) {
@@ -12975,6 +13076,7 @@ function buildCourse(track, nature) {
       }
     }
   }
+  yield
   /* neighbours outside their houses, farmers resting by the terraces */
   const local = (s, x, look, kind, group, child) => {
     const { R } = track.frame(s, TMP_FRAME)
@@ -13008,11 +13110,15 @@ function buildCourse(track, nature) {
       if (rnd() > 0.14) watch(at + rnd() * 0.5, side * (7.4 - at * 0.27 + n * 0.8 + rnd() * 0.25), 0, `front${side}`)
     }
   }
-  const cheer = buildCrowd(g, spots, rnd)
+  yield
+  const cheer = yield* buildCrowd(g, spots, rnd)
 
+  yield
   const stage = buildStage(g, track)
 
+  yield
   fence.userData.live = true
+  yield
   g.updateMatrixWorld(true)
   const buckets = new Map()
   g.traverse((o) => {
@@ -13024,10 +13130,12 @@ function buildCourse(track, nature) {
     buckets.get(key).push(o)
   })
   for (const list of buckets.values()) {
+    yield
     g.add(bakeMeshes(list, true))
     list.forEach((m) => m.removeFromParent())
   }
 
+  yield
   /* anything past the fog is skipped entirely */
   const cull = []
   g.updateMatrixWorld(true)
@@ -13040,6 +13148,7 @@ function buildCourse(track, nature) {
       if (b.radius < 400) cull.push({ o, c: b.center.clone().applyMatrix4(o.matrixWorld), r: b.radius, far: 400 })
     }
   })
+  yield
   const layerCull = (eye) => { for (const k of cull) k.o.layers.set(k.c.distanceTo(eye) - k.r > k.far ? 1 : 0) }
   return { group: g, rings, hazards, gate: fence, stage, padTex, river, cheer, layerCull, forest }
 }
@@ -13057,7 +13166,7 @@ function nameTag(def) {
     c.fillText(def.name.toUpperCase(), w / 2, h / 2)
   })
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }))
-  s.scale.set(3.6, 0.9, 1)
+  s.scale.set(2.8, 0.7, 1)
   s.position.y = 3.9
   return s
 }
@@ -13251,8 +13360,21 @@ function lightFire() {
   document.documentElement.style.setProperty('--fire', `url(${c.toDataURL()})`)
 }
 
-/* The four tricks used so far this round, as W-I-L-D letters. */
 const count = (used) => used.filter(Boolean).length
+/* What a row of signature tricks does for W-I-L-D: every full set of the four arrows earns one letter, and the arrows start again. */
+const spell = (letters, arrows, moves) => {
+  const used = [...arrows]
+  for (const m of moves) {
+    if (!(m >= 0 && m < FINAL)) continue
+    used[m] = true
+    if (count(used) < 4) continue
+    letters = Math.min(LETTERS.length, letters + 1)
+    used.fill(false)
+  }
+  return { letters, used }
+}
+/* the same, with the tricks of this jump already counted in */
+const spelled = (r, moves = []) => spell(r.letters, r.used, [...r.tricks.map((t) => t.m), ...moves])
 
 const WAKE_F = new THREE.Vector3()
 const WAKE_R = new THREE.Vector3()
@@ -13268,6 +13390,21 @@ class Game {
     this.held = {}
     this.hits = {}
     this.stick = { x: 0, y: 0 }
+    this.paper = ['#ff2e88', '#ffe11a', '#19d3ff', '#7be33a', '#ff6a1a', '#b36bff'].map((c) => new THREE.Color(c))
+    this.goldSpark = new THREE.Color('#ffc63a')
+    this.voltBlue = new THREE.Color('#5aa8ff')
+    this.stormCloud = new THREE.Color('#4a5a78')
+    this.cinder = new THREE.Color('#3a2620')
+    this.neons = ['#3affd0', '#ff4fd8', '#6ab4ff'].map((c) => new THREE.Color(c))
+    ;[this.moonlit, this.icy, this.briny, this.sticky] = [['#a06aff', '#5ad0ff', '#fff0b8'], ['#ffffff', '#bfe8ff', '#7ac8ff'], ['#ffffff', '#8ae8f0', '#2ab0d0'], ['#ffb41a', '#ff9a0a', '#ffd04a']].map((list) => list.map((c) => new THREE.Color(c)))
+    this.sevenHues = ['#ff2a3a', '#ff8a1a', '#ffe11a', '#3ad84a', '#1fc8ff', '#4a5aff', '#c84aff'].map((c) => new THREE.Color(c))
+    this.white = new THREE.Color('#ffffff')
+    this.soil = ['#c79b70', '#dcb78c', '#a97a50', '#e8cba4'].map((c) => new THREE.Color(c))
+    this.clod = ['#5a3218', '#6f4222', '#442411', '#4d6b16'].map((c) => new THREE.Color(c))
+    this.steam = new THREE.Color('#f4efe6')
+    this.smoke = new THREE.Color('#6a5f57')
+    this.straw = ['#e2bd5c', '#c79a3c', '#f3d98a', '#a87b2c'].map((c) => new THREE.Color(c))
+    this.fire = ['#ffe11a', '#ff8a1f', '#ff4a1a'].map((c) => new THREE.Color(c))
     this.cruise = false
     this.aimed = -1
     this.selected = 0
@@ -13277,6 +13414,7 @@ class Game {
     this.samples = []
     this.selectT = 0
     this.riders = []
+    this.stable = []
     this.shake = 0
     this.hudT = 0
     this.fpsAcc = 0
@@ -13324,21 +13462,39 @@ class Game {
     const r = this.renderer
     /* can the browser prepare shaders on the side? then the ones of the race wait until the menu is on screen */
     const aside = r.extensions.has('KHR_parallel_shader_compile')
+    const rigs = {}
     let nature = null
+    let mirror = null
     const steps = [
-      () => { this.track = new Track(); nature = readyNature(r) },
-      ...ANIMALS.map((def) => () => animalParts(def)),
-      () => { this.nature = nature() },
-      () => this.buildReflections(),
-      () => { this.course = buildCourse(this.track, this.nature) },
-      () => this.buildRaceScene(),
-      () => this.buildMenuScene(),
       () => {
+        this.track = new Track()
+        nature = readyNature(r)
+        mirror = readyMirror(r, nature.sky)
+        this.env = mirror.target
+        this.menuScene = new THREE.Scene()
+        this.menuScene.fog = new THREE.Fog(FOG, 40, 230)
+        this.menuSun = this.lights(this.menuScene)
+      },
+      /* the shaders of an animal take longest, so they are asked for as soon as it stands; those with a hide of their own go first */
+      ...ANIMALS.toSorted((a, b) => !!HIDES[b.id] - !!HIDES[a.id]).map((def) => () => {
+        const rig = (rigs[def.id] = buildAnimal(def))
+        this.menuScene.add(rig.root)
+        r.compile(rig.root, this.camera, this.menuScene)
+      }),
+      () => { this.nature = nature.paint() },
+      () => this.buildMenuScene(rigs),
+      async () => {
         /* dressed before the shaders are prepared, because the outfit is part of them */
         this.outfit({ owned, ...worn })
-        return this.warmUp(this.menuScene)
+        let warm = false
+        const done = this.warmUp(this.menuScene).then(() => { warm = true })
+        mirror.paint(this.nature.peaks)
+        /* while the browser prepares them, the race is already being built */
+        this.work = this.buildRace()
+        if (aside) await this.buildOn(() => warm)
+        return done
       },
-      ...(aside ? [] : [() => this.readyRace(true)]),
+      ...(aside ? [] : [() => this.readyRace()]),
     ]
     for (const [i, step] of steps.entries()) {
       progress(i / steps.length)
@@ -13356,19 +13512,79 @@ class Game {
     this.tick = this.tick.bind(this)
     this.raf = requestAnimationFrame(this.tick)
     /* without it the race still starts, only less smoothly */
-    if (aside) this.raceReady = this.readyRace().catch((e) => { console.error(e); this.toSend = null; this.raceSet = this.settled = true })
+    if (aside) this.raceReady = this.readyRace().catch((e) => { console.error(e); this.work = this.toSend = null; this.raceSet = this.settled = true; if (!this.coinMesh) this.cb.onTrouble(false) })
     return true
   }
 
   /* Shaders are prepared before they are needed. Otherwise each new thing on the trail would stop the race for a moment
      the first time it comes into view. */
   warmUp(scene) {
+    this.askShadows(scene)
     return Promise.race([this.renderer.compileAsync(scene, this.camera), new Promise((go) => setTimeout(go, 9000))])
   }
 
-  /* The shaders of the race, while the player looks at the menu. After that its pictures and shapes go to the chip, a few
-     with every frame (see sendSome), or all at once when nothing is on screen yet. */
-  async readyRace(now = false) {
+  /* three.js asks for the shaders of the shadows only when it draws the first one, and then everything stands still for them.
+     Here they are asked for together with the others, by stand-ins that are never drawn. */
+  askShadows(scene) {
+    const r = this.renderer
+    if (!r.shadowMap.enabled) return
+    const turned = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }
+    const stands = new Map()
+    scene.traverse((o) => {
+      const m = o.material
+      if (!o.isMesh || !o.castShadow || Array.isArray(m)) return
+      const alphaTest = m.alphaToCoverage ? 0.5 : m.alphaTest
+      const own = o.customDepthMaterial
+      const key = [o.type, own?.uuid, m.side, alphaTest > 0, m.map?.uuid, !!o.instanceColor].join()
+      if (stands.has(key)) return
+      const shade = own || new THREE.MeshDepthMaterial({ alphaTest, map: m.map })
+      shade.side = m.shadowSide ?? turned[m.side]
+      const stand = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, shade, 1) : o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, shade) : new THREE.Mesh(o.geometry, shade)
+      if (o.instanceColor) stand.instanceColor = o.instanceColor
+      stands.set(key, stand)
+      if (!own) this.samples.push(shade)
+    })
+    const group = new THREE.Group()
+    group.children = [...stands.values()]
+    const target = new THREE.WebGLRenderTarget(4, 4)
+    const { fog } = scene
+    /* there is no fog in a shadow */
+    scene.fog = null
+    r.setRenderTarget(target)
+    r.compile(group, this.camera, scene)
+    r.setRenderTarget(null)
+    scene.fog = fog
+    target.dispose()
+  }
+
+  /* Everything that only the race needs, in small pieces */
+  *buildRace() {
+    /* not before now, because the menu would wait for its shaders */
+    this.menuFinale = new Finale(this.menuScene, this.menuRigs[0].rig)
+    yield
+    this.menuWake = new Wake()
+    this.menuScene.add(this.menuWake.group)
+    yield
+    yield* this.buildRaceScene()
+    yield
+    this.dress()
+  }
+
+  /* Goes on with it until it is done or stop() says so: a little between two frames of the menu, or without a pause when
+     there is nothing to see yet or the player is waiting for the race. */
+  async buildOn(stop) {
+    while (this.work && !this.gone && !stop?.()) {
+      const end = performance.now() + (this.raf && !this.rush ? 7 : 24)
+      while (this.work && performance.now() < end) if (this.work.next().done) this.work = null
+      await new Promise((go) => setTimeout(go, this.raf && !this.rush ? 8 : 0))
+    }
+  }
+
+  /* The rest of the race and its shaders, while the player looks at the menu. After that its pictures and shapes go to the
+     chip, a few with every frame (see sendSome), or all at once when nobody is looking. */
+  async readyRace() {
+    await this.buildOn()
+    if (this.gone) return
     await this.warmUp(this.scene)
     if (this.gone) return
     const pictures = new Set()
@@ -13387,15 +13603,22 @@ class Game {
     if (this.raf) this.dress()
     /* the chip finishes a shader only when it first draws with it, so wait until it has worked through all of them */
     while (this.toSend && !this.gone && !this.lost) {
-      if (now) this.sendSome()
-      else await new Promise((go) => setTimeout(go, 40))
+      if (!this.raf || this.rush) this.sendSome()
+      else await new Promise((go) => setTimeout(go, 20))
     }
     const gl = this.renderer.getContext()
     const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     gl.flush()
-    for (let i = 0; mark && i < 200 && !this.gone && gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.UNSIGNALED; i++) await new Promise((go) => setTimeout(go, 40))
+    for (let i = 0; mark && i < 540 && !this.gone && gl.getSyncParameter(mark, gl.SYNC_STATUS) === gl.UNSIGNALED; i++) await new Promise((go) => setTimeout(go, 15))
     gl.deleteSync(mark)
     this.settled = true
+  }
+
+  /* as much with each frame as the chip can take without slowing down the menu */
+  sendMore(raw) {
+    this.load = raw < 0.024 ? Math.min(6, (this.load || 1) + 1) : Math.max(1, Math.floor((this.load || 1) / 2))
+    const end = performance.now() + 5
+    for (let i = 0; i < this.load && this.toSend && performance.now() < end; i++) this.sendSome()
   }
 
   sendSome() {
@@ -13427,17 +13650,6 @@ class Game {
     if (!shapes.length) this.toSend = null
   }
 
-  /* the sky, blurred into an environment map, lights eyes, goggles, boards and fabric */
-  buildReflections() {
-    const sc = new THREE.Scene()
-    sc.add(buildSky(this.nature))
-    const pm = new THREE.PMREMGenerator(this.renderer)
-    this.env = pm.fromScene(sc, 0.015, 1, 2000)
-    pm.dispose()
-    GEAR.envMap = PEOPLE.envMap = this.env.texture
-    PEOPLE.needsUpdate = true
-  }
-
   lights(scene) {
     const soft = new THREE.HemisphereLight('#d6e8ff', '#b08a5e', 1.95)
     scene.add(soft)
@@ -13456,19 +13668,25 @@ class Game {
     return sun
   }
 
-  buildRaceScene() {
+  *buildRaceScene() {
     const sc = new THREE.Scene()
-    this.scene = sc
     sc.fog = new THREE.Fog(FOG, 90, 430)
     this.sky = buildSky(this.nature, false)
     this.bolt = buildBolt()
     this.sky.add(this.bolt.mesh)
     this.rain = buildRain()
     this.motes = buildMotes()
+    yield
     this.sun = this.lights(sc)
     this.dirt = new Particles(2000, false)
     this.spark = new Particles(2200, true)
+    yield
+    this.course = yield* buildCourse(this.track, this.nature)
+    yield
+    this.renderer.compile(this.course.group, this.camera, sc)
+    yield
     sc.add(this.sky, this.motes, this.rain, this.course.group, this.dirt.points, this.spark.points)
+    yield
 
     this.waves = [0, 1, 2].map(() => {
       const m = new THREE.Mesh(softRing(), new THREE.MeshBasicMaterial({ color: '#f1dcb4', vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }))
@@ -13484,7 +13702,9 @@ class Game {
     sc.add(this.cracks)
 
     const blobGeo = new THREE.CircleGeometry(1.1, 18).rotateX(-Math.PI / 2)
-    this.stable = ANIMALS.map((def, id) => {
+    const stable = []
+    for (const [id, def] of ANIMALS.entries()) {
+      yield
       const rig = buildAnimal(def)
       sc.add(rig.root)
       const tag = nameTag(def)
@@ -13492,32 +13712,21 @@ class Game {
       const blob = new THREE.Mesh(blobGeo, new THREE.MeshBasicMaterial({ color: '#1c0f06', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3 }))
       const trail = new Trail()
       sc.add(blob, trail.mesh)
-      return { id, def, rig, tag, blob, trail, fx: def.fx.map((c) => new THREE.Color(c)), bits: def.bits.map((c) => new THREE.Color(c)), frame: newFrame() }
-    })
+      stable.push({ id, def, rig, tag, blob, trail, fx: def.fx.map((c) => new THREE.Color(c)), bits: def.bits.map((c) => new THREE.Color(c)), frame: newFrame() })
+    }
+    this.stable = stable
+    this.scene = sc
+    yield
     this.enter(this.stable.slice(0, 4))
     this.finale = new Finale(sc, this.stable[0].rig)
+    yield
     this.coins = layCoins().map((c) => ({ ...c, at: this.track.point(c.s, c.x, ground(c.s, c.x) + 1.05, new THREE.Vector3()), t: 0 }))
     this.wake = new Wake()
     sc.add(this.wake.group)
     this.coinMesh = coinMesh()
     sc.add(this.coinMesh)
-    this.paper = ['#ff2e88', '#ffe11a', '#19d3ff', '#7be33a', '#ff6a1a', '#b36bff'].map((c) => new THREE.Color(c))
-    this.goldSpark = new THREE.Color('#ffc63a')
-    this.voltBlue = new THREE.Color('#5aa8ff')
-    this.stormCloud = new THREE.Color('#4a5a78')
-    this.cinder = new THREE.Color('#3a2620')
-    this.neons = ['#3affd0', '#ff4fd8', '#6ab4ff'].map((c) => new THREE.Color(c))
-    ;[this.moonlit, this.icy, this.briny, this.sticky] = [['#a06aff', '#5ad0ff', '#fff0b8'], ['#ffffff', '#bfe8ff', '#7ac8ff'], ['#ffffff', '#8ae8f0', '#2ab0d0'], ['#ffb41a', '#ff9a0a', '#ffd04a']].map((list) => list.map((c) => new THREE.Color(c)))
-    this.sevenHues = ['#ff2a3a', '#ff8a1a', '#ffe11a', '#3ad84a', '#1fc8ff', '#4a5aff', '#c84aff'].map((c) => new THREE.Color(c))
-    this.white = new THREE.Color('#ffffff')
-    this.soil = ['#c79b70', '#dcb78c', '#a97a50', '#e8cba4'].map((c) => new THREE.Color(c))
     this.dirt.earth = this.soil
     this.dirt.water = new THREE.Color('#cfd6d6')
-    this.clod = ['#5a3218', '#6f4222', '#442411', '#4d6b16'].map((c) => new THREE.Color(c))
-    this.steam = new THREE.Color('#f4efe6')
-    this.smoke = new THREE.Color('#6a5f57')
-    this.straw = ['#e2bd5c', '#c79a3c', '#f3d98a', '#a87b2c'].map((c) => new THREE.Color(c))
-    this.fire = ['#ffe11a', '#ff8a1f', '#ff4a1a'].map((c) => new THREE.Color(c))
   }
 
   /* four race at a time; the others wait out of sight */
@@ -13529,17 +13738,14 @@ class Game {
     }
   }
 
-  buildMenuScene() {
-    const sc = new THREE.Scene()
-    this.menuScene = sc
-    sc.fog = new THREE.Fog(FOG, 40, 230)
+  buildMenuScene(rigs) {
+    const sc = this.menuScene
     this.menuSky = buildSky(this.nature)
     /* a little flatter here, so that the crater stays inside the picture */
     this.menuSky.scale.y = 0.76
     this.menuSky.rotation.y = Math.atan2(VOLCANO.x, -VOLCANO.z) - 0.06
     sc.add(this.menuSky)
-    const sun = this.lights(sc)
-    sun.position.set(-26, 46, 40)
+    this.menuSun.position.set(-26, 46, 40)
     /* a clearing of packed dirt with meadows and forested hills behind it */
     /* a wide view opens toward the mountain; nothing tall grows in it */
     const VIEW = 3
@@ -13601,9 +13807,7 @@ class Game {
     sc.add(tower)
     this.menuSpark = new Particles(700, true)
     this.menuDust = new Particles(260, false)
-    this.menuFinale = new Finale(sc, this.stable[0].rig)
-    this.menuWake = new Wake()
-    sc.add(this.menuSpark.points, this.menuDust.points, this.menuWake.group)
+    sc.add(this.menuSpark.points, this.menuDust.points)
     /* a padlock hangs over every animal that is still for sale */
     const bow = new THREE.TorusGeometry(0.17, 0.05, 8, 18, Math.PI).translate(0, 0.2, 0)
     const legs = [-1, 1].map((k) => new THREE.CylinderGeometry(0.05, 0.05, 0.16, 8).translate(k * 0.17, 0.13, 0))
@@ -13614,13 +13818,13 @@ class Game {
     const brass = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.5, roughness: 0.3, envMap: GEAR.envMap, envMapIntensity: 1, emissive: '#3a2400' })
     const world = gearMaterial({ value: 0 })
     this.menuRigs = ANIMALS.map((def) => {
-      const rig = buildAnimal(def)
+      const rig = rigs[def.id]
       const stage = new THREE.Mesh(stageOf(def.id), world)
       stage.castShadow = stage.receiveShadow = true
       /* a ring of light in the colour of the animal lies around it */
       const rim = new THREE.Mesh(new THREE.TorusGeometry(2.22, 0.035, 6, 64).rotateX(Math.PI / 2), neon(def.color, 1.1))
       const lock = new THREE.Mesh(padlock, brass)
-      sc.add(rig.root, stage, rim, lock)
+      sc.add(stage, rim, lock)
       return { rig, stage, rim, lock, sel: 0, fx: def.fx.map((c) => new THREE.Color(c)), bits: def.bits.map((c) => new THREE.Color(c)) }
     })
   }
@@ -13790,8 +13994,12 @@ class Game {
   }
   /* all a race with this animal needs */
   async readyFor(i) {
+    this.rush = true
     await Promise.race([this.raceReady, new Promise((go) => setTimeout(go, 15000))])
-    await this.sew(this.stable[i].rig, this.wears.fit, this.scene)
+    /* a very slow device: a race that is not built yet cannot start */
+    while (this.work && !this.gone) await new Promise((go) => setTimeout(go, 50))
+    if (!this.gone) await this.sew(this.stable[i].rig, this.wears.fit, this.scene)
+    this.rush = false
   }
   isReadyFor(i) { return !!this.settled && (!this.wears.fit || this.seams.get(this.stable[i].rig.gear.uuid + this.wears.fit + this.scene.uuid) === true) }
 
@@ -13997,7 +14205,7 @@ class Game {
     this.ro.disconnect()
     sound.ride({})
     for (const sc of [this.scene, this.menuScene]) {
-      sc.traverse((o) => {
+      sc?.traverse((o) => {
         if (o.geometry && !Object.values(GEO).includes(o.geometry) && !Object.values(BOARDS).includes(o.geometry)) o.geometry.dispose()
         if (o.material) {
           o.material.map?.dispose()
@@ -14033,9 +14241,12 @@ class Game {
     this.raf = requestAnimationFrame(this.tick)
     const raw = (now - this.last) / 1000
     this.last = now
-    this.adaptQuality(raw)
+    /* the menu stands still behind the word Loading, so that the race is ready sooner */
+    if (this.rush) return
+    /* the work behind the menu says nothing about how fast the chip is */
+    if (this.settled) this.adaptQuality(raw)
     this.advance(clamp(raw, 0, 0.1))
-    if (this.toSend) this.sendSome()
+    if (this.toSend) this.sendMore(raw)
     this.render()
     this.checkPicture()
   }
@@ -14086,7 +14297,7 @@ class Game {
       () => { this.ease = 0.85 },
       () => { this.furCap = Math.min(this.furCap, 3) },
       () => { this.ease = 0.72 },
-      () => { for (const sc of [this.scene, this.menuScene]) sc.traverse((o) => { if (!o.isSkinnedMesh) o.castShadow = false }) },
+      () => { for (const sc of [this.scene, this.menuScene]) sc?.traverse((o) => { if (!o.isSkinnedMesh) o.castShadow = false }) },
       () => { this.furCap = 0 },
       () => { this.ease = 0.6 },
     ][this.steps++]
@@ -14159,8 +14370,8 @@ class Game {
   render() {
     const menu = this.mode === 'menu'
     const px = this.h * this.pixelRatio * 0.5 / Math.tan((this.camera.fov * Math.PI) / 360)
-    this.dirt.uniforms.uScale.value = this.spark.uniforms.uScale.value = this.menuSpark.uniforms.uScale.value = this.menuDust.uniforms.uScale.value = px
-    this.motes.material.uniforms.uScale.value = px
+    this.menuSpark.uniforms.uScale.value = this.menuDust.uniforms.uScale.value = px
+    if (!menu) this.dirt.uniforms.uScale.value = this.spark.uniforms.uScale.value = this.motes.material.uniforms.uScale.value = px
     ;(menu ? this.menuSky : this.sky).position.copy(this.camera.position)
     ;(menu ? this.menuForest : this.course.forest)(this.camera)
     this.renderer.render(menu ? this.menuScene : this.scene, this.camera)
@@ -14221,7 +14432,7 @@ class Game {
           if (r.state !== 'ground' && r.tricks.length + Math.abs(r.spin) + Math.abs(r.flip) > 1) this.bank(r)
           sound.finish()
           this.cb.onPhase('finish')
-          this.pop(`${ordinal(this.rank(r))} place`, fmtTime(r.finishTime), 'wild')
+          this.pop(`${ordinal(this.rank(r))} place`, fmtTime(r.finishTime), 'place')
         }
       }
     }
@@ -14414,23 +14625,21 @@ class Game {
       brake: !air && (!!h.down || (y > 0.8 && Math.abs(x) < 0.5)),
       jump: !!h.jump,
       boost: !!h.boost || (!air && (!!h.up || wild || this.cruise)),
-      wild: !!h.boost || !!h.jump,
+      /* begun with the trick button: letting go of that one ends the trick, even with the other thumb still on Boost */
+      wild: !!h.jump || (this.by !== 'jump' && !!h.boost),
       jumpHit: !!this.hits.jump && (!air || p.ttl > 0.25), aim, sign: this.signature(p, aim, air),
     }
   }
 
-  /* the direction held right now, on the keys or with the thumb: an index into DIRS, or -1 */
+  /* the arrow held right now: an index into DIRS, or -1. The thumb stick has no say here: it only steers, spins and flips. */
   aim() {
     const key = this.held[this.lastKey] ? this.lastKey : DIRS.find((d) => this.held[d])
-    if (key) return DIRS.indexOf(key)
-    const { x, y } = this.stick
-    if (Math.max(Math.abs(x), Math.abs(y)) < 0.55) return -1
-    return Math.abs(y) > Math.abs(x) ? (y < 0 ? 0 : 1) : x < 0 ? 2 : 3
+    return key ? DIRS.indexOf(key) : -1
   }
 
   /* Which signature trick is being asked for: an index into DIRS, 4 for "any new one", or -1 for none.
-     Shift + a direction, pressed in either order. The Jump button works too: with the thumb pushed one way
-     it starts at once, and held down on its own it picks a trick that is not on the list yet. */
+     Shift + an arrow, pressed in either order. The Jump button held down on its own, which is all a thumb has to do,
+     takes the next trick whose arrow is not lit yet; with an arrow key it takes that one. */
   signature(p, aim, air) {
     const { held: h, hits } = this
     const fresh = aim !== this.aimed
@@ -14442,10 +14651,13 @@ class Game {
     if (hits.jump) this.pressedAt = p.airT
     if (p.uberT >= 0 || p.ttl < (p.final ? 0.3 : 0.62)) return -1
     /* both still held from the ride up to the ramp: only on a jump with plenty of time */
-    if (h.boost && aim >= 0 && (hits.boost || fresh || (p.airT > 0.28 && p.ttl > 1))) return aim
-    if (!h.jump || this.pressedAt < 0) return -1
-    const thumb = aim >= 0 && !DIRS.some((d) => h[d])
-    return thumb || p.airT - this.pressedAt > 0.2 ? (aim >= 0 ? aim : 4) : -1
+    if (h.boost && aim >= 0 && (hits.boost || fresh || (p.airT > 0.28 && p.ttl > 1))) {
+      this.by = 'boost'
+      return aim
+    }
+    if (!h.jump || this.pressedAt < 0 || p.airT - this.pressedAt <= 0.2) return -1
+    this.by = 'jump'
+    return aim >= 0 ? aim : 4
   }
 
   /* not steering, but aimed almost right: the rider is eased onto the ramp or rail ahead */
@@ -14733,7 +14945,8 @@ class Game {
 
   pick(r, m, done) {
     if (m >= 0 && m < 4) return m
-    const fresh = [0, 1, 2, 3].filter((k) => !r.used[k] && !done.includes(k))
+    const { used } = spelled(r, done)
+    const fresh = [0, 1, 2, 3].filter((k) => !used[k] && k !== done.at(-1))
     if (fresh.length) return fresh[r.isPlayer ? 0 : Math.floor(Math.random() * fresh.length)]
     return done.length ? (done.at(-1) + 1) % 4 : Math.floor(Math.random() * 4)
   }
@@ -14747,11 +14960,14 @@ class Game {
       this.pop(r.def.final.name, `Wild Finisher +${FINAL_POINTS.toLocaleString('en-US')}`, 'uber')
       return
     }
-    const before = r.moves.slice(0, r.uberSet)
-    const next = r.letters + before.filter((k, i) => !r.used[k] && before.indexOf(k) === i).length
-    const isNew = !r.used[m] && !before.includes(m)
+    const now = spelled(r, r.moves.slice(0, r.uberSet))
+    const then = spell(now.letters, now.used, [m])
+    const letter = LETTERS[now.letters]
+    const hint = !letter ? 'Land it to start Wild Boost'
+      : then.letters > now.letters ? `Land it to light the letter ${letter}`
+        : now.used[m] ? 'Already used: points and boost only' : `Arrow ${count(then.used)} of 4 for the letter ${letter}`
     sound.uber(r.def.id, m)
-    this.pop(r.def.tricks[m].name, r.wildT > 0 ? 'Double points' : isNew ? `Land it to earn the letter ${LETTERS[next]}` : 'Already used: points and boost only', 'uber')
+    this.pop(r.def.tricks[m].name, r.wildT > 0 ? 'Double points' : hint, 'uber')
   }
 
   /* uberT counts in sets. Held: on to the next one, in whatever direction is held by then.
@@ -14845,7 +15061,7 @@ class Game {
         r.final = false
         return
       }
-      const isNew = !r.used[m] && !r.tricks.some((t) => t.m === m)
+      const isNew = r.wildT <= 0 && !spelled(r).used[m]
       r.tricks.push({ n: r.def.tricks[m].name, p: (isNew ? NEW_POINTS : REPEAT_POINTS) * (r.wildT > 0 ? 2 : 1), m })
       if ((r.def.id === 'tank' && m === 0) || (r.def.id === 'tamaraw' && m === 3)) r.slam = Math.max(r.slam, isNew || r.wildT > 0 ? 1 : 0.45)
     })
@@ -14948,19 +15164,19 @@ class Game {
     r.score += r.isPlayer ? total : Math.round(total * 0.08) * 10
     r.bestTrick = Math.max(r.bestTrick, total)
     r.boost = Math.min(100, r.boost + clamp(total / 40, 10, 55))
-    /* W-I-L-D: only a signature trick that is not on the list yet lights the next letter */
+    /* W-I-L-D: a letter for every full set of the four arrows */
     const before = r.letters
-    if (r.wildT <= 0) {
-      for (const t of list) if (t.m >= 0 && t.m < FINAL) r.used[t.m] = true
-      r.letters = count(r.used)
-    }
+    if (r.wildT <= 0) Object.assign(r, spell(r.letters, r.used, list.map((t) => t.m)))
     const full = r.letters === 4 && before < 4
+    /* a letter also brings a short push, for the rivals as well */
+    if (r.letters > before) r.padT = Math.max(r.padT, 1.5)
     if (r.isPlayer) {
       if (list.some((t) => t.m >= 0)) r.landed++
       this.pop(`+${total.toLocaleString('en-US')}`, list.map((t) => t.n).join(' + ') + (mult > 1 ? `  x${mult}` : ''), 'trick')
       sound.trick(Math.floor(Math.log2(total / 120 + 1)))
       for (let i = before; i < r.letters; i++) sound.letter(i)
       if (full && this.phase === 'race') {
+        r.used.fill(false)
         r.wildT = WILD_TIME
         r.final = true
         r.boost = 100
@@ -14973,7 +15189,6 @@ class Game {
     } else if (full) {
       r.used.fill(false)
       r.letters = 0
-      r.padT = 1.5
     }
   }
 
@@ -15686,7 +15901,12 @@ class Game {
       const film = SHOTS[p.def.id]
       /* the Finisher needs room: the camera stands a little further off and looks more at the rider */
       c.wide = damp(c.wide || 0, p.uberT >= 0 && p.moves[0] === FINAL ? 1 : 0, 4, dt)
-      this.riders.forEach((r) => { r.tag.visible = !r.isPlayer && this.phase !== 'countdown' && star < 0.2 })
+      this.riders.forEach((r) => {
+        r.tag.visible = !r.isPlayer && this.phase !== 'countdown' && star < 0.2
+        /* close by it keeps the size it has from twenty metres away */
+        const k = clamp(r.rig.root.position.distanceTo(this.camera.position) / 20, 0.15, 1)
+        r.tag.scale.set(2.8 * k, 0.7 * k, 1)
+      })
       const busy = this.phase === 'race' && p.state === 'air' && p.uberT < 0 && p.airT > 0.1 && p.ttl > 0.5 && p.airT + p.ttl > 1.05 && (Math.abs(p.spinV) + Math.abs(p.flipV) > 2 || p.grabV > 0.2)
       c.flair = damp(c.flair, busy ? 1 : 0, busy ? 6 : 5.5, dt)
       if (!busy && c.flair < 0.004) c.flair = 0
@@ -15806,8 +16026,8 @@ class Game {
       } else m.twirl = 2.5
       m.soul = damp(m.soul || 0, show && u > 0.05 && u < 0.85 ? 1 : 0, 6, dt)
       showSpirit(m.rig, act === FINAL && m.rig.def.id !== 'blaze' ? 0 : m.soul, t, cam, true, act === FINAL ? m.soul : 0)
-      if (on) this.menuFinale.prepare(m.rig.def.id)
-      if (on) this.menuFinale.show(m.rig, act === FINAL ? m.soul : 0, clamp(sets, 0, 1), t, cam)
+      if (on) this.menuFinale?.prepare(m.rig.def.id)
+      if (on) this.menuFinale?.show(m.rig, act === FINAL ? m.soul : 0, clamp(sets, 0, 1), t, cam)
       const id = m.rig.def.id
       if (show && u > 0.08 && u < 0.92) {
         const p = m.rig.root.position
@@ -15831,7 +16051,7 @@ class Game {
       const a = root.rotation.y
       const ahead = WAKE_F.set(-Math.sin(a), 0, -Math.cos(a))
       const right = WAKE_R.set(Math.cos(a), 0, -Math.sin(a))
-      this.menuWake.update(dt, fitting.trail, !!fitting.trail, p, ahead, right, UP_Y, 0, t, 9)
+      this.menuWake?.update(dt, fitting.trail, !!fitting.trail, p, ahead, right, UP_Y, 0, t, 9)
       if (fitting.trail) {
         const pools = { spark: this.menuSpark, dirt: this.menuDust }
         const times = (rate) => Math.floor(rate * dt + Math.random())
@@ -15880,7 +16100,7 @@ const CONTROLS = [
 ]
 const TOUCH_CONTROLS = [
   { keys: ['Left thumb'], trail: 'Steer', air: 'Sideways: spin. Up or down: flip' },
-  { keys: ['Jump'], trail: 'Hold and release to jump', air: 'Hold + direction: signature trick' },
+  { keys: ['Jump'], trail: 'Hold and release to jump', air: 'Hold: signature trick' },
   { keys: ['Boost'], trail: 'Tap to boost', air: '' },
 ]
 const ARROWS = [ArrowUp, ArrowDown, ArrowLeft, ArrowRight]
@@ -16465,42 +16685,45 @@ function Shop({ shop, selected, bank, onShop, onSelect, onShow, onBuy, onUse, ad
 function WildMeter({ letters, wildT, used, doing, animal }) {
   return (
     <div className="flex flex-col items-center">
-      {/* each letter earned catches fire, and all four together blaze */}
-      <div className={`flex gap-1.5 ${letters >= LETTERS.length ? 'blaze' : ''}`}>
+      {/* a full set of arrows sets one letter on fire; the next one already smoulders, hotter with every arrow,
+          and the more letters burn the higher the flames: all four together blaze */}
+      <div className={`flex gap-1.5 ${letters >= LETTERS.length ? 'blaze' : ''}`} style={{ '--n': letters }}>
         {LETTERS.map((ch, i) => {
           const on = i < letters
+          const next = i === letters
+          const heat = next ? count(used) : 0
           return (
             <span
-              key={`${ch}${on}`}
-              className={`display relative grid h-11 w-10 place-items-center text-3xl sm:h-14 sm:w-13 sm:text-5xl short:h-9 short:w-9 short:text-2xl ${on ? 'lit ablaze' : ''}`}
-              style={on ? { '--i': i } : { background: 'rgba(33,19,10,.72)', color: 'rgba(255,245,228,.4)' }}
+              key={`${ch}${on}`} data-heat={heat || undefined}
+              className={`display relative grid h-8 w-8 place-items-center text-xl sm:h-10 sm:w-10 sm:text-3xl short:h-7 short:w-7 short:text-lg ${on ? 'lit ablaze' : next ? 'kindle' : 'unlit'}`}
+              style={{ '--i': i, '--k': heat / 3 }}
             >
-              {on && <span className="fire" aria-hidden="true"><i /></span>}
+              {(on || next) && <span className="fire" aria-hidden="true"><i /></span>}
               <b>{ch}</b>
-              {on && <span className="fire low" aria-hidden="true"><i /></span>}
+              {(on || next) && <span className="fire low" aria-hidden="true"><i /></span>}
               {on && <span className="embers" aria-hidden="true"><i /><i /><i /></span>}
             </span>
           )
         })}
       </div>
-      {/* which directions are done already: only a new one lights the next letter */}
-      <ul className="mt-1.5 flex gap-1.5 short:mt-1" aria-label="Signature tricks used">
+      {/* which arrows of this set are done already: all four light the next letter */}
+      <ul className="mt-1 flex gap-1.5" aria-label="Signature tricks used">
         {animal.tricks.map((t, i) => {
           const Arrow = ARROWS[i]
           return (
             <li
               key={t.name} aria-label={`${t.name}: ${used[i] ? 'done' : 'still to do'}`} title={t.name}
-              className={`relative grid h-7 w-10 place-items-center rounded sm:h-8 sm:w-13 short:h-6 short:w-9 ${doing === i ? 'ring-2 ring-sun' : ''}`}
+              className={`relative grid h-5 w-8 place-items-center rounded-sm sm:h-6 sm:w-10 short:h-4 short:w-7 ${doing === i ? 'ring-2 ring-sun' : ''}`}
               style={used[i] ? { background: animal.color, color: '#21130a' } : { background: 'rgba(33,19,10,.72)', color: '#fff5e4' }}
             >
-              <Arrow size={18} strokeWidth={3.5} aria-hidden="true" />
-              {used[i] && <span className="absolute -right-1.5 -top-1.5 grid size-4 place-items-center rounded-full bg-ice text-night"><Check size={12} strokeWidth={4} aria-hidden="true" /></span>}
+              <Arrow className="size-3.5 short:size-3" strokeWidth={4} aria-hidden="true" />
+              {used[i] && <span className="absolute -right-1 -top-1 grid size-3 place-items-center rounded-full bg-ice text-night"><Check size={9} strokeWidth={5} aria-hidden="true" /></span>}
             </li>
           )
         })}
       </ul>
       {wildT > 0 && (
-        <div className="mt-1.5 h-2.5 w-full overflow-hidden bg-night/80">
+        <div className="mt-1 h-1.5 w-full overflow-hidden bg-night/80">
           <div className="h-full bg-linear-to-r from-flare to-sun" style={{ width: `${(wildT / WILD_TIME) * 100}%` }} />
         </div>
       )}
@@ -16508,15 +16731,7 @@ function WildMeter({ letters, wildT, used, doing, animal }) {
   )
 }
 
-const POP_STYLE = {
-  shove: 'text-flare text-4xl sm:text-5xl short:text-3xl',
-  wild: 'text-sun text-5xl sm:text-6xl short:text-3xl',
-  uber: 'text-ice text-3xl sm:text-6xl [@media(max-height:500px)]:text-2xl',
-  bad: 'text-[#ff5d5d] text-4xl sm:text-5xl short:text-3xl',
-  ring: 'text-volt text-2xl sm:text-3xl',
-  warn: 'text-sun text-3xl sm:text-5xl short:text-3xl',
-  gift: 'text-volt text-4xl sm:text-6xl short:text-3xl',
-}
+const POP_STYLE = { shove: 'text-flare', wild: 'text-sun', bad: 'text-[#ff5d5d]', ring: 'text-volt', gift: 'text-volt' }
 
 const WEATHER_ICON = { sunny: Sun, drizzle: CloudDrizzle, storm: CloudLightning }
 function WeatherSign({ id }) {
@@ -16544,8 +16759,8 @@ function RaceLine({ hud, touch }) {
   return (
     <div className="flex h-full w-20 flex-col pb-3 items-center short:w-[4.5rem]">
       <p className="display title-ink whitespace-nowrap leading-none" aria-label={`Position ${hud.pos} of ${hud.racers.length}`}>
-        <span className={`inline-block text-sun ${touch ? 'text-5xl short:text-4xl' : 'text-7xl short:text-5xl'}`}>{hud.pos}</span>
-        <span className={touch ? 'text-2xl short:text-xl' : 'text-4xl short:text-2xl'}>/{hud.racers.length}</span>
+        <span className={`inline-block text-sun ${touch ? 'text-4xl short:text-2xl' : 'text-5xl short:text-4xl'}`}>{hud.pos}</span>
+        <span className={touch ? 'text-xl short:text-base' : 'text-2xl short:text-xl'}>/{hud.racers.length}</span>
       </p>
       <div className="relative mt-4 w-full flex-1 short:mt-3" aria-hidden="true">
         <span className="absolute left-1/2 top-0 h-0 w-0"><span className="absolute -top-3 short:-top-2.5">{ends}</span></span>
@@ -16582,7 +16797,7 @@ function Coach({ lesson, touch, onSkip }) {
   /* with the thumbs, the first two lessons are written next to the stick and the Jump button */
   if (touch && lesson !== 'trick') return null
   return (
-    <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[25%] short:bottom-[5%]' : 'bottom-[9%]'}`}>
+    <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[5%]' : 'bottom-[9%]'}`}>
       <div key={lesson} className="rise flex items-center gap-4 rounded-lg bg-night/85 px-5 py-3 short:gap-2.5 short:px-3 short:py-2" role="status">
         {!touch && <span className="flex items-center gap-1.5">
           {keys.map((k, i) => (
@@ -16592,7 +16807,7 @@ function Coach({ lesson, touch, onSkip }) {
             </span>
           ))}
         </span>}
-        <span className="display text-2xl text-sun short:text-base">{touch ? 'In the air: push the stick and hold Trick' : text}</span>
+        <span className="display text-lg text-sun short:text-sm">{touch ? 'In the air: hold Trick' : text}</span>
         <button type="button" onClick={onSkip} className="pointer-events-auto rounded px-2 py-1 text-sm font-semibold text-[#e6cfae] hover:bg-ice hover:text-night short:text-xs">Skip</button>
       </div>
     </div>
@@ -16601,9 +16816,13 @@ function Coach({ lesson, touch, onSkip }) {
 
 function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
   const trick = pops.filter((p) => p.kind === 'trick').slice(-1)[0]
-  const late = pops.filter((p) => p.kind !== 'trick').at(-1)?.kind === 'bad'
-  const uber = !late && pops.some((p) => p.kind === 'uber')
-  const centre = pops.filter((p) => (uber ? p.kind === 'uber' : p.kind !== 'trick' && p.kind !== 'uber')).slice(uber ? -1 : -2)
+  const last = pops.filter((p) => p.kind !== 'trick').at(-1)
+  /* The middle belongs to the rider. The name of the trick is written small at the foot of the screen, what else happens
+     at the side under the score, one line at a time; only the countdown and the final place are large. */
+  const uber = last?.kind !== 'bad' && pops.findLast((p) => p.kind === 'uber')
+  const note = pops.findLast((p) => p.kind in POP_STYLE)
+  const place = pops.findLast((p) => p.kind === 'place')
+  const warn = last?.kind === 'warn' && last
   const wild = hud.wildT > 0
   const dim = `transition-opacity duration-300 ${hud.star ? 'opacity-0' : ''}`
   return (
@@ -16616,52 +16835,77 @@ function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
       />
       {lesson && !uber && !hud.star && <Coach lesson={lesson} touch={touch} onSkip={onSkip} />}
       {hud.tip && !lesson && !uber && (
-        <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[25%] [@media(max-height:500px)]:bottom-[5%]' : 'bottom-[17%] sm:bottom-[9%]'}`}>
-          <p className="display ink flex items-center gap-3 bg-night/80 px-4 py-2 text-lg uppercase text-sun sm:text-2xl [@media(max-height:500px)]:text-xs">
-            <span className="bg-sun px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'Stick + Trick' : 'Shift + Arrow'}</span>
+        <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[5%]' : 'bottom-[9%]'}`}>
+          <p className="display ink flex items-center gap-3 bg-night/80 px-3 py-1.5 text-base uppercase text-sun sm:text-lg short:text-xs">
+            <span className="bg-sun px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'Hold Trick' : 'Shift + Arrow'}</span>
             Signature trick
           </p>
         </div>
       )}
       {hud.final && !uber && (
-        <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[25%] [@media(max-height:500px)]:bottom-[5%]' : 'bottom-[17%] sm:bottom-[9%]'}`}>
-          <p className="display ink finisher flex items-center gap-3 bg-night/80 px-4 py-2 text-lg uppercase text-sun sm:text-2xl short:flex-col short:gap-1 short:px-3 short:py-1.5 short:text-sm" role="status">
+        <div className={`absolute inset-x-0 flex justify-center px-4 ${touch ? 'bottom-[5%]' : 'bottom-[9%]'}`}>
+          <p className="display ink finisher flex items-center gap-3 bg-night/80 px-3 py-1.5 text-base uppercase text-sun sm:text-lg short:gap-2 short:px-2 short:py-1 short:text-xs" role="status">
             <span className="bg-flare px-2.5 py-0.5 text-night" style={{ textShadow: 'none' }}>{touch ? 'In the air: hold Trick' : 'In the air: hold Space'}</span>
             {animal.final.name}
           </p>
         </div>
       )}
 
-      {hud.letGo && <p className="display title-ink pop absolute inset-x-0 top-[24%] text-center text-6xl uppercase text-volt sm:text-8xl short:top-[27%] short:text-4xl" role="status">Release</p>}
+      {(hud.letGo || uber) && (
+        <div className="absolute inset-x-0 bottom-[4%] flex flex-col items-center px-4 text-center">
+          {hud.letGo
+            ? <p className="display title-ink pop text-3xl uppercase text-volt sm:text-4xl short:text-xl" role="status">Release</p>
+            : (
+              <div key={uber.key} className="pop">
+                <p className="display ink text-xl uppercase text-ice sm:text-2xl short:text-sm">{uber.text}</p>
+                <p className="ink text-xs font-bold sm:text-sm short:text-[10px]">{uber.sub}</p>
+              </div>
+            )}
+        </div>
+      )}
 
       <div className="absolute left-1/2 top-3 -translate-x-1/2 sm:top-5">
         <WildMeter letters={hud.letters} wildT={hud.wildT} used={hud.used} doing={hud.doing} animal={animal} />
-        <p className="display ink num mt-1.5 text-center text-2xl sm:text-3xl">{fmtTime(hud.time)}</p>
+        <p className="display ink num mt-1 text-center text-base sm:text-xl short:mt-0.5 short:text-sm">{fmtTime(hud.time)}</p>
       </div>
 
       <div className="safe-r absolute right-3 top-16 max-w-[42vw] text-right sm:right-6 sm:top-5 sm:max-w-sm short:max-w-[15.5rem]">
-        <p className="display ink num text-3xl text-ice sm:text-5xl">{hud.score.toLocaleString('en-US')}</p>
-        <p className="label ink">Score</p>
-        <p className="display ink num mt-1 flex items-center justify-end gap-1.5 text-xl text-sun sm:text-3xl short:mt-0 short:text-lg"><Coin />{hud.gold}<span className="sr-only"> gold</span></p>
+        <p className="display ink num text-xl leading-none text-ice sm:text-3xl short:text-lg">{hud.score.toLocaleString('en-US')}</p>
+        <p className="label ink short:sr-only">Score</p>
+        <p className="display ink num mt-1 flex items-center justify-end gap-1.5 text-base leading-none text-sun sm:text-xl short:text-sm"><Coin />{hud.gold}<span className="sr-only"> gold</span></p>
         {trick && hud.live.length === 0 && (
           <div key={trick.key} className="pop mt-2">
-            <p className="display ink num text-3xl text-sun sm:text-5xl">{trick.text}</p>
-            <p className="ink mt-1 text-sm font-bold sm:text-base short:text-xs">{trick.sub}</p>
+            <p className="display ink num text-lg leading-tight text-sun sm:text-2xl short:text-base">{trick.text}</p>
+            <p className="ink text-xs font-bold sm:text-sm short:text-[10px]">{trick.sub}</p>
           </div>
         )}
-        {hud.live.length > 0 && !hud.star && <p className="display ink mt-2 text-xl text-volt sm:text-3xl short:mt-1 short:text-lg">{hud.live.join(' + ')}</p>}
+        {hud.live.length > 0 && !hud.star && <p className="display ink mt-2 text-sm text-volt sm:text-lg short:mt-1 short:text-xs">{hud.live.join(' + ')}</p>}
+        {note && !hud.star && (
+          <div key={note.key} className="pop mt-2 short:mt-1">
+            <p className={`display ink text-base uppercase leading-tight sm:text-xl short:text-sm ${POP_STYLE[note.kind]}`}>{note.text}</p>
+            {note.sub && <p className="ink text-xs font-bold sm:text-sm short:text-[10px]">{note.sub}</p>}
+          </div>
+        )}
       </div>
 
-      <div className={`absolute inset-x-0 flex flex-col items-center gap-1 px-4 text-center ${uber ? (touch ? 'bottom-[21%] [@media(max-height:500px)]:bottom-[4%]' : 'bottom-[5%] short:bottom-[12%]') : 'top-[26%] short:top-[40%]'}`}>
+      {/* what lies ahead, right under the clock */}
+      {warn && (
+        <div key={warn.key} className="pop absolute inset-x-0 top-[7.5rem] px-4 text-center sm:top-[8.5rem] short:top-[5.75rem]" role="status">
+          <p className="display ink text-base uppercase leading-tight text-sun sm:text-xl short:text-sm">{warn.text}</p>
+          {warn.sub && <p className="ink text-xs font-bold sm:text-sm short:text-[10px]">{warn.sub}</p>}
+        </div>
+      )}
+
+      <div className="absolute inset-x-0 top-[26%] flex flex-col items-center gap-1 px-4 text-center short:top-[36%]">
         {phase === 'countdown' && hud.weather && <WeatherSign id={hud.weather} />}
-        {phase === 'countdown' && lesson && <p className="display ink text-2xl text-ice short:text-lg">Be first to the finish</p>}
-        {phase === 'countdown' && hud.count > 0 && <p key={hud.count} className="display title-ink pop text-[9rem] text-sun sm:text-[13rem] short:text-[7rem]">{hud.count}</p>}
-        {centre.map((p) => (
-          <div key={p.key} className="pop">
-            <p className={`display ink uppercase ${POP_STYLE[p.kind]}`}>{p.text}</p>
-            {p.sub && <p className="ink text-sm font-bold sm:text-lg short:text-sm">{p.sub}</p>}
+        {phase === 'countdown' && lesson && <p className="display ink text-xl text-ice short:text-sm">Be first to the finish</p>}
+        {phase === 'countdown' && hud.count > 0 && <p key={hud.count} className="display title-ink pop text-[6rem] leading-tight text-sun sm:text-[8rem] short:text-[4.5rem]">{hud.count}</p>}
+        {place && (
+          <div key={place.key} className="pop">
+            <p className="display ink text-4xl uppercase text-sun sm:text-5xl short:text-3xl">{place.text}</p>
+            <p className="ink text-sm font-bold sm:text-lg">{place.sub}</p>
           </div>
-        ))}
+        )}
       </div>
 
       {hud.charge > 0 && (
@@ -16671,10 +16915,10 @@ function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
       )}
 
       <div className={`absolute ${touch ? 'safe-l left-24 top-[10.5rem] w-32 sm:left-28 sm:top-[4.5rem] sm:w-40 short:left-[6.25rem] short:top-[4.25rem] short:w-32' : 'bottom-4 left-3 w-40 sm:bottom-6 sm:left-6 sm:w-64'} ${dim}`}>
-        <p className={`display ink num ${touch ? 'text-3xl' : 'text-5xl sm:text-7xl short:text-5xl'}`}>{hud.kmh}<span className={`ml-1.5 ${touch ? 'text-base' : 'text-lg sm:text-2xl'}`}>km/h</span></p>
+        <p className={`display ink num ${touch ? 'text-2xl leading-tight short:text-xl' : 'text-4xl sm:text-5xl short:text-3xl'}`}>{hud.kmh}<span className={`ml-1 ${touch ? 'text-sm short:text-xs' : 'text-base sm:text-lg'}`}>km/h</span></p>
         <div className="mt-1 flex items-center gap-2">
           <Zap size={20} className={hud.boosting ? 'text-sun' : 'text-volt'} fill="currentColor" />
-          <div className="h-4 flex-1 -skew-x-12 bg-night/75 p-0.5 sm:h-5" role="meter" aria-label="Boost" aria-valuenow={Math.round(hud.boost)} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-3.5 flex-1 -skew-x-12 bg-night/75 p-0.5 sm:h-4 short:h-3" role="meter" aria-label="Boost" aria-valuenow={Math.round(hud.boost)} aria-valuemin={0} aria-valuemax={100}>
             <div className="h-full" style={{ width: `${hud.boost}%`, background: wild ? 'linear-gradient(90deg,#ff6a1a,#ffe11a)' : 'linear-gradient(90deg,#1577ff,#19d3ff)' }} />
           </div>
         </div>
@@ -16687,14 +16931,76 @@ function Hud({ hud, pops, phase, touch, animal, lesson, onSkip }) {
   )
 }
 
+/* One finger on one control, from the moment it lands until it is lifted.
+   An iPhone may take a pointer away in the middle of a hold (a swipe from the edge, two thumbs taken for a zoom) or never say
+   that it was lifted. So the touches themselves are read there: they can be kept from the browser, and every report lists the
+   fingers that are really on the glass. Mouse and pen, and browsers without touch events, use pointers. */
+const TOUCHES = 'ontouchstart' in window
+
+function useFinger(ref, act) {
+  const now = useRef(act)
+  useEffect(() => { now.current = act })
+  useEffect(() => {
+    const el = ref.current
+    let held = null
+    const land = (key, at) => {
+      held = key
+      now.current.down(at)
+    }
+    const lift = () => {
+      if (held === null) return
+      held = null
+      now.current.up()
+    }
+    const mine = (list) => [...list].find((t) => `t${t.identifier}` === held)
+    /* anywhere on the page: a finger that is no longer in the list has been lifted, whether or not this control was told */
+    const check = (e) => { if (held?.[0] === 't' && !mine(e.touches)) lift() }
+    const touch = (e) => {
+      if (e.cancelable) e.preventDefault()
+      check(e)
+      const t = mine(e.touches)
+      if (t) now.current.move?.(t)
+      else if (e.type === 'touchstart' || (e.type === 'touchmove' && now.current.move)) {
+        const fresh = e.changedTouches[0]
+        land(`t${fresh.identifier}`, fresh)
+      }
+    }
+    const other = (e) => !TOUCHES || e.pointerType !== 'touch'
+    const press = (e) => {
+      if (!other(e)) return
+      e.preventDefault()
+      if (held !== null && (held[0] === 't' || el.hasPointerCapture(Number(held.slice(1))))) return
+      lift()
+      try { el.setPointerCapture(e.pointerId) } catch { /* works without, as long as it stays on the control */ }
+      land(`p${e.pointerId}`, e)
+    }
+    const drag = (e) => { if (held === `p${e.pointerId}`) now.current.move?.(e) }
+    const release = (e) => { if (held === `p${e.pointerId}`) lift() }
+    const still = (e) => e.preventDefault()
+    const own = { touchstart: touch, touchmove: touch, touchend: touch, touchcancel: touch, pointerdown: press, pointermove: drag, pointerup: release, pointercancel: release, contextmenu: still }
+    for (const k in own) el.addEventListener(k, own[k], { passive: false })
+    const all = ['touchstart', 'touchend', 'touchcancel']
+    all.forEach((k) => window.addEventListener(k, check, { capture: true, passive: true }))
+    window.addEventListener('blur', lift)
+    document.addEventListener('visibilitychange', lift)
+    return () => {
+      for (const k in own) el.removeEventListener(k, own[k])
+      all.forEach((k) => window.removeEventListener(k, check, { capture: true }))
+      window.removeEventListener('blur', lift)
+      document.removeEventListener('visibilitychange', lift)
+      lift()
+    }
+  }, [ref])
+}
+
 function TouchButton({ name, onPress, className = '', label, on = false, children }) {
   const [down, setDown] = useState(false)
   const set = (v) => { setDown(v); onPress(name, v) }
+  const el = useRef(null)
+  useFinger(el, { down: () => set(true), up: () => set(false) })
   return (
     <button
-      type="button" aria-label={label} data-down={down || on} tabIndex={-1}
-      onPointerDown={(e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); set(true) }}
-      onPointerUp={() => set(false)} onPointerCancel={() => set(false)} onContextMenu={(e) => e.preventDefault()}
+      ref={el} type="button" aria-label={label} data-down={down || on} tabIndex={-1}
       className={`touch pointer-events-auto grid place-items-center rounded-full ${className}`}
     >
       {children}
@@ -16706,13 +17012,13 @@ function TouchButton({ name, onPress, className = '', label, on = false, childre
 const STICK = 50
 
 function ThumbStick({ onSteer, hint, glow }) {
+  const area = useRef(null)
   const base = useRef(null)
   const knob = useRef(null)
   const from = useRef(null)
   const [on, setOn] = useState(false)
   const move = (e) => {
     const f = from.current
-    if (f?.id !== e.pointerId) return
     const reach = (v) => Math.max(-STICK, Math.min(STICK, v))
     const dx = reach(e.clientX - f.x)
     const dy = reach(e.clientY - f.y)
@@ -16724,27 +17030,23 @@ function ThumbStick({ onSteer, hint, glow }) {
     const soft = (v) => (Math.abs(v) < 6 ? 0 : (v - Math.sign(v) * 6) / (STICK - 6))
     onSteer(soft(dx), soft(dy))
   }
-  const end = (e) => {
-    if (from.current?.id !== e.pointerId) return
-    from.current = null
-    base.current.style.transform = knob.current.style.transform = ''
-    setOn(false)
-    onSteer(0, 0)
-  }
+  useFinger(area, {
+    down: (e) => {
+      const box = base.current.getBoundingClientRect()
+      from.current = { x: e.clientX, y: e.clientY, left: box.left + box.width / 2, top: box.top + box.height / 2 }
+      setOn(true)
+      move(e)
+    },
+    move,
+    up: () => {
+      /* already gone when the race screen closes under the thumb */
+      if (base.current) base.current.style.transform = knob.current.style.transform = ''
+      setOn(false)
+      onSteer(0, 0)
+    },
+  })
   return (
-    <div
-      role="presentation" className="pointer-events-auto absolute inset-y-0 left-0 w-1/2 touch-none"
-      onPointerDown={(e) => {
-        if (from.current) return
-        e.preventDefault()
-        e.currentTarget.setPointerCapture(e.pointerId)
-        const box = base.current.getBoundingClientRect()
-        from.current = { id: e.pointerId, x: e.clientX, y: e.clientY, left: box.left + box.width / 2, top: box.top + box.height / 2 }
-        setOn(true)
-        move(e)
-      }}
-      onPointerMove={move} onPointerUp={end} onPointerCancel={end} onContextMenu={(e) => e.preventDefault()}
-    >
+    <div ref={area} role="presentation" className="pointer-events-auto absolute inset-y-0 left-0 w-1/2 touch-none">
       <div ref={base} className={`stick ${glow ? 'glow' : ''} safe-l safe-b absolute bottom-6 left-8 grid size-32 place-items-center rounded-full short:bottom-4 short:size-28`} data-on={on}>
         <ArrowLeft size={24} className="absolute left-2" /><ArrowRight size={24} className="absolute right-2" />
         <div ref={knob} className="knob size-14 rounded-full" />
@@ -16761,7 +17063,7 @@ function TouchControls({ hud, lesson, onPress, onSteer }) {
   }, [hud.letGo])
   return (
     <div className="pointer-events-none absolute inset-0">
-      <ThumbStick onSteer={onSteer} hint={lesson === 'steer'} glow={lesson === 'steer' || (lesson === 'trick' && hud.air)} />
+      <ThumbStick onSteer={onSteer} hint={lesson === 'steer'} glow={lesson === 'steer'} />
       <div className="safe-r safe-b absolute bottom-6 right-5 flex items-end gap-4 short:bottom-4">
         <TouchButton name="boost" label="Boost" on={hud.cruise} onPress={onPress} className="display size-20 text-base uppercase"><span className="grid place-items-center gap-0.5"><Zap size={26} fill="currentColor" />Boost</span></TouchButton>
         <div className="relative">
@@ -17331,7 +17633,11 @@ export default function App() {
     const onLift = () => sound.init()
     window.addEventListener('pointerdown', onTouch, true)
     window.addEventListener('pointerup', onLift, true)
+    /* two thumbs at work are not a zoom (iPhone) */
+    const noZoom = (e) => e.preventDefault()
+    document.addEventListener('gesturestart', noZoom)
     return () => {
+      document.removeEventListener('gesturestart', noZoom)
       window.removeEventListener('pointerdown', onTouch, true)
       window.removeEventListener('pointerup', onLift, true)
     }
@@ -17339,7 +17645,7 @@ export default function App() {
 
   return (
     <main className="relative h-full w-full overflow-hidden">
-      <div ref={host} className={`absolute inset-0 ${ready && phase === 'menu' ? 'cursor-grab' : ''}`} />
+      <div ref={host} className={`absolute inset-0 touch-none ${ready && phase === 'menu' ? 'cursor-grab' : ''}`} />
 
       {!ready && !error && <p role="status" className="display absolute inset-0 flex flex-col items-center justify-center gap-4 text-3xl text-ice">Loading
         <span className="block h-3 w-64 -skew-x-12 bg-dusk p-0.5" aria-hidden="true"><span className="block h-full bg-sun transition-[width] duration-200" style={{ width: `${load * 100}%` }} /></span>

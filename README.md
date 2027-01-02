@@ -25,9 +25,9 @@ The game opens in your browser.
 | Boost | Shift or E |
 | Pause, sounds on/off, music on/off | P or Esc, M, N |
 
-On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right.
+On a phone, hold it sideways. Drag the left side of the screen to steer. Jump and Boost are on the right. In the air, hold the big button for a signature trick; the stick is not needed for it.
 
-Land four different signature tricks to light up W-I-L-D. That starts Wild Boost for 10 seconds and unlocks the animal's Wild Finisher: hold the trick button on your next jump to perform it.
+Each signature trick has its own arrow. Land all four arrows to light the first letter of W-I-L-D, then all four again for the next one; the fire grows with every arrow. All four letters start Wild Boost for 10 seconds and unlock the animal's Wild Finisher: hold the trick button on your next jump to perform it.
 
 ## Commands
 

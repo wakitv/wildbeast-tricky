@@ -156,6 +156,29 @@ button:focus-visible {
 .lit {
   animation: lit 0.45s cubic-bezier(0.2, 1.7, 0.4, 1) both;
 }
+/* a W-I-L-D letter that is not earned yet */
+.unlit,
+.kindle {
+  background: rgba(33, 19, 10, 0.72);
+  color: rgba(255, 245, 228, 0.4);
+}
+/* the next one: --k goes from 0 to 1 with the arrows done, from a first lick of flame to almost alight */
+.kindle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, #b23205 0%, #571203 55%, rgba(36, 8, 3, 0.4) 100%);
+  opacity: calc(var(--k) * 0.95);
+  transition: opacity 0.4s;
+}
+.kindle b {
+  position: relative;
+  font-weight: inherit;
+}
+.kindle[data-heat] b {
+  color: color-mix(in srgb, #ffd28a calc(35% + var(--k) * 65%), rgba(255, 245, 228, 0.45));
+  text-shadow: 0 0 2px #3a0a02, 0 0 calc(var(--k) * 12px) #ff6a00;
+}
 /* an earned W-I-L-D letter: glowing coal, flames behind it and licking over its foot. Only transform and opacity move. */
 .ablaze {
   background: radial-gradient(ellipse at 50% 100%, #c43a06 0%, #6b1504 48%, #240803 100%);
@@ -216,6 +239,23 @@ button:focus-visible {
   left: 78%;
   animation-duration: 1.5s;
   animation-delay: calc(var(--i) * -0.23s - 1s);
+}
+.ablaze .fire {
+  transform: scaleY(calc(0.88 + var(--n) * 0.1));
+}
+.ablaze .fire.low {
+  transform: none;
+}
+.kindle .fire {
+  transform: scale(calc(0.5 + var(--k) * 0.45), calc(0.16 + var(--k) * 0.68));
+  opacity: 0;
+}
+.kindle[data-heat] .fire {
+  opacity: calc(0.7 + var(--k) * 0.3);
+}
+.kindle[data-heat] .fire.low {
+  transform: scale(calc(0.6 + var(--k) * 0.4), calc(0.4 + var(--k) * 0.6));
+  opacity: calc(var(--k) * 0.55);
 }
 /* all four: the fire grows together */
 .blaze .ablaze {
